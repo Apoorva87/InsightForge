@@ -1467,7 +1467,8 @@ def _build_html(data: dict, hosted: bool = False) -> str:
 
       renderEducationalArtifacts(currentSection);
 
-      renderTranscript();
+      // The full transcript does not depend on the section, so keep it and its scroll position.
+      if (transcriptMode !== "full" || !transcriptList.querySelector(".transcript-line")) renderTranscript();
       if (shouldSeek) seekTo(currentSection.start, false);
     }}
 
@@ -1744,15 +1745,16 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     function syncTranscriptHighlight(overrideTime = null) {{
       const video = sourceVideo;
       const currentTime = overrideTime ?? (video ? (video.currentTime || 0) : 0);
-      if (transcriptMode === "section" && Date.now() >= userSelectedSectionUntil) {{
-        // Sections can overlap. While the playhead is still inside the section being shown,
+      if (Date.now() >= userSelectedSectionUntil) {{
+        // The notes follow the playhead in both transcript tabs. Sections can overlap. While the playhead is still inside the section being shown,
         // keep it, so a section the learner picked is not replaced by an earlier one.
         const stillInside = currentSection && currentSection.is_leaf
           && currentTime >= currentSection.start && currentTime < currentSection.end;
         const activeSection = stillInside ? currentSection : findActiveSectionByTime(currentTime);
         if (activeSection && activeSection.id !== currentSection?.id) {{
           selectSection(activeSection.id, false);
-          return;
+          // The section tab has just been rebuilt; the next tick highlights its lines.
+          if (transcriptMode === "section") return;
         }}
       }}
       const lines = Array.from(transcriptList.querySelectorAll(".transcript-line"));
