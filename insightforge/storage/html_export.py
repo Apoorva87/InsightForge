@@ -348,6 +348,11 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     const libraryUrl = samePath(NAV.library_url);
     const badgesUrl = samePath(NAV.badges_url);
     const discussionUrl = samePath(NAV.discussion_url);
+    if (DATA.transcript?.length && DATA.transcript.every(cue => /^Study note — /.test(cue.text))) {
+      document.getElementById("transcript-title").textContent = "Study notes";
+      document.getElementById("tab-full").textContent = "All notes";
+      document.getElementById("tab-full").parentElement.setAttribute("aria-label", "Study note views");
+    }
     const lessonApp = document.getElementById("lesson-app");
     const quizPage = document.getElementById("quiz-page");
     const backLink = document.getElementById("back-link");
