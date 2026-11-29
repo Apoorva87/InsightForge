@@ -9,7 +9,7 @@ body {
   margin: 0;
   background: var(--em-paper);
   color: var(--em-ink);
-  font: var(--em-fs-read)/1.55 var(--em-sans);
+  font: var(--em-fs-read)/1.5 var(--em-sans);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -254,7 +254,7 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
 /* Unwatched: 1 px hairline. Watched: 3 px bar. The shape differs, not just the colour. */
 .em-cue-mark::before { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: var(--em-unwatched-paper); }
 .em-cue[data-watched] .em-cue-mark::before { left: 3px; width: 3px; background: var(--em-watched-paper); }
-.em-cue-text { padding: 3px 20px 3px 8px; font-size: var(--em-fs-body); line-height: 1.38; }
+.em-cue-text { padding: 3px 16px 3px 8px; font-size: 14px; line-height: 1.36; }
 .em-cue:hover .em-cue-text { background: color-mix(in srgb, var(--em-action-tint) 45%, transparent); }
 .em-cue[aria-current="true"] .em-cue-text { background: var(--em-mark); box-shadow: inset 3px 0 0 var(--em-mark-edge); font-weight: 550; }
 .em-cue[aria-current="true"] .em-cue-time { color: var(--em-action); font-weight: 700; }
@@ -647,7 +647,7 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
 .em-post[data-reply] { padding-left: 22px; border-left: 2px solid var(--em-line); }
 .em-post-head { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
 .em-post-parent { font-size: var(--em-fs-ui); color: var(--em-ink-2); margin: 2px 0; }
-.em-post-body { font: var(--em-fs-read)/1.55 var(--em-sans); white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.em-post-body { font: var(--em-fs-read)/1.5 var(--em-sans); white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
 .em-post-removed { font-style: italic; color: var(--em-ink-2); margin: 4px 0; }
 .em-post-actions { display: flex; gap: 14px; }
 .em-topic-closed { margin-top: 18px; padding: 12px 14px; border-radius: var(--em-radius-m); background: var(--em-rail); color: var(--em-ink); }
