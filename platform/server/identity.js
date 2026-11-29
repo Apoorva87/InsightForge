@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { scopedRequest } from '../db/database.js';
 import { User } from '../fixtures/data.js';
-import { RequestError, conflict, first, staffRequest, unavailable } from './library.js';
+import { RequestError, academyId, conflict, first, staffRequest, unavailable } from './library.js';
 
 export const googleIssuer = 'https://accounts.google.com';
+const academyRoles = ['admin', 'publisher', 'educator', 'learner'];
+
+function validRoles(roles) {
+  return Array.isArray(roles) && roles.length > 0 && roles.length <= academyRoles.length
+    && roles.every((role) => academyRoles.includes(role));
+}
 
 export function normalizeEmail(value) {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -43,7 +50,7 @@ export async function seedFixtureIdentities(db, issuer) {
   });
 }
 
-export function resolveIdentity(db, issuer, subject, name) {
+export function resolveIdentity(db, issuer, subject, name, verifiedEmail) {
   const displayName = typeof name === 'string' ? [...name.trim().replaceAll('\0', '')].slice(0, 120).join('') : '';
   return db.transaction(async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [issuer, subject]);
@@ -55,8 +62,15 @@ export function resolveIdentity(db, issuer, subject, name) {
       ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name
     `, [id, displayName || 'Member']);
     if (!existing) {
-      await tx.query('INSERT INTO edumentor_local.oauth_identities (issuer, subject, user_id) VALUES ($1, $2, $3)',
-        [issuer, subject, id]);
+      await tx.query(`
+        INSERT INTO edumentor_local.oauth_identities (issuer, subject, user_id, verified_email)
+        VALUES ($1, $2, $3, $4)
+      `, [issuer, subject, id, verifiedEmail ?? null]);
+    } else if (verifiedEmail) {
+      await tx.query(`
+        UPDATE edumentor_local.oauth_identities SET verified_email = $3
+        WHERE issuer = $1 AND subject = $2 AND verified_email IS DISTINCT FROM $3
+      `, [issuer, subject, verifiedEmail]);
     }
     return id;
   });
@@ -64,6 +78,101 @@ export function resolveIdentity(db, issuer, subject, name) {
 
 const pending = 'i.revoked_at IS NULL AND i.accepted_at IS NULL AND i.expires_at > transaction_timestamp()';
 const invitationFields = 'i.id, a.slug AS academy, a.name, i.roles, i.expires_at';
+
+async function lockMemberships(tx, academy) {
+  // Serialize member and invitation writes before locking any individual membership.
+  // The academy row protects group and visibility writes, which can take membership locks.
+  await tx.query('SELECT pg_advisory_xact_lock(1380273477, hashtext($1::text))', [academy]);
+}
+
+function adminMemberWrite(db, user, academySlug, operation) {
+  return scopedRequest(db, user, async (tx) => {
+    const academy = await academyId(tx, academySlug);
+    await tx.exec('SET LOCAL ROLE service_role');
+    await lockMemberships(tx, academy);
+    const actor = await first(tx, `
+      SELECT user_id FROM public.memberships
+      WHERE academy_id = $1 AND user_id = auth.uid() AND status = 'active' AND 'admin' = ANY(roles)
+      FOR SHARE
+    `, [academy]);
+    if (!actor) throw unavailable();
+    await tx.exec('RESET ROLE');
+    return operation(tx, academy);
+  });
+}
+
+export function listMembers(db, user, academySlug) {
+  return staffRequest(db, user, academySlug, ['admin'], async (tx, academy) => {
+    await tx.exec('RESET ROLE');
+    const { rows: members } = await tx.query(`
+      SELECT m.user_id, u.display_name, o.verified_email AS email, m.roles, (m.user_id = $2) AS self
+      FROM public.memberships m JOIN public.users u ON u.id = m.user_id
+      LEFT JOIN edumentor_local.oauth_identities o ON o.user_id = m.user_id
+      WHERE m.academy_id = $1 AND m.status = 'active'
+      ORDER BY lower(u.display_name), m.user_id
+    `, [academy, user]);
+    const { rows: invitations } = await tx.query(`
+      SELECT i.id, i.email, i.roles, i.expires_at FROM edumentor_local.invitations i
+      WHERE i.academy_id = $1 AND ${pending}
+      ORDER BY lower(i.email), i.id
+    `, [academy]);
+    return { members, invitations };
+  });
+}
+
+async function activeMember(tx, academy, target) {
+  const member = await first(tx, `
+    SELECT user_id, roles FROM public.memberships
+    WHERE academy_id = $1 AND user_id = $2 AND status = 'active'
+    FOR NO KEY UPDATE
+  `, [academy, target]);
+  if (!member) throw unavailable();
+  return member;
+}
+
+async function requireAnotherAdmin(tx, academy, member) {
+  if (!member.roles.includes('admin')) return;
+  const other = await first(tx, `
+    SELECT 1 FROM public.memberships
+    WHERE academy_id = $1 AND user_id <> $2 AND status = 'active' AND 'admin' = ANY(roles)
+  `, [academy, member.user_id]);
+  if (!other) throw conflict('Keep at least one active admin in this academy.');
+}
+
+export function changeMemberRoles(db, user, academySlug, target, readBody) {
+  return adminMemberWrite(db, user, academySlug, async (tx, academy) => {
+    const member = await activeMember(tx, academy, target);
+    const { roles } = readBody();
+    if (!validRoles(roles)) {
+      throw new RequestError(422, { error: 'Invalid membership.', fields: { roles: 'Choose at least one academy role.' } });
+    }
+    if (!roles.includes('admin')) await requireAnotherAdmin(tx, academy, member);
+    return first(tx, `
+      UPDATE public.memberships SET roles = $3
+      WHERE academy_id = $1 AND user_id = $2 RETURNING user_id, roles
+    `, [academy, target, [...new Set(roles)].sort()]);
+  });
+}
+
+export function removeMember(db, user, academySlug, target) {
+  return adminMemberWrite(db, user, academySlug, async (tx, academy) => {
+    const member = await activeMember(tx, academy, target);
+    await requireAnotherAdmin(tx, academy, member);
+    await tx.query(`
+      UPDATE public.memberships SET status = 'revoked' WHERE academy_id = $1 AND user_id = $2
+    `, [academy, target]);
+  });
+}
+
+export function revokeInvitation(db, user, academySlug, id) {
+  return adminMemberWrite(db, user, academySlug, async (tx, academy) => {
+    const invitation = await first(tx, `
+      UPDATE edumentor_local.invitations i SET revoked_at = transaction_timestamp()
+      WHERE i.academy_id = $1 AND i.id = $2 AND ${pending} RETURNING i.id
+    `, [academy, id]);
+    if (!invitation) throw unavailable();
+  });
+}
 
 export async function pendingInvitations(db, { issuer, email }) {
   const { rows } = await db.query(`
@@ -84,10 +193,10 @@ export function acceptInvitation(db, identity, id) {
       WHERE i.id = $1 AND i.issuer = $2 AND i.email = $3
     `, key);
     if (!academy) throw unavailable();
+    await lockMemberships(tx, academy.id);
     const member = await first(tx, `
       SELECT status FROM public.memberships WHERE academy_id = $1 AND user_id = $2 FOR NO KEY UPDATE
     `, [academy.id, user]);
-    await tx.query('SELECT id FROM public.academies WHERE id = $1 FOR NO KEY UPDATE', [academy.id]);
     const invitation = await first(tx, `
       SELECT ${invitationFields}, i.academy_id, i.accepted_by, ${pending} AS pending
       FROM edumentor_local.invitations i JOIN public.academies a ON a.id = i.academy_id
@@ -129,19 +238,13 @@ async function issueInvitation(tx, academy, issuer, email, roles, actor) {
 }
 
 export function inviteMember(db, identity, academySlug, readBody) {
-  return staffRequest(db, identity.user, academySlug, ['admin'], async (tx, academy) => {
+  return adminMemberWrite(db, identity.user, academySlug, async (tx, academy) => {
     const { email: address, roles } = readBody();
     const email = normalizeEmail(address);
     const fields = {};
     if (!email || (identity.issuer !== googleIssuer && !email.endsWith('.test'))) fields.email = 'Enter a valid address for this sign-in provider.';
-    if (!Array.isArray(roles) || !roles.length || roles.length > 4
-      || roles.some((role) => !['admin', 'publisher', 'educator', 'learner'].includes(role))) {
-      fields.roles = 'Choose at least one academy role.';
-    }
+    if (!validRoles(roles)) fields.roles = 'Choose at least one academy role.';
     if (Object.keys(fields).length) throw new RequestError(422, { error: 'Invalid invitation.', fields });
-    // Keep academy-scoped authorization in staffRequest. Invite data itself is private to the API owner.
-    await tx.exec('RESET ROLE');
-    await tx.query('SELECT id FROM public.academies WHERE id = $1 FOR NO KEY UPDATE', [academy]);
     return issueInvitation(tx, academy, identity.issuer, email, [...new Set(roles)].sort(), identity.user);
   });
 }
@@ -152,7 +255,8 @@ export async function inviteFirstAdmin(db, address) {
   await ensureIdentityMode(db, 'google');
   return db.transaction(async (tx) => {
     await tx.query("INSERT INTO public.academies (id, slug, name) VALUES (gen_random_uuid(), 'edumentor', 'Edumentor') ON CONFLICT (slug) DO NOTHING");
-    const academy = await first(tx, "SELECT id FROM public.academies WHERE slug = 'edumentor' FOR NO KEY UPDATE");
+    const academy = await first(tx, "SELECT id FROM public.academies WHERE slug = 'edumentor'");
+    await lockMemberships(tx, academy.id);
     const activeAdmin = await first(tx, `
       SELECT 1 FROM public.memberships WHERE academy_id = $1 AND status = 'active' AND 'admin' = ANY(roles)
     `, [academy.id]);

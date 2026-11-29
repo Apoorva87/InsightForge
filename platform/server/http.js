@@ -3,7 +3,9 @@ import {
   authoringIndex, createCollection, createGroup, groupReport, learnerReport, publishOutline,
   reportsIndex, saveOutline, saveVisibility, updateGroup, uuid,
 } from './academy-staff.js';
-import { acceptInvitation, inviteMember, pendingInvitations } from './identity.js';
+import {
+  acceptInvitation, changeMemberRoles, inviteMember, listMembers, pendingInvitations, removeMember, revokeInvitation,
+} from './identity.js';
 import { listPackages, readPackageAsset, stagePackage, storePackageAsset, viewPackage } from './insightforge.js';
 import { readQuiz, recordPractice, submitQuiz } from './insightforge-quiz.js';
 import { assetHash, packageAssetLimit, packageByteLimit } from './insightforge-package.js';
@@ -273,6 +275,22 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
             'Cache-Control': 'private, max-age=3600' });
           return res.end(Buffer.from(asset.bytes));
         }
+      }
+      if (resource === 'members') {
+        if (method === 'GET' && !tail.length) return reply(res, 200, await listMembers(db, user, academy));
+        if (tail.length === 1 && uuid.test(tail[0])) {
+          if (method === 'PATCH') {
+            return reply(res, 200, await changeMemberRoles(db, user, academy, tail[0], await readBody()));
+          }
+          if (method === 'DELETE') {
+            await removeMember(db, user, academy, tail[0]);
+            return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+          }
+        }
+      }
+      if (resource === 'invitations' && method === 'DELETE' && tail.length === 1 && uuid.test(tail[0])) {
+        await revokeInvitation(db, user, academy, tail[0]);
+        return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
       }
       if (resource === 'invitations' && method === 'POST' && !tail.length) {
         const identity = sessions.oauthIdentity(req);
