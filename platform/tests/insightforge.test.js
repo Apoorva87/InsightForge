@@ -1,0 +1,314 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFile, readdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { Academy, seedFixtures, User } from '../fixtures/data.js';
+import { sha256 } from '../server/bundles.js';
+import { createApi, createDevSessions } from '../server/http.js';
+import { packageByteLimit, validatePackage } from '../server/insightforge-package.js';
+import { loadViewerShell } from '../server/insightforge-viewer.js';
+import { withMatrix } from './access-matrix.js';
+import { openTestDatabase } from './test-database.js';
+
+const api = '/api/a/north';
+const packages = api + '/packages';
+const asset = (hash) => api + '/assets/' + hash;
+const missing = JSON.stringify({ error: 'Unavailable' });
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1kAAAAASUVORK5CYII=', 'base64');
+const hash = sha256(png);
+const still = { sha256: hash, content_type: 'image/png', bytes: png.length, role: 'still' };
+const summary = 'Study **notes** for <b>one section</b>.\u2028\u2029 $& __CSP_NONCE__';
+
+function fixture() {
+  const transcript = [{ start: 0, end: 7, text: 'First cue.' }, { start: 7, end: 10, text: 'Next cue.' }];
+  const section = (id, start, end) => ({ id, heading: id, summary, start, end, clip_path: null, transcript });
+  return {
+    schema: 'insightforge.lesson/1', player: 'youtube', youtube_id: 'LPZh9BOjkQs',
+    duration_seconds: 10, title: 'Prepared lesson', channel: 'Fixture channel', executive_summary: summary,
+    video_path: null, transcript, assets: [still], sections: [{
+      ...section('Lesson', 0, 10),
+      subsections: [
+        { ...section('Start', 0, 7), frames: [{ asset: hash, content_type: 'image/png', timestamp: 1 }] },
+        section('End', 6, 10),
+      ],
+    }],
+  };
+}
+
+async function start(t) {
+  const db = await openTestDatabase();
+  await seedFixtures(db);
+  const sessions = createDevSessions(true);
+  const handler = createApi(db, sessions, {
+    viewer: await loadViewerShell(),
+    oauth: { handle: async () => false },
+    web(req, res) {
+      if (!req.url.startsWith('/a/')) return false;
+      res.writeHead(200).end('SPA');
+      return true;
+    },
+  });
+  const server = createServer(withMatrix(handler, db, sessions));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await db.close();
+  });
+  const cookies = new Map();
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function request(user, method, path, payload, contentType) {
+    const headers = cookies.has(user) ? { Cookie: cookies.get(user) } : {};
+    if (payload !== undefined) headers['Content-Type'] = contentType ?? 'application/json';
+    const response = await fetch(origin + path, { method, headers, redirect: 'manual',
+      body: contentType ? payload : JSON.stringify(payload) });
+    if (path === '/api/dev/sign-in') {
+      assert.equal(response.status, 200);
+      cookies.set(user, response.headers.get('set-cookie').split(';')[0]);
+    }
+    return response;
+  }
+  for (const identity of Object.keys(User)) {
+    await (await request(identity, 'POST', '/api/dev/sign-in', { identity })).arrayBuffer();
+  }
+  return { request, db };
+}
+
+async function expect(promise, status) {
+  const response = await promise;
+  const body = await response.text();
+  assert.equal(response.status, status, body.slice(0, 300));
+  return body && JSON.parse(body);
+}
+
+async function grantSam(request, lesson) {
+  const course = api + '/courses/insightforge';
+  const group = await expect(request('owner', 'POST', api + '/groups', {
+    name: 'Morning', learner_ids: [User.sam],
+  }), 201);
+  await expect(request('owner', 'POST', api + '/courses', {
+    slug: 'insightforge', title: 'InsightForge', level: 'foundation',
+  }), 201);
+  await expect(request('owner', 'PUT', course + '/lessons', {
+    lessons: [{ lesson_id: lesson, required: true }],
+  }), 200);
+  await expect(request('owner', 'PUT', course + '/visibility', {
+    everyone: false, learner_ids: [], group_ids: [group.id],
+  }), 200);
+  await expect(request('owner', 'POST', course + '/publish'), 200);
+  return { course, group };
+}
+
+test('package validation collects problems and preserves nested section overlaps as warnings', () => {
+  const value = structuredClone(fixture());
+  value.youtube_id = 'bad';
+  value.sections[0].subsections[0].end = 12;
+  value.sections[0].subsections[0].frames[0].asset = '1'.repeat(64);
+  value.transcript[0].text = ' ';
+  assert.throws(() => validatePackage(value, packageByteLimit), (error) => {
+    assert.equal(error.status, 422);
+    const paths = error.body.problems.map(({ path }) => path);
+    for (const field of ['/youtube_id', '/sections/0/subsections/0/end', '/sections/0/subsections/0',
+      '/sections/0/subsections/0/frames/0/asset', '/transcript/0/text', '/assets']) {
+      assert.ok(paths.includes(field), field);
+    }
+    return true;
+  });
+  const valid = validatePackage(fixture(), 1000);
+  assert.equal(valid.chapters.length, 2);
+  assert.equal(valid.warnings[0].code, 'section_overlap');
+  assert.equal(valid.manifest.language, 'en');
+  assert.equal(validatePackage({ ...fixture(), language: 'fr-CA' }, 1000).manifest.language, 'fr-CA');
+  const oversized = structuredClone(fixture());
+  oversized.transcript = Array(20_001).fill(oversized.transcript[0]);
+  oversized.sections[0].frames = Array(101).fill(oversized.sections[0].subsections[0].frames[0]);
+  oversized.sections[0].subsections = Array(500).fill(oversized.sections[0].subsections[0]);
+  assert.throws(() => validatePackage(oversized, 1000), (error) => {
+    assert.equal(error.status, 422);
+    assert.deepEqual(error.body.problems.slice(0, 3).map(({ path }) => path),
+      ['/transcript', '/sections/0/frames', '/sections/0/subsections']);
+    return true;
+  });
+});
+
+test('InsightForge package staging, publication, revisions and protected assets agree with RLS', async (t) => {
+  const { request, db } = await start(t);
+  const upload = (user, payload) => request(user, 'POST', packages, payload);
+  const revise = (revision) => api + '/lessons/study/revisions/' + revision + '/publish';
+  const view = '/a/north/lessons/study/view';
+  const value = { lesson_id: 'study', package: fixture() };
+
+  for (const user of [undefined, 'sam', 'dana']) {
+    assert.deepEqual(await expect(upload(user, value), 404), JSON.parse(missing));
+  }
+  const redirect = await request(undefined, 'GET', view + '?revision=1');
+  assert.equal(redirect.status, 303);
+  assert.equal(redirect.headers.get('location'),
+    '/api/auth/sign-in?return_to=' + encodeURIComponent(view + '?revision=1'));
+  const staged = await expect(upload('owner', value), 201);
+  assert.deepEqual(staged, {
+    lesson_id: 'study', revision: 1, cue_count: 2, section_count: 2, still_count: 1,
+    missing_assets: [hash],
+    warnings: [{ code: 'section_overlap', path: '/sections/0/subsections/1', message: 'Sections overlap from 6 s to 7 s.' }],
+  });
+  assert.deepEqual(await expect(upload('owner', value), 200), staged);
+  assert.deepEqual(await expect(request('owner', 'GET', packages), 200), []);
+  await expect(request('owner', 'POST', revise(1)), 409);
+  await expect(request('dana', 'POST', revise(1)), 404);
+  await expect(request('owner', 'GET', asset(hash)), 404);
+  await expect(request('sam', 'PUT', asset(hash), png, 'image/png'), 404);
+  await expect(request('owner', 'PUT', asset(hash), png, 'image/jpeg'), 415);
+  await expect(request('owner', 'PUT', asset(hash), png.subarray(1), 'image/png'), 422);
+  const wrongHash = Buffer.from(png);
+  wrongHash[30] ^= 1;
+  await expect(request('owner', 'PUT', asset(hash), wrongHash, 'image/png'), 422);
+  await expect(request('owner', 'PUT', asset(hash), png, 'image/png'), 204);
+  await expect(request('owner', 'PUT', asset(hash), png, 'image/png'), 204);
+  assert.deepEqual((await expect(upload('owner', value), 200)).missing_assets, []);
+  const west = await expect(request('owner', 'POST', '/api/a/west/packages', value), 201);
+  assert.deepEqual(west.missing_assets, [hash]);
+  await expect(request('owner', 'GET', '/api/a/west/assets/' + hash), 404);
+
+  const draft = await request('owner', 'GET', view + '?revision=1');
+  assert.equal(draft.status, 200);
+  const policy = draft.headers.get('content-security-policy');
+  const nonce = policy.match(/'nonce-([^']+)'/)[1];
+  assert.match(policy, /default-src 'none'/);
+  assert.match(policy, /media-src 'self'/);
+  assert.equal(draft.headers.get('cache-control'), 'no-store');
+  const page = await draft.text();
+  assert.ok(page.includes('nonce="' + nonce + '"'));
+  assert.ok(page.includes('/if-viewer/static/'));
+  const json = page.match(/<script\b[^>]*id="lesson-data"[^>]*>([\s\S]*?)<\/script>/)[1];
+  assert.ok(!json.includes('<') && !json.includes('\u2028') && !json.includes('\u2029'));
+  const document = JSON.parse(json);
+  assert.equal(document.executive_summary, summary);
+  assert.equal(document.asset_base, api + '/assets/');
+  for (const path of ['/if-viewer/static/purify.min.js', '/if-viewer/static/katex/katex.min.css']) {
+    const response = await request(undefined, 'GET', path);
+    assert.equal(response.status, 200, path);
+    await response.arrayBuffer();
+  }
+
+  await expect(request('owner', 'POST', revise(1)), 200);
+  assert.deepEqual(await expect(request('sam', 'GET', packages), 200), []);
+  const { course, group } = await grantSam(request, 'study');
+  assert.deepEqual(await expect(request('sam', 'GET', packages), 200), [{
+    lesson_id: 'study', revision: 1, title: 'Prepared lesson', youtube_id: 'LPZh9BOjkQs', duration_s: 10,
+    channel: 'Fixture channel',
+  }]);
+  const live = await request('sam', 'GET', view);
+  assert.equal(live.status, 200);
+  assert.notEqual(live.headers.get('content-security-policy'), policy);
+  await live.arrayBuffer();
+  assert.deepEqual(await expect(request('sam', 'GET', view + '?revision=1'), 404), JSON.parse(missing));
+  const stillResponse = await request('sam', 'GET', asset(hash));
+  assert.equal(stillResponse.status, 200);
+  assert.equal(stillResponse.headers.get('content-type'), 'image/png');
+  assert.equal(stillResponse.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(stillResponse.headers.get('cache-control'), 'private, max-age=3600');
+  assert.equal(stillResponse.headers.get('vary'), 'Cookie');
+  assert.deepEqual(Buffer.from(await stillResponse.arrayBuffer()), png);
+
+  for (const [user, path] of [[undefined, asset(hash)], ['pat', asset(hash)], ['pat', view], ['sam', asset('a'.repeat(64))],
+    ['sam', '/a/north/lessons/unknown/view'], ['sam', '/a/west/lessons/study/view']]) {
+    assert.deepEqual(await expect(request(user, 'GET', path), 404), JSON.parse(missing));
+  }
+  for (const table of ['lesson_packages', 'lesson_package_assets', 'package_assets']) {
+    for (const user of ['owner', 'sam', 'dana', 'pat']) {
+      const path = '/__matrix/north/' + table;
+      assert.deepEqual(await expect(request(user, 'GET', path), 200), { count: user === 'pat' ? 0 : 1 });
+      for (const verb of ['POST', 'PATCH', 'DELETE']) await expect(request(user, verb, path), 403);
+    }
+  }
+
+  const correction = { ...value, package: { ...value.package, executive_summary: 'Corrected notes.' } };
+  const corrected = await expect(upload('owner', correction), 201);
+  assert.equal(corrected.revision, 2);
+  assert.deepEqual(corrected.missing_assets, []);
+  const retiredHash = 'b'.repeat(64);
+  const a = structuredClone(value);
+  a.package.assets[0].bytes += 1;
+  await expect(upload('owner', a), 409);
+  assert.equal((await expect(request('owner', 'POST', revise(2)), 200)).reaches.learners, 1);
+  const { rows } = await db.query(`
+    SELECT media_epoch FROM public.lesson_revisions
+    WHERE academy_id = $1 AND lesson_id = 'study' ORDER BY revision
+  `, [Academy.north.id]);
+  assert.deepEqual(rows.map(({ media_epoch }) => media_epoch), [1, 1]);
+  assert.equal((await expect(request('sam', 'GET', packages), 200))[0].revision, 2);
+  await expect(request('owner', 'PUT', asset(retiredHash), png, 'image/png'), 404);
+
+  await expect(request('owner', 'PUT', api + '/groups/' + group.id + '/members', { learner_ids: [] }), 200);
+  assert.deepEqual(await expect(request('sam', 'GET', packages), 200), []);
+  await expect(request('sam', 'GET', view), 404);
+  await expect(request('sam', 'GET', asset(hash)), 404);
+  await expect(request('sam', 'GET', course), 404);
+});
+
+test('the authoring index reports whether the latest revision has an InsightForge package', async (t) => {
+  const { request } = await start(t);
+  const lesson_id = 'authoring-format';
+  const captions = {
+    lesson_id, title: 'Caption lesson', youtube_id: 'LPZh9BOjkQs', duration_s: 10,
+    captions_vtt: 'WEBVTT\n\n00:00.000 --> 00:09.000\nFirst cue\n',
+  };
+  async function assertFormat(revision, liveRevision, isPackage) {
+    const { lessons } = await expect(request('dana', 'GET', api + '/authoring'), 200);
+    const lesson = lessons.find((row) => row.lesson_id === lesson_id);
+    assert.deepEqual(
+      { revision: lesson.revision, live_revision: lesson.live_revision, package: lesson.package },
+      { revision, live_revision: liveRevision, package: isPackage },
+    );
+  }
+
+  await expect(request('dana', 'POST', api + '/lessons', captions), 201);
+  const revisions = api + '/lessons/' + lesson_id + '/revisions/';
+  await expect(request('dana', 'POST', revisions + '1/publish'), 200);
+  await assertFormat(1, 1, false);
+
+  await expect(request('owner', 'POST', packages, { lesson_id, package: fixture() }), 201);
+  await assertFormat(2, 1, true);
+  await expect(request('dana', 'POST', revisions + '2/publish'), 404);
+
+  await expect(request('dana', 'POST', api + '/lessons', { ...captions, title: 'Revised caption lesson' }), 201);
+  await assertFormat(3, 1, false);
+  await expect(request('dana', 'POST', revisions + '3/publish'), 200);
+});
+
+const realPackage = process.env.EDUMENTOR_TEST_IF_PACKAGE;
+test('real InsightForge LLM export stages, uploads all stills, publishes and loads behind sign-in', {
+  skip: !realPackage,
+}, async (t) => {
+  const { request } = await start(t);
+  const value = JSON.parse(await readFile(join(realPackage, 'lesson.json'), 'utf8'));
+  const files = await readdir(join(realPackage, 'assets'));
+  const receipt = await expect(request('owner', 'POST', packages, value), 201);
+  assert.deepEqual([receipt.cue_count, receipt.section_count, receipt.still_count], [110, 2, 6]);
+  assert.equal(receipt.warnings[0].message, 'Sections overlap from 342.36 s to 367 s.');
+  assert.equal(receipt.lesson_id, 'if-LPZh9BOjkQs');
+  assert.equal(files.length, 6);
+  for (const { sha256: digest, content_type: type } of value.assets) {
+    const file = files.find((name) => name.startsWith(digest + '.'));
+    assert.ok(file);
+    await expect(request('owner', 'PUT', asset(digest), await readFile(join(realPackage, 'assets', file)), type), 204);
+  }
+  await expect(request('owner', 'POST', api + '/lessons/' + receipt.lesson_id + '/revisions/1/publish'), 200);
+  await grantSam(request, receipt.lesson_id);
+  const view = '/a/north/lessons/' + receipt.lesson_id + '/view';
+  const response = await request('sam', 'GET', view);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /219\.08/);
+  assert.match(html, /342\.36/);
+  assert.match(html, /"chat":\{"enabled":false\}/);
+  await expect(request('pat', 'GET', view), 404);
+  for (const digest of receipt.missing_assets) {
+    await expect(request('pat', 'GET', asset(digest)), 404);
+    const stillResponse = await request('sam', 'GET', asset(digest));
+    assert.equal(stillResponse.status, 200);
+    assert.equal(sha256(Buffer.from(await stillResponse.arrayBuffer())), digest);
+  }
+});

@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00.00 --> 00:02.000
+This cue omits one millisecond digit.
+
+valid
+00:02.000 --> 00:03.000
+There should be a blank line next.
+00:03.000 --> 00:04.000
+This cue has no separator.

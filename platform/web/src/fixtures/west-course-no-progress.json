@@ -1,0 +1,18 @@
+{
+  "id": "20000000-0000-4000-8000-000000000002",
+  "slug": "foundations",
+  "title": "Foundations",
+  "revision": 1,
+  "lessons": [
+    {
+      "lesson_id": "comparing-observations",
+      "lesson_revision": 1,
+      "position": 1,
+      "title": "Comparing observations",
+      "youtube_id": "M1Fixture01",
+      "duration_s": 320,
+      "resume_s": null,
+      "watched_s": 0
+    }
+  ]
+}

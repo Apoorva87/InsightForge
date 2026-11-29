@@ -1,0 +1,23 @@
+WEBVTT - Synthetic captions
+
+STYLE
+::cue { color: white; }
+
+NOTE This is an editor note
+It must not become a cue.
+
+intro
+00:00.125 --> 00:01.500 align:start position:10%
+<v Narrator><b>Read</b> the &lt;reference&gt;.
+Check the units &amp; time.</v>
+
+00:01.500 --> 00:02.750
+<00:01.700><c.example>Compare</c> the values.
+
+cue-2
+00:00:03.050 --> 00:00:04.250 line:0
+<i>Record</i> the result.
+
+chapter title with spaces
+00:00:05.000 --> 00:00:06.000
+Explain the change.

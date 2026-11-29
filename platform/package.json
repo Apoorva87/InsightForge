@@ -1,0 +1,27 @@
+{
+  "name": "edumentor-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node server/main.js",
+    "spike": "node tests/rls-spike.js",
+    "check:catalog": "node tests/catalog.js",
+    "dev:api": "DEV_AUTH=1 node server/main.js --dev-fixtures",
+    "dev:reset": "node server/main.js --dev-reset",
+    "bundle": "node authoring/cli.js bundle",
+    "bundle:check": "node authoring/cli.js check",
+    "publish:local": "node authoring/cli.js publish",
+    "local:up": "node local/manage.mjs up",
+    "local:down": "node local/manage.mjs down",
+    "local:status": "node local/manage.mjs status",
+    "local:reset": "node local/manage.mjs reset",
+    "local:invite-admin": "node local/manage.mjs invite-admin"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "openid-client": "6.9.1",
+    "pg": "8.23.1"
+  }
+}

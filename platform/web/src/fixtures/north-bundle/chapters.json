@@ -1,0 +1,22 @@
+[
+  {
+    "id": "chapter-1",
+    "heading": "Choose a reference",
+    "first_cue_id": "cue-1"
+  },
+  {
+    "id": "chapter-2",
+    "heading": "Compare observations",
+    "first_cue_id": "cue-11"
+  },
+  {
+    "id": "chapter-3",
+    "heading": "Explain the pattern",
+    "first_cue_id": "cue-21"
+  },
+  {
+    "id": "chapter-4",
+    "heading": "Review your reasoning",
+    "first_cue_id": "cue-31"
+  }
+]

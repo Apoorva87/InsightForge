@@ -1,0 +1,72 @@
+/* Edumentor v2 design tokens, milestone 1.
+   Source: lesson-workspace mockup (sha256 d79fb7220c001ca6dcaa307be92a7fd6ef03afb581f3095c82d8568538e3d790),
+   with contrast corrections measured against WCAG 2.2 (see EDUMENTOR_V2_DESIGN_HANDOFF.md, "Contrast"). */
+:root {
+  /* surfaces */
+  --em-paper: #F7F6F1;        /* reading surface: transcript, pages */
+  --em-panel: #FBFAF7;        /* right column */
+  --em-rail: #ECEBE4;         /* chapter / course rail */
+  --em-line: #D9D8CF;         /* hairlines, dividers */
+  --em-stage: #13302E;        /* dark video stage */
+  --em-stage-raised: #1B3D3A;
+
+  /* text */
+  --em-ink: #1C2B2A;          /* 13.6:1 on paper */
+  --em-ink-2: #4E5C5A;        /* 6.5:1 on paper, 5.9:1 on rail */
+  --em-on-stage: #E8EFEA;     /* 12.1:1 on stage */
+  --em-on-stage-2: #A9BDB7;   /* 7.2:1 on stage */
+
+  /* action */
+  --em-action: #0E6B5C;       /* 5.9:1 on paper; white on it 6.4:1 */
+  --em-action-tint: #DCEDE7;  /* active cue row; action text on it 5.3:1 */
+
+  /* time ruler and margin */
+  --em-track: #3A5754;        /* unwatched track on stage (decorative base) */
+  --em-watched-stage: #7FB8A8;/* watched on stage; 3.5:1 against track */
+  --em-watched-paper: #3F8A76;/* watched margin on paper; 3.8:1 */
+  --em-unwatched-paper: #C3C8C0; /* 1px hairline; shape, not colour, marks it unwatched */
+  --em-playhead: #FFFFFF;     /* 14.1:1 on stage */
+
+  /* review / evidence (used from M3; defined now so tokens are stable) */
+  --em-amber: #8A5A0A;        /* text and fills; 5.5:1 on paper; white on it 5.9:1 */
+  --em-amber-tint: #F6E7C8;   /* evidence row wash; amber text on it 6.6:1 */
+  --em-amber-stage: #F2B544;  /* evidence bracket on stage; 7.7:1 */
+
+  /* focus */
+  --em-focus: #8A5A0A;        /* 3px ring on paper surfaces */
+  --em-focus-stage: #F2B544;  /* 3px ring on the stage */
+
+  /* per-academy accent: set at runtime from academy settings, validated >= 4.5:1 with white text */
+  --em-academy: #2F5D8A;
+
+  /* type */
+  --em-serif: "Spectral", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --em-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --em-fs-meta: 12.5px;   /* timestamps, ruler labels */
+  --em-fs-ui: 13.5px;     /* controls, kickers */
+  --em-fs-body: 14.5px;   /* transcript cues */
+  --em-fs-read: 15px;     /* notes, page body */
+  --em-fs-q: 17px;        /* question prompts, key idea (serif) */
+  --em-fs-h3: 18px;       /* chapter headings in transcript (serif) */
+  --em-fs-h2: 22px;       /* panel titles (serif) */
+  --em-fs-h1: 34px;       /* page titles, score (serif) */
+
+  /* layout at 1280 x 800 */
+  --em-topbar-h: 52px;
+  --em-rail-w: 60px;          /* collapsed outline */
+  --em-rail-w-open: 260px;    /* expanded outline, >= 1440 px */
+  --em-side-w: 380px;         /* right column; 400px at >= 1440 */
+  --em-video-w: 640px;        /* minimum; 16:9 => 360px tall */
+  --em-cue-min-h: 27px;
+  --em-radius-s: 4px;         /* video, ruler */
+  --em-radius-m: 8px;         /* buttons, inputs */
+  --em-radius-l: 9px;         /* choice cards */
+}
+
+:focus-visible { outline: 3px solid var(--em-focus); outline-offset: 2px; }
+.em-stage :focus-visible { outline-color: var(--em-focus-stage); }
+.em-tnum { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

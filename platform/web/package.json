@@ -1,0 +1,37 @@
+{
+  "name": "edumentor-v2-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "e2e:integration": "playwright test --config playwright.integration.config.ts",
+    "e2e:live": "playwright test --config playwright.live.config.ts",
+    "e2e:realapi": "playwright test --config playwright.realapi.config.ts"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.28.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.1.0",
+    "@testing-library/user-event": "14.5.2",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "jsdom": "25.0.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.19",
+    "vitest": "3.2.4"
+  }
+}

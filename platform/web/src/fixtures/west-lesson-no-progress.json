@@ -1,0 +1,276 @@
+{
+  "lesson_id": "comparing-observations",
+  "revision": 1,
+  "title": "Comparing observations",
+  "language": "en",
+  "youtube_id": "M1Fixture01",
+  "duration_s": 320,
+  "summary": "# Reading a rain tank\n\nChoose a baseline, compare observations, and explain how the evidence supports your answer.\n",
+  "cues": [
+    {
+      "id": "cue-1",
+      "start_s": 0,
+      "end_s": 6,
+      "text": "For the rain tank: Start by choosing one reference mark."
+    },
+    {
+      "id": "cue-2",
+      "start_s": 8,
+      "end_s": 14,
+      "text": "Write down the units beside every reading."
+    },
+    {
+      "id": "cue-3",
+      "start_s": 16,
+      "end_s": 22,
+      "text": "Use the same units for the next reading."
+    },
+    {
+      "id": "cue-4",
+      "start_s": 24,
+      "end_s": 30,
+      "text": "Record the observation time separately."
+    },
+    {
+      "id": "cue-5",
+      "start_s": 32,
+      "end_s": 38,
+      "text": "A missing observation leaves a gap."
+    },
+    {
+      "id": "cue-6",
+      "start_s": 40,
+      "end_s": 46,
+      "text": "Leave that gap visible in the table."
+    },
+    {
+      "id": "cue-7",
+      "start_s": 48,
+      "end_s": 54,
+      "text": "Keep the first reading in its original form."
+    },
+    {
+      "id": "cue-8",
+      "start_s": 56,
+      "end_s": 62,
+      "text": "Check which direction counts as positive."
+    },
+    {
+      "id": "cue-9",
+      "start_s": 64,
+      "end_s": 70,
+      "text": "Place the reference at the top of the page."
+    },
+    {
+      "id": "cue-10",
+      "start_s": 72,
+      "end_s": 78,
+      "text": "Try explaining the reference to a classmate."
+    },
+    {
+      "id": "cue-11",
+      "start_s": 80,
+      "end_s": 86,
+      "text": "For the rain tank: Subtract the first reading from the second reading."
+    },
+    {
+      "id": "cue-12",
+      "start_s": 88,
+      "end_s": 94,
+      "text": "A positive difference indicates an increase."
+    },
+    {
+      "id": "cue-13",
+      "start_s": 96,
+      "end_s": 102,
+      "text": "A negative difference indicates a decrease."
+    },
+    {
+      "id": "cue-14",
+      "start_s": 104,
+      "end_s": 110,
+      "text": "Zero means the two readings match."
+    },
+    {
+      "id": "cue-15",
+      "start_s": 112,
+      "end_s": 118,
+      "text": "Compare the third reading with the second."
+    },
+    {
+      "id": "cue-16",
+      "start_s": 120,
+      "end_s": 126,
+      "text": "Next compare the third reading with the first."
+    },
+    {
+      "id": "cue-17",
+      "start_s": 128,
+      "end_s": 134,
+      "text": "The baseline changes the answer you report."
+    },
+    {
+      "id": "cue-18",
+      "start_s": 136,
+      "end_s": 142,
+      "text": "Name the baseline in your explanation."
+    },
+    {
+      "id": "cue-19",
+      "start_s": 144,
+      "end_s": 150,
+      "text": "Include the units after the difference."
+    },
+    {
+      "id": "cue-20",
+      "start_s": 152,
+      "end_s": 158,
+      "text": "Check the subtraction against a number line."
+    },
+    {
+      "id": "cue-21",
+      "start_s": 160,
+      "end_s": 166,
+      "text": "For the rain tank: The largest reading gives a level."
+    },
+    {
+      "id": "cue-22",
+      "start_s": 168,
+      "end_s": 174,
+      "text": "The largest difference gives a change."
+    },
+    {
+      "id": "cue-23",
+      "start_s": 176,
+      "end_s": 182,
+      "text": "Circle the pair of readings with the largest change."
+    },
+    {
+      "id": "cue-24",
+      "start_s": 184,
+      "end_s": 190,
+      "text": "Read both observation times aloud."
+    },
+    {
+      "id": "cue-25",
+      "start_s": 192,
+      "end_s": 198,
+      "text": "A longer interval can allow a larger change."
+    },
+    {
+      "id": "cue-26",
+      "start_s": 200,
+      "end_s": 206,
+      "text": "Divide the change by elapsed time to compare rates."
+    },
+    {
+      "id": "cue-27",
+      "start_s": 208,
+      "end_s": 214,
+      "text": "Write the rate with its time unit."
+    },
+    {
+      "id": "cue-28",
+      "start_s": 216,
+      "end_s": 222,
+      "text": "Mark any interval that lacks a reading."
+    },
+    {
+      "id": "cue-29",
+      "start_s": 224,
+      "end_s": 230,
+      "text": "Decide which comparison your evidence supports."
+    },
+    {
+      "id": "cue-30",
+      "start_s": 232,
+      "end_s": 238,
+      "text": "Check that a classmate can repeat your reasoning."
+    },
+    {
+      "id": "cue-31",
+      "start_s": 240,
+      "end_s": 246,
+      "text": "For the rain tank: State the reference and the units."
+    },
+    {
+      "id": "cue-32",
+      "start_s": 248,
+      "end_s": 254,
+      "text": "Point to the observations you compared."
+    },
+    {
+      "id": "cue-33",
+      "start_s": 256,
+      "end_s": 262,
+      "text": "Show the subtraction on a separate line."
+    },
+    {
+      "id": "cue-34",
+      "start_s": 264,
+      "end_s": 270,
+      "text": "Explain the direction of change in one sentence."
+    },
+    {
+      "id": "cue-35",
+      "start_s": 272,
+      "end_s": 278,
+      "text": "Name any gap that affects your conclusion."
+    },
+    {
+      "id": "cue-36",
+      "start_s": 280,
+      "end_s": 286,
+      "text": "Recalculate when the baseline changes."
+    },
+    {
+      "id": "cue-37",
+      "start_s": 288,
+      "end_s": 294,
+      "text": "Look for a sign error before submitting."
+    },
+    {
+      "id": "cue-38",
+      "start_s": 296,
+      "end_s": 302,
+      "text": "Keep the change and the final level separate."
+    },
+    {
+      "id": "cue-39",
+      "start_s": 304,
+      "end_s": 310,
+      "text": "Summarize the pattern in your own words."
+    },
+    {
+      "id": "cue-40",
+      "start_s": 312,
+      "end_s": 318,
+      "text": "Finish by noting what you would measure next."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "chapter-1",
+      "heading": "Choose a reference",
+      "first_cue_id": "cue-1"
+    },
+    {
+      "id": "chapter-2",
+      "heading": "Compare observations",
+      "first_cue_id": "cue-11"
+    },
+    {
+      "id": "chapter-3",
+      "heading": "Explain the pattern",
+      "first_cue_id": "cue-21"
+    },
+    {
+      "id": "chapter-4",
+      "heading": "Review your reasoning",
+      "first_cue_id": "cue-31"
+    }
+  ],
+  "progress": null,
+  "media_epoch": 1,
+  "notice": null
+}

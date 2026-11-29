@@ -1,0 +1,10 @@
+# Node and build output for the learning site (imported from Edumentor v2)
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+test-results/
+playwright-report/
+blob-report/
+.vite/

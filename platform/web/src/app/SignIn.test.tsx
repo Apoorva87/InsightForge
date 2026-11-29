@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { keys } from '../api/client';
+import { renderApp } from '../test/mockApp';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+const LESSON = '/a/north/courses/foundations/lessons/comparing-observations';
+
+async function signOutFromMenu() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
+  fireEvent.click(within(screen.getByRole('list', { name: 'Account' })).getByRole('button', { name: 'Sign out' }));
+}
+
+describe('signing in and out', () => {
+  it('offers the sign-in entry to a signed-out visitor in a built app', async () => {
+    vi.stubEnv('DEV', false);
+    await renderApp(LESSON + '?tab=transcript#cue-4', '');
+    expect(await screen.findByRole('heading', { name: 'Sign in to Edumentor' })).toBeInTheDocument();
+    // The API returns the visitor to the page they asked for after the identity provider (coordinator, M2c).
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href',
+      '/api/auth/sign-in?return_to=' + encodeURIComponent(LESSON + '?tab=transcript#cue-4'));
+    expect(document.title).toBe('Sign in · Edumentor');
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('offers the same entry at the root', async () => {
+    vi.stubEnv('DEV', false);
+    await renderApp('/', '');
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/api/auth/sign-in');
+  });
+
+  it('keeps the fixture chooser for a signed-out visitor in a dev build', async () => {
+    await renderApp('/a/north', '');
+    expect(await screen.findByRole('heading', { name: 'Fixture sign-in' })).toBeInTheDocument();
+  });
+
+  it('signs out, forgets what the last person loaded, and lets someone else sign in', async () => {
+    const { calls, scope } = await renderApp('/a/north', 'sam');
+    expect(await screen.findByRole('heading', { name: 'Your lessons' })).toBeInTheDocument();
+    expect(scope.peek(keys.library('north'))).toBeDefined();
+    await signOutFromMenu();
+    expect(await screen.findByRole('heading', { name: 'Fixture sign-in' })).toBeInTheDocument();
+    expect(calls).toContain('POST /api/auth/sign-out');
+    expect(scope.peek(keys.library('north'))).toBeUndefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in as dana' }));
+    expect(await screen.findByRole('heading', { name: 'Your lessons' })).toBeInTheDocument();
+    expect(calls.filter((c) => c === 'GET /api/academies').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('lets the last progress write from an open lesson land before ending the session', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-29T01:00:00.000Z'));
+    const { calls, direct, player } = await renderApp(LESSON, 'sam');
+    await screen.findByRole('listbox', { name: 'Transcript' });
+    const before = ((await direct('GET', `/api${LESSON}`)).body as { progress: { resume_s: number } }).progress.resume_s;
+    act(() => player()!.play());
+    vi.setSystemTime(new Date('2026-11-29T01:00:08.000Z'));
+    await signOutFromMenu();
+    expect(await screen.findByRole('heading', { name: 'Fixture sign-in' })).toBeInTheDocument();
+
+    const lastWrite = calls.map((c, i) => [c, i] as const).filter(([c]) => c.startsWith('PUT') && c.includes('/progress')).at(-1)!;
+    expect(lastWrite[1]).toBeLessThan(calls.indexOf('POST /api/auth/sign-out'));
+    const after = ((await direct('GET', `/api${LESSON}`)).body as { progress: { resume_s: number } }).progress.resume_s;
+    expect(after).toBeCloseTo(before + 8, 0);
+  });
+
+  it('lands on the sign-in page after signing out of a built app', async () => {
+    vi.stubEnv('DEV', false);
+    await renderApp('/a/north', 'owner');
+    await signOutFromMenu();
+    expect(await screen.findByRole('heading', { name: 'Sign in to Edumentor' })).toBeInTheDocument();
+  });
+});

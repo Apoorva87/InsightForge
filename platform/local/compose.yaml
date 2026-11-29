@@ -1,0 +1,21 @@
+name: ${EDUMENTOR_LOCAL_PROJECT:-edumentor-m2}
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_DB: edumentor
+      POSTGRES_USER: edumentor
+      POSTGRES_PASSWORD: edumentor-local
+    ports:
+      - "127.0.0.1:${EDUMENTOR_LOCAL_DB_PORT:-55432}:5432"
+    volumes:
+      - edumentor_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "edumentor", "-d", "edumentor"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  edumentor_db:

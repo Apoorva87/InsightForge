@@ -1,0 +1,2197 @@
+{
+  "schema": "insightforge.lesson/1",
+  "title": "Large Language Models explained briefly",
+  "channel": "Synthetic fixture",
+  "video_url": "https://www.youtube.com/watch?v=LPZh9BOjkQs",
+  "player": "youtube",
+  "youtube_id": "LPZh9BOjkQs",
+  "video_path": null,
+  "notes_html_path": null,
+  "duration_seconds": 478,
+  "audio_summary": null,
+  "executive_summary": "A synthetic overall summary for the fixture lesson.",
+  "chat": {
+    "enabled": false
+  },
+  "quiz": null,
+  "sections": [
+    {
+      "id": "section_0000",
+      "heading": "How Large Language Models Work and Learn",
+      "summary": "Synthetic summary of how large language models work and learn.",
+      "key_points": [
+        "A synthetic key point about how large language models work and learn."
+      ],
+      "formulas": [],
+      "code_snippets": [],
+      "examples": [],
+      "start": 0,
+      "end": 456.94,
+      "timestamp": "00:00",
+      "timestamp_end": "07:36",
+      "is_leaf": false,
+      "frames": [
+        {
+          "asset": "e8076dd5004eb2d360928a00aa89c9f55a67f7aaca210b0a7ddc3c639c51471f",
+          "content_type": "image/png",
+          "timestamp": 0,
+          "timestamp_str": "00:00",
+          "caption": "Opening frame."
+        },
+        {
+          "asset": "5193f3788a52f60e12d28369b5c0dd460be9f57be9950a2100817becf9378659",
+          "content_type": "image/png",
+          "timestamp": 199.33,
+          "timestamp_str": "03:19",
+          "caption": "A frame at 03:19."
+        },
+        {
+          "asset": "ad952a9ab1fd0a53d0c2bd916f194b87d455aaffcb1b08423a1cb72b4a727a23",
+          "content_type": "image/png",
+          "timestamp": 362,
+          "timestamp_str": "06:02",
+          "caption": "A frame at 06:02."
+        }
+      ],
+      "clip_path": null,
+      "transcript": [
+        {
+          "start": 0,
+          "end": 4.16,
+          "timestamp": "00:00",
+          "text": "Synthetic transcript line 1."
+        },
+        {
+          "start": 4.16,
+          "end": 8.32,
+          "timestamp": "00:04",
+          "text": "Synthetic transcript line 2."
+        },
+        {
+          "start": 8.32,
+          "end": 12.48,
+          "timestamp": "00:08",
+          "text": "Synthetic transcript line 3."
+        },
+        {
+          "start": 12.48,
+          "end": 16.64,
+          "timestamp": "00:12",
+          "text": "Synthetic transcript line 4."
+        },
+        {
+          "start": 16.64,
+          "end": 20.8,
+          "timestamp": "00:16",
+          "text": "Synthetic transcript line 5."
+        },
+        {
+          "start": 20.8,
+          "end": 24.96,
+          "timestamp": "00:20",
+          "text": "Synthetic transcript line 6."
+        },
+        {
+          "start": 24.96,
+          "end": 29.12,
+          "timestamp": "00:24",
+          "text": "Synthetic transcript line 7."
+        },
+        {
+          "start": 29.12,
+          "end": 33.28,
+          "timestamp": "00:29",
+          "text": "Synthetic transcript line 8."
+        },
+        {
+          "start": 33.28,
+          "end": 37.44,
+          "timestamp": "00:33",
+          "text": "Synthetic transcript line 9."
+        },
+        {
+          "start": 37.44,
+          "end": 41.6,
+          "timestamp": "00:37",
+          "text": "Synthetic transcript line 10."
+        },
+        {
+          "start": 41.6,
+          "end": 45.76,
+          "timestamp": "00:41",
+          "text": "Synthetic transcript line 11."
+        },
+        {
+          "start": 45.76,
+          "end": 49.92,
+          "timestamp": "00:45",
+          "text": "Synthetic transcript line 12."
+        },
+        {
+          "start": 49.92,
+          "end": 54.08,
+          "timestamp": "00:49",
+          "text": "Synthetic transcript line 13."
+        },
+        {
+          "start": 54.08,
+          "end": 58.24,
+          "timestamp": "00:54",
+          "text": "Synthetic transcript line 14."
+        },
+        {
+          "start": 58.24,
+          "end": 62.4,
+          "timestamp": "00:58",
+          "text": "Synthetic transcript line 15."
+        },
+        {
+          "start": 62.4,
+          "end": 66.56,
+          "timestamp": "01:02",
+          "text": "Synthetic transcript line 16."
+        },
+        {
+          "start": 66.56,
+          "end": 70.72,
+          "timestamp": "01:06",
+          "text": "Synthetic transcript line 17."
+        },
+        {
+          "start": 70.72,
+          "end": 74.88,
+          "timestamp": "01:10",
+          "text": "Synthetic transcript line 18."
+        },
+        {
+          "start": 74.88,
+          "end": 79.04,
+          "timestamp": "01:14",
+          "text": "Synthetic transcript line 19."
+        },
+        {
+          "start": 79.04,
+          "end": 83.2,
+          "timestamp": "01:19",
+          "text": "Synthetic transcript line 20."
+        },
+        {
+          "start": 83.2,
+          "end": 87.36,
+          "timestamp": "01:23",
+          "text": "Synthetic transcript line 21."
+        },
+        {
+          "start": 87.36,
+          "end": 91.52,
+          "timestamp": "01:27",
+          "text": "Synthetic transcript line 22."
+        },
+        {
+          "start": 91.52,
+          "end": 95.68,
+          "timestamp": "01:31",
+          "text": "Synthetic transcript line 23."
+        },
+        {
+          "start": 95.68,
+          "end": 99.84,
+          "timestamp": "01:35",
+          "text": "Synthetic transcript line 24."
+        },
+        {
+          "start": 99.84,
+          "end": 104,
+          "timestamp": "01:39",
+          "text": "Synthetic transcript line 25."
+        },
+        {
+          "start": 104,
+          "end": 108.16,
+          "timestamp": "01:44",
+          "text": "Synthetic transcript line 26."
+        },
+        {
+          "start": 108.16,
+          "end": 112.32,
+          "timestamp": "01:48",
+          "text": "Synthetic transcript line 27."
+        },
+        {
+          "start": 112.32,
+          "end": 116.48,
+          "timestamp": "01:52",
+          "text": "Synthetic transcript line 28."
+        },
+        {
+          "start": 116.48,
+          "end": 120.64,
+          "timestamp": "01:56",
+          "text": "Synthetic transcript line 29."
+        },
+        {
+          "start": 120.64,
+          "end": 124.8,
+          "timestamp": "02:00",
+          "text": "Synthetic transcript line 30."
+        },
+        {
+          "start": 124.8,
+          "end": 128.96,
+          "timestamp": "02:04",
+          "text": "Synthetic transcript line 31."
+        },
+        {
+          "start": 128.96,
+          "end": 133.12,
+          "timestamp": "02:08",
+          "text": "Synthetic transcript line 32."
+        },
+        {
+          "start": 133.12,
+          "end": 137.28,
+          "timestamp": "02:13",
+          "text": "Synthetic transcript line 33."
+        },
+        {
+          "start": 137.28,
+          "end": 141.44,
+          "timestamp": "02:17",
+          "text": "Synthetic transcript line 34."
+        },
+        {
+          "start": 141.44,
+          "end": 145.6,
+          "timestamp": "02:21",
+          "text": "Synthetic transcript line 35."
+        },
+        {
+          "start": 145.6,
+          "end": 149.76,
+          "timestamp": "02:25",
+          "text": "Synthetic transcript line 36."
+        },
+        {
+          "start": 149.76,
+          "end": 153.92,
+          "timestamp": "02:29",
+          "text": "Synthetic transcript line 37."
+        },
+        {
+          "start": 153.92,
+          "end": 158.08,
+          "timestamp": "02:33",
+          "text": "Synthetic transcript line 38."
+        },
+        {
+          "start": 158.08,
+          "end": 162.24,
+          "timestamp": "02:38",
+          "text": "Synthetic transcript line 39."
+        },
+        {
+          "start": 162.24,
+          "end": 166.4,
+          "timestamp": "02:42",
+          "text": "Synthetic transcript line 40."
+        },
+        {
+          "start": 166.4,
+          "end": 170.56,
+          "timestamp": "02:46",
+          "text": "Synthetic transcript line 41."
+        },
+        {
+          "start": 170.56,
+          "end": 174.72,
+          "timestamp": "02:50",
+          "text": "Synthetic transcript line 42."
+        },
+        {
+          "start": 174.72,
+          "end": 178.88,
+          "timestamp": "02:54",
+          "text": "Synthetic transcript line 43."
+        },
+        {
+          "start": 178.88,
+          "end": 183.04,
+          "timestamp": "02:58",
+          "text": "Synthetic transcript line 44."
+        },
+        {
+          "start": 183.04,
+          "end": 187.2,
+          "timestamp": "03:03",
+          "text": "Synthetic transcript line 45."
+        },
+        {
+          "start": 187.2,
+          "end": 191.36,
+          "timestamp": "03:07",
+          "text": "Synthetic transcript line 46."
+        },
+        {
+          "start": 191.36,
+          "end": 195.52,
+          "timestamp": "03:11",
+          "text": "Synthetic transcript line 47."
+        },
+        {
+          "start": 195.52,
+          "end": 199.68,
+          "timestamp": "03:15",
+          "text": "Synthetic transcript line 48."
+        },
+        {
+          "start": 199.68,
+          "end": 203.84,
+          "timestamp": "03:19",
+          "text": "Synthetic transcript line 49."
+        },
+        {
+          "start": 203.84,
+          "end": 208,
+          "timestamp": "03:23",
+          "text": "Synthetic transcript line 50."
+        },
+        {
+          "start": 208,
+          "end": 212.16,
+          "timestamp": "03:28",
+          "text": "Synthetic transcript line 51."
+        },
+        {
+          "start": 212.16,
+          "end": 216.32,
+          "timestamp": "03:32",
+          "text": "Synthetic transcript line 52."
+        },
+        {
+          "start": 216.32,
+          "end": 219.08,
+          "timestamp": "03:36",
+          "text": "Synthetic transcript line 53."
+        },
+        {
+          "start": 219.08,
+          "end": 224.64,
+          "timestamp": "03:39",
+          "text": "Synthetic line at three minutes thirty-nine."
+        },
+        {
+          "start": 224.64,
+          "end": 228.8,
+          "timestamp": "03:44",
+          "text": "Synthetic transcript line 55."
+        },
+        {
+          "start": 228.8,
+          "end": 232.96,
+          "timestamp": "03:48",
+          "text": "Synthetic transcript line 56."
+        },
+        {
+          "start": 232.96,
+          "end": 237.12,
+          "timestamp": "03:52",
+          "text": "Synthetic transcript line 57."
+        },
+        {
+          "start": 237.12,
+          "end": 241.28,
+          "timestamp": "03:57",
+          "text": "Synthetic transcript line 58."
+        },
+        {
+          "start": 241.28,
+          "end": 245.44,
+          "timestamp": "04:01",
+          "text": "Synthetic transcript line 59."
+        },
+        {
+          "start": 245.44,
+          "end": 249.6,
+          "timestamp": "04:05",
+          "text": "Synthetic transcript line 60."
+        },
+        {
+          "start": 249.6,
+          "end": 253.76,
+          "timestamp": "04:09",
+          "text": "Synthetic transcript line 61."
+        },
+        {
+          "start": 253.76,
+          "end": 257.92,
+          "timestamp": "04:13",
+          "text": "Synthetic transcript line 62."
+        },
+        {
+          "start": 257.92,
+          "end": 262.08,
+          "timestamp": "04:17",
+          "text": "Synthetic transcript line 63."
+        },
+        {
+          "start": 262.08,
+          "end": 266.24,
+          "timestamp": "04:22",
+          "text": "Synthetic transcript line 64."
+        },
+        {
+          "start": 266.24,
+          "end": 270.4,
+          "timestamp": "04:26",
+          "text": "Synthetic transcript line 65."
+        },
+        {
+          "start": 270.4,
+          "end": 274.56,
+          "timestamp": "04:30",
+          "text": "Synthetic transcript line 66."
+        },
+        {
+          "start": 274.56,
+          "end": 278.72,
+          "timestamp": "04:34",
+          "text": "Synthetic transcript line 67."
+        },
+        {
+          "start": 278.72,
+          "end": 282.88,
+          "timestamp": "04:38",
+          "text": "Synthetic transcript line 68."
+        },
+        {
+          "start": 282.88,
+          "end": 287.04,
+          "timestamp": "04:42",
+          "text": "Synthetic transcript line 69."
+        },
+        {
+          "start": 287.04,
+          "end": 291.2,
+          "timestamp": "04:47",
+          "text": "Synthetic transcript line 70."
+        },
+        {
+          "start": 291.2,
+          "end": 295.36,
+          "timestamp": "04:51",
+          "text": "Synthetic transcript line 71."
+        },
+        {
+          "start": 295.36,
+          "end": 299.52,
+          "timestamp": "04:55",
+          "text": "Synthetic transcript line 72."
+        },
+        {
+          "start": 299.52,
+          "end": 303.68,
+          "timestamp": "04:59",
+          "text": "Synthetic transcript line 73."
+        },
+        {
+          "start": 303.68,
+          "end": 307.84,
+          "timestamp": "05:03",
+          "text": "Synthetic transcript line 74."
+        },
+        {
+          "start": 307.84,
+          "end": 312,
+          "timestamp": "05:07",
+          "text": "Synthetic transcript line 75."
+        },
+        {
+          "start": 312,
+          "end": 316.16,
+          "timestamp": "05:12",
+          "text": "Synthetic transcript line 76."
+        },
+        {
+          "start": 316.16,
+          "end": 320.32,
+          "timestamp": "05:16",
+          "text": "Synthetic transcript line 77."
+        },
+        {
+          "start": 320.32,
+          "end": 324.48,
+          "timestamp": "05:20",
+          "text": "Synthetic transcript line 78."
+        },
+        {
+          "start": 324.48,
+          "end": 328.64,
+          "timestamp": "05:24",
+          "text": "Synthetic transcript line 79."
+        },
+        {
+          "start": 328.64,
+          "end": 332.8,
+          "timestamp": "05:28",
+          "text": "Synthetic transcript line 80."
+        },
+        {
+          "start": 332.8,
+          "end": 336.96,
+          "timestamp": "05:32",
+          "text": "Synthetic transcript line 81."
+        },
+        {
+          "start": 336.96,
+          "end": 342.36,
+          "timestamp": "05:36",
+          "text": "Synthetic transcript line 82."
+        },
+        {
+          "start": 342.36,
+          "end": 345.28,
+          "timestamp": "05:42",
+          "text": "Synthetic transcript line 83."
+        },
+        {
+          "start": 345.28,
+          "end": 349.44,
+          "timestamp": "05:45",
+          "text": "Synthetic transcript line 84."
+        },
+        {
+          "start": 349.44,
+          "end": 353.6,
+          "timestamp": "05:49",
+          "text": "Synthetic transcript line 85."
+        },
+        {
+          "start": 353.6,
+          "end": 357.76,
+          "timestamp": "05:53",
+          "text": "Synthetic transcript line 86."
+        },
+        {
+          "start": 357.76,
+          "end": 361.92,
+          "timestamp": "05:57",
+          "text": "Synthetic transcript line 87."
+        },
+        {
+          "start": 361.92,
+          "end": 366.08,
+          "timestamp": "06:01",
+          "text": "Synthetic transcript line 88."
+        },
+        {
+          "start": 366.08,
+          "end": 370.24,
+          "timestamp": "06:06",
+          "text": "Synthetic transcript line 89."
+        },
+        {
+          "start": 370.24,
+          "end": 374.4,
+          "timestamp": "06:10",
+          "text": "Synthetic transcript line 90."
+        },
+        {
+          "start": 374.4,
+          "end": 378.56,
+          "timestamp": "06:14",
+          "text": "Synthetic transcript line 91."
+        },
+        {
+          "start": 378.56,
+          "end": 382.72,
+          "timestamp": "06:18",
+          "text": "Synthetic transcript line 92."
+        },
+        {
+          "start": 382.72,
+          "end": 386.88,
+          "timestamp": "06:22",
+          "text": "Synthetic transcript line 93."
+        },
+        {
+          "start": 386.88,
+          "end": 391.04,
+          "timestamp": "06:26",
+          "text": "Synthetic transcript line 94."
+        },
+        {
+          "start": 391.04,
+          "end": 395.2,
+          "timestamp": "06:31",
+          "text": "Synthetic transcript line 95."
+        },
+        {
+          "start": 395.2,
+          "end": 399.36,
+          "timestamp": "06:35",
+          "text": "Synthetic transcript line 96."
+        },
+        {
+          "start": 399.36,
+          "end": 403.52,
+          "timestamp": "06:39",
+          "text": "Synthetic transcript line 97."
+        },
+        {
+          "start": 403.52,
+          "end": 407.68,
+          "timestamp": "06:43",
+          "text": "Synthetic transcript line 98."
+        },
+        {
+          "start": 407.68,
+          "end": 411.84,
+          "timestamp": "06:47",
+          "text": "Synthetic transcript line 99."
+        },
+        {
+          "start": 411.84,
+          "end": 416,
+          "timestamp": "06:51",
+          "text": "Synthetic transcript line 100."
+        },
+        {
+          "start": 416,
+          "end": 420.16,
+          "timestamp": "06:56",
+          "text": "Synthetic transcript line 101."
+        },
+        {
+          "start": 420.16,
+          "end": 424.32,
+          "timestamp": "07:00",
+          "text": "Synthetic transcript line 102."
+        },
+        {
+          "start": 424.32,
+          "end": 428.48,
+          "timestamp": "07:04",
+          "text": "Synthetic transcript line 103."
+        },
+        {
+          "start": 428.48,
+          "end": 432.64,
+          "timestamp": "07:08",
+          "text": "Synthetic transcript line 104."
+        },
+        {
+          "start": 432.64,
+          "end": 436.8,
+          "timestamp": "07:12",
+          "text": "Synthetic transcript line 105."
+        },
+        {
+          "start": 436.8,
+          "end": 440.96,
+          "timestamp": "07:16",
+          "text": "Synthetic transcript line 106."
+        },
+        {
+          "start": 440.96,
+          "end": 445.12,
+          "timestamp": "07:20",
+          "text": "Synthetic transcript line 107."
+        },
+        {
+          "start": 445.12,
+          "end": 449.28,
+          "timestamp": "07:25",
+          "text": "Synthetic transcript line 108."
+        },
+        {
+          "start": 449.28,
+          "end": 453.44,
+          "timestamp": "07:29",
+          "text": "Synthetic transcript line 109."
+        },
+        {
+          "start": 453.44,
+          "end": 456.94,
+          "timestamp": "07:33",
+          "text": "Synthetic transcript line 110."
+        }
+      ],
+      "subsections": [
+        {
+          "id": "section_0000_00",
+          "heading": "How Large Language Models Work and Learn",
+          "summary": "Synthetic summary of how large language models work and learn.",
+          "key_points": [
+            "A synthetic key point about how large language models work and learn."
+          ],
+          "formulas": [],
+          "code_snippets": [],
+          "examples": [],
+          "start": 0,
+          "end": 367,
+          "timestamp": "00:00",
+          "timestamp_end": "06:07",
+          "is_leaf": true,
+          "frames": [
+            {
+              "asset": "bbcbce3d1e60d479cb36577f98c51746a0efbca42299766d184926a24535188a",
+              "content_type": "image/png",
+              "timestamp": 94.8,
+              "timestamp_str": "01:34",
+              "caption": "A frame at 01:34."
+            },
+            {
+              "asset": "ad952a9ab1fd0a53d0c2bd916f194b87d455aaffcb1b08423a1cb72b4a727a23",
+              "content_type": "image/png",
+              "timestamp": 362,
+              "timestamp_str": "06:02",
+              "caption": "A frame at 06:02."
+            }
+          ],
+          "clip_path": null,
+          "transcript": [
+            {
+              "start": 0,
+              "end": 4.16,
+              "timestamp": "00:00",
+              "text": "Synthetic transcript line 1."
+            },
+            {
+              "start": 4.16,
+              "end": 8.32,
+              "timestamp": "00:04",
+              "text": "Synthetic transcript line 2."
+            },
+            {
+              "start": 8.32,
+              "end": 12.48,
+              "timestamp": "00:08",
+              "text": "Synthetic transcript line 3."
+            },
+            {
+              "start": 12.48,
+              "end": 16.64,
+              "timestamp": "00:12",
+              "text": "Synthetic transcript line 4."
+            },
+            {
+              "start": 16.64,
+              "end": 20.8,
+              "timestamp": "00:16",
+              "text": "Synthetic transcript line 5."
+            },
+            {
+              "start": 20.8,
+              "end": 24.96,
+              "timestamp": "00:20",
+              "text": "Synthetic transcript line 6."
+            },
+            {
+              "start": 24.96,
+              "end": 29.12,
+              "timestamp": "00:24",
+              "text": "Synthetic transcript line 7."
+            },
+            {
+              "start": 29.12,
+              "end": 33.28,
+              "timestamp": "00:29",
+              "text": "Synthetic transcript line 8."
+            },
+            {
+              "start": 33.28,
+              "end": 37.44,
+              "timestamp": "00:33",
+              "text": "Synthetic transcript line 9."
+            },
+            {
+              "start": 37.44,
+              "end": 41.6,
+              "timestamp": "00:37",
+              "text": "Synthetic transcript line 10."
+            },
+            {
+              "start": 41.6,
+              "end": 45.76,
+              "timestamp": "00:41",
+              "text": "Synthetic transcript line 11."
+            },
+            {
+              "start": 45.76,
+              "end": 49.92,
+              "timestamp": "00:45",
+              "text": "Synthetic transcript line 12."
+            },
+            {
+              "start": 49.92,
+              "end": 54.08,
+              "timestamp": "00:49",
+              "text": "Synthetic transcript line 13."
+            },
+            {
+              "start": 54.08,
+              "end": 58.24,
+              "timestamp": "00:54",
+              "text": "Synthetic transcript line 14."
+            },
+            {
+              "start": 58.24,
+              "end": 62.4,
+              "timestamp": "00:58",
+              "text": "Synthetic transcript line 15."
+            },
+            {
+              "start": 62.4,
+              "end": 66.56,
+              "timestamp": "01:02",
+              "text": "Synthetic transcript line 16."
+            },
+            {
+              "start": 66.56,
+              "end": 70.72,
+              "timestamp": "01:06",
+              "text": "Synthetic transcript line 17."
+            },
+            {
+              "start": 70.72,
+              "end": 74.88,
+              "timestamp": "01:10",
+              "text": "Synthetic transcript line 18."
+            },
+            {
+              "start": 74.88,
+              "end": 79.04,
+              "timestamp": "01:14",
+              "text": "Synthetic transcript line 19."
+            },
+            {
+              "start": 79.04,
+              "end": 83.2,
+              "timestamp": "01:19",
+              "text": "Synthetic transcript line 20."
+            },
+            {
+              "start": 83.2,
+              "end": 87.36,
+              "timestamp": "01:23",
+              "text": "Synthetic transcript line 21."
+            },
+            {
+              "start": 87.36,
+              "end": 91.52,
+              "timestamp": "01:27",
+              "text": "Synthetic transcript line 22."
+            },
+            {
+              "start": 91.52,
+              "end": 95.68,
+              "timestamp": "01:31",
+              "text": "Synthetic transcript line 23."
+            },
+            {
+              "start": 95.68,
+              "end": 99.84,
+              "timestamp": "01:35",
+              "text": "Synthetic transcript line 24."
+            },
+            {
+              "start": 99.84,
+              "end": 104,
+              "timestamp": "01:39",
+              "text": "Synthetic transcript line 25."
+            },
+            {
+              "start": 104,
+              "end": 108.16,
+              "timestamp": "01:44",
+              "text": "Synthetic transcript line 26."
+            },
+            {
+              "start": 108.16,
+              "end": 112.32,
+              "timestamp": "01:48",
+              "text": "Synthetic transcript line 27."
+            },
+            {
+              "start": 112.32,
+              "end": 116.48,
+              "timestamp": "01:52",
+              "text": "Synthetic transcript line 28."
+            },
+            {
+              "start": 116.48,
+              "end": 120.64,
+              "timestamp": "01:56",
+              "text": "Synthetic transcript line 29."
+            },
+            {
+              "start": 120.64,
+              "end": 124.8,
+              "timestamp": "02:00",
+              "text": "Synthetic transcript line 30."
+            },
+            {
+              "start": 124.8,
+              "end": 128.96,
+              "timestamp": "02:04",
+              "text": "Synthetic transcript line 31."
+            },
+            {
+              "start": 128.96,
+              "end": 133.12,
+              "timestamp": "02:08",
+              "text": "Synthetic transcript line 32."
+            },
+            {
+              "start": 133.12,
+              "end": 137.28,
+              "timestamp": "02:13",
+              "text": "Synthetic transcript line 33."
+            },
+            {
+              "start": 137.28,
+              "end": 141.44,
+              "timestamp": "02:17",
+              "text": "Synthetic transcript line 34."
+            },
+            {
+              "start": 141.44,
+              "end": 145.6,
+              "timestamp": "02:21",
+              "text": "Synthetic transcript line 35."
+            },
+            {
+              "start": 145.6,
+              "end": 149.76,
+              "timestamp": "02:25",
+              "text": "Synthetic transcript line 36."
+            },
+            {
+              "start": 149.76,
+              "end": 153.92,
+              "timestamp": "02:29",
+              "text": "Synthetic transcript line 37."
+            },
+            {
+              "start": 153.92,
+              "end": 158.08,
+              "timestamp": "02:33",
+              "text": "Synthetic transcript line 38."
+            },
+            {
+              "start": 158.08,
+              "end": 162.24,
+              "timestamp": "02:38",
+              "text": "Synthetic transcript line 39."
+            },
+            {
+              "start": 162.24,
+              "end": 166.4,
+              "timestamp": "02:42",
+              "text": "Synthetic transcript line 40."
+            },
+            {
+              "start": 166.4,
+              "end": 170.56,
+              "timestamp": "02:46",
+              "text": "Synthetic transcript line 41."
+            },
+            {
+              "start": 170.56,
+              "end": 174.72,
+              "timestamp": "02:50",
+              "text": "Synthetic transcript line 42."
+            },
+            {
+              "start": 174.72,
+              "end": 178.88,
+              "timestamp": "02:54",
+              "text": "Synthetic transcript line 43."
+            },
+            {
+              "start": 178.88,
+              "end": 183.04,
+              "timestamp": "02:58",
+              "text": "Synthetic transcript line 44."
+            },
+            {
+              "start": 183.04,
+              "end": 187.2,
+              "timestamp": "03:03",
+              "text": "Synthetic transcript line 45."
+            },
+            {
+              "start": 187.2,
+              "end": 191.36,
+              "timestamp": "03:07",
+              "text": "Synthetic transcript line 46."
+            },
+            {
+              "start": 191.36,
+              "end": 195.52,
+              "timestamp": "03:11",
+              "text": "Synthetic transcript line 47."
+            },
+            {
+              "start": 195.52,
+              "end": 199.68,
+              "timestamp": "03:15",
+              "text": "Synthetic transcript line 48."
+            },
+            {
+              "start": 199.68,
+              "end": 203.84,
+              "timestamp": "03:19",
+              "text": "Synthetic transcript line 49."
+            },
+            {
+              "start": 203.84,
+              "end": 208,
+              "timestamp": "03:23",
+              "text": "Synthetic transcript line 50."
+            },
+            {
+              "start": 208,
+              "end": 212.16,
+              "timestamp": "03:28",
+              "text": "Synthetic transcript line 51."
+            },
+            {
+              "start": 212.16,
+              "end": 216.32,
+              "timestamp": "03:32",
+              "text": "Synthetic transcript line 52."
+            },
+            {
+              "start": 216.32,
+              "end": 219.08,
+              "timestamp": "03:36",
+              "text": "Synthetic transcript line 53."
+            },
+            {
+              "start": 219.08,
+              "end": 224.64,
+              "timestamp": "03:39",
+              "text": "Synthetic line at three minutes thirty-nine."
+            },
+            {
+              "start": 224.64,
+              "end": 228.8,
+              "timestamp": "03:44",
+              "text": "Synthetic transcript line 55."
+            },
+            {
+              "start": 228.8,
+              "end": 232.96,
+              "timestamp": "03:48",
+              "text": "Synthetic transcript line 56."
+            },
+            {
+              "start": 232.96,
+              "end": 237.12,
+              "timestamp": "03:52",
+              "text": "Synthetic transcript line 57."
+            },
+            {
+              "start": 237.12,
+              "end": 241.28,
+              "timestamp": "03:57",
+              "text": "Synthetic transcript line 58."
+            },
+            {
+              "start": 241.28,
+              "end": 245.44,
+              "timestamp": "04:01",
+              "text": "Synthetic transcript line 59."
+            },
+            {
+              "start": 245.44,
+              "end": 249.6,
+              "timestamp": "04:05",
+              "text": "Synthetic transcript line 60."
+            },
+            {
+              "start": 249.6,
+              "end": 253.76,
+              "timestamp": "04:09",
+              "text": "Synthetic transcript line 61."
+            },
+            {
+              "start": 253.76,
+              "end": 257.92,
+              "timestamp": "04:13",
+              "text": "Synthetic transcript line 62."
+            },
+            {
+              "start": 257.92,
+              "end": 262.08,
+              "timestamp": "04:17",
+              "text": "Synthetic transcript line 63."
+            },
+            {
+              "start": 262.08,
+              "end": 266.24,
+              "timestamp": "04:22",
+              "text": "Synthetic transcript line 64."
+            },
+            {
+              "start": 266.24,
+              "end": 270.4,
+              "timestamp": "04:26",
+              "text": "Synthetic transcript line 65."
+            },
+            {
+              "start": 270.4,
+              "end": 274.56,
+              "timestamp": "04:30",
+              "text": "Synthetic transcript line 66."
+            },
+            {
+              "start": 274.56,
+              "end": 278.72,
+              "timestamp": "04:34",
+              "text": "Synthetic transcript line 67."
+            },
+            {
+              "start": 278.72,
+              "end": 282.88,
+              "timestamp": "04:38",
+              "text": "Synthetic transcript line 68."
+            },
+            {
+              "start": 282.88,
+              "end": 287.04,
+              "timestamp": "04:42",
+              "text": "Synthetic transcript line 69."
+            },
+            {
+              "start": 287.04,
+              "end": 291.2,
+              "timestamp": "04:47",
+              "text": "Synthetic transcript line 70."
+            },
+            {
+              "start": 291.2,
+              "end": 295.36,
+              "timestamp": "04:51",
+              "text": "Synthetic transcript line 71."
+            },
+            {
+              "start": 295.36,
+              "end": 299.52,
+              "timestamp": "04:55",
+              "text": "Synthetic transcript line 72."
+            },
+            {
+              "start": 299.52,
+              "end": 303.68,
+              "timestamp": "04:59",
+              "text": "Synthetic transcript line 73."
+            },
+            {
+              "start": 303.68,
+              "end": 307.84,
+              "timestamp": "05:03",
+              "text": "Synthetic transcript line 74."
+            },
+            {
+              "start": 307.84,
+              "end": 312,
+              "timestamp": "05:07",
+              "text": "Synthetic transcript line 75."
+            },
+            {
+              "start": 312,
+              "end": 316.16,
+              "timestamp": "05:12",
+              "text": "Synthetic transcript line 76."
+            },
+            {
+              "start": 316.16,
+              "end": 320.32,
+              "timestamp": "05:16",
+              "text": "Synthetic transcript line 77."
+            },
+            {
+              "start": 320.32,
+              "end": 324.48,
+              "timestamp": "05:20",
+              "text": "Synthetic transcript line 78."
+            },
+            {
+              "start": 324.48,
+              "end": 328.64,
+              "timestamp": "05:24",
+              "text": "Synthetic transcript line 79."
+            },
+            {
+              "start": 328.64,
+              "end": 332.8,
+              "timestamp": "05:28",
+              "text": "Synthetic transcript line 80."
+            },
+            {
+              "start": 332.8,
+              "end": 336.96,
+              "timestamp": "05:32",
+              "text": "Synthetic transcript line 81."
+            },
+            {
+              "start": 336.96,
+              "end": 342.36,
+              "timestamp": "05:36",
+              "text": "Synthetic transcript line 82."
+            },
+            {
+              "start": 342.36,
+              "end": 345.28,
+              "timestamp": "05:42",
+              "text": "Synthetic transcript line 83."
+            },
+            {
+              "start": 345.28,
+              "end": 349.44,
+              "timestamp": "05:45",
+              "text": "Synthetic transcript line 84."
+            },
+            {
+              "start": 349.44,
+              "end": 353.6,
+              "timestamp": "05:49",
+              "text": "Synthetic transcript line 85."
+            },
+            {
+              "start": 353.6,
+              "end": 357.76,
+              "timestamp": "05:53",
+              "text": "Synthetic transcript line 86."
+            },
+            {
+              "start": 357.76,
+              "end": 361.92,
+              "timestamp": "05:57",
+              "text": "Synthetic transcript line 87."
+            },
+            {
+              "start": 361.92,
+              "end": 366.08,
+              "timestamp": "06:01",
+              "text": "Synthetic transcript line 88."
+            },
+            {
+              "start": 366.08,
+              "end": 370.24,
+              "timestamp": "06:06",
+              "text": "Synthetic transcript line 89."
+            }
+          ],
+          "subsections": []
+        },
+        {
+          "id": "section_0000_01",
+          "heading": "How LLMs Predict the Next Word",
+          "summary": "Synthetic summary of how llms predict the next word.",
+          "key_points": [
+            "A synthetic key point about how llms predict the next word."
+          ],
+          "formulas": [],
+          "code_snippets": [],
+          "examples": [],
+          "start": 342.36,
+          "end": 456.94,
+          "timestamp": "05:42",
+          "timestamp_end": "07:36",
+          "is_leaf": true,
+          "frames": [
+            {
+              "asset": "09d323fd20d0271023358378786d9fad908372765a34ee1935219115d989d62d",
+              "content_type": "image/png",
+              "timestamp": 342.36,
+              "timestamp_str": "05:42",
+              "caption": "A frame at 05:42."
+            },
+            {
+              "asset": "d106f0d641ac90597a189458b75bb6d5afe63718f83b1339bdcbbf1edbae7643",
+              "content_type": "image/png",
+              "timestamp": 408.37,
+              "timestamp_str": "06:48",
+              "caption": "A frame at 06:48."
+            }
+          ],
+          "clip_path": null,
+          "transcript": [
+            {
+              "start": 342.36,
+              "end": 345.28,
+              "timestamp": "05:42",
+              "text": "Synthetic transcript line 83."
+            },
+            {
+              "start": 345.28,
+              "end": 349.44,
+              "timestamp": "05:45",
+              "text": "Synthetic transcript line 84."
+            },
+            {
+              "start": 349.44,
+              "end": 353.6,
+              "timestamp": "05:49",
+              "text": "Synthetic transcript line 85."
+            },
+            {
+              "start": 353.6,
+              "end": 357.76,
+              "timestamp": "05:53",
+              "text": "Synthetic transcript line 86."
+            },
+            {
+              "start": 357.76,
+              "end": 361.92,
+              "timestamp": "05:57",
+              "text": "Synthetic transcript line 87."
+            },
+            {
+              "start": 361.92,
+              "end": 366.08,
+              "timestamp": "06:01",
+              "text": "Synthetic transcript line 88."
+            },
+            {
+              "start": 366.08,
+              "end": 370.24,
+              "timestamp": "06:06",
+              "text": "Synthetic transcript line 89."
+            },
+            {
+              "start": 370.24,
+              "end": 374.4,
+              "timestamp": "06:10",
+              "text": "Synthetic transcript line 90."
+            },
+            {
+              "start": 374.4,
+              "end": 378.56,
+              "timestamp": "06:14",
+              "text": "Synthetic transcript line 91."
+            },
+            {
+              "start": 378.56,
+              "end": 382.72,
+              "timestamp": "06:18",
+              "text": "Synthetic transcript line 92."
+            },
+            {
+              "start": 382.72,
+              "end": 386.88,
+              "timestamp": "06:22",
+              "text": "Synthetic transcript line 93."
+            },
+            {
+              "start": 386.88,
+              "end": 391.04,
+              "timestamp": "06:26",
+              "text": "Synthetic transcript line 94."
+            },
+            {
+              "start": 391.04,
+              "end": 395.2,
+              "timestamp": "06:31",
+              "text": "Synthetic transcript line 95."
+            },
+            {
+              "start": 395.2,
+              "end": 399.36,
+              "timestamp": "06:35",
+              "text": "Synthetic transcript line 96."
+            },
+            {
+              "start": 399.36,
+              "end": 403.52,
+              "timestamp": "06:39",
+              "text": "Synthetic transcript line 97."
+            },
+            {
+              "start": 403.52,
+              "end": 407.68,
+              "timestamp": "06:43",
+              "text": "Synthetic transcript line 98."
+            },
+            {
+              "start": 407.68,
+              "end": 411.84,
+              "timestamp": "06:47",
+              "text": "Synthetic transcript line 99."
+            },
+            {
+              "start": 411.84,
+              "end": 416,
+              "timestamp": "06:51",
+              "text": "Synthetic transcript line 100."
+            },
+            {
+              "start": 416,
+              "end": 420.16,
+              "timestamp": "06:56",
+              "text": "Synthetic transcript line 101."
+            },
+            {
+              "start": 420.16,
+              "end": 424.32,
+              "timestamp": "07:00",
+              "text": "Synthetic transcript line 102."
+            },
+            {
+              "start": 424.32,
+              "end": 428.48,
+              "timestamp": "07:04",
+              "text": "Synthetic transcript line 103."
+            },
+            {
+              "start": 428.48,
+              "end": 432.64,
+              "timestamp": "07:08",
+              "text": "Synthetic transcript line 104."
+            },
+            {
+              "start": 432.64,
+              "end": 436.8,
+              "timestamp": "07:12",
+              "text": "Synthetic transcript line 105."
+            },
+            {
+              "start": 436.8,
+              "end": 440.96,
+              "timestamp": "07:16",
+              "text": "Synthetic transcript line 106."
+            },
+            {
+              "start": 440.96,
+              "end": 445.12,
+              "timestamp": "07:20",
+              "text": "Synthetic transcript line 107."
+            },
+            {
+              "start": 445.12,
+              "end": 449.28,
+              "timestamp": "07:25",
+              "text": "Synthetic transcript line 108."
+            },
+            {
+              "start": 449.28,
+              "end": 453.44,
+              "timestamp": "07:29",
+              "text": "Synthetic transcript line 109."
+            },
+            {
+              "start": 453.44,
+              "end": 456.94,
+              "timestamp": "07:33",
+              "text": "Synthetic transcript line 110."
+            }
+          ],
+          "subsections": []
+        }
+      ]
+    }
+  ],
+  "transcript": [
+    {
+      "start": 0,
+      "end": 4.16,
+      "timestamp": "00:00",
+      "text": "Synthetic transcript line 1."
+    },
+    {
+      "start": 4.16,
+      "end": 8.32,
+      "timestamp": "00:04",
+      "text": "Synthetic transcript line 2."
+    },
+    {
+      "start": 8.32,
+      "end": 12.48,
+      "timestamp": "00:08",
+      "text": "Synthetic transcript line 3."
+    },
+    {
+      "start": 12.48,
+      "end": 16.64,
+      "timestamp": "00:12",
+      "text": "Synthetic transcript line 4."
+    },
+    {
+      "start": 16.64,
+      "end": 20.8,
+      "timestamp": "00:16",
+      "text": "Synthetic transcript line 5."
+    },
+    {
+      "start": 20.8,
+      "end": 24.96,
+      "timestamp": "00:20",
+      "text": "Synthetic transcript line 6."
+    },
+    {
+      "start": 24.96,
+      "end": 29.12,
+      "timestamp": "00:24",
+      "text": "Synthetic transcript line 7."
+    },
+    {
+      "start": 29.12,
+      "end": 33.28,
+      "timestamp": "00:29",
+      "text": "Synthetic transcript line 8."
+    },
+    {
+      "start": 33.28,
+      "end": 37.44,
+      "timestamp": "00:33",
+      "text": "Synthetic transcript line 9."
+    },
+    {
+      "start": 37.44,
+      "end": 41.6,
+      "timestamp": "00:37",
+      "text": "Synthetic transcript line 10."
+    },
+    {
+      "start": 41.6,
+      "end": 45.76,
+      "timestamp": "00:41",
+      "text": "Synthetic transcript line 11."
+    },
+    {
+      "start": 45.76,
+      "end": 49.92,
+      "timestamp": "00:45",
+      "text": "Synthetic transcript line 12."
+    },
+    {
+      "start": 49.92,
+      "end": 54.08,
+      "timestamp": "00:49",
+      "text": "Synthetic transcript line 13."
+    },
+    {
+      "start": 54.08,
+      "end": 58.24,
+      "timestamp": "00:54",
+      "text": "Synthetic transcript line 14."
+    },
+    {
+      "start": 58.24,
+      "end": 62.4,
+      "timestamp": "00:58",
+      "text": "Synthetic transcript line 15."
+    },
+    {
+      "start": 62.4,
+      "end": 66.56,
+      "timestamp": "01:02",
+      "text": "Synthetic transcript line 16."
+    },
+    {
+      "start": 66.56,
+      "end": 70.72,
+      "timestamp": "01:06",
+      "text": "Synthetic transcript line 17."
+    },
+    {
+      "start": 70.72,
+      "end": 74.88,
+      "timestamp": "01:10",
+      "text": "Synthetic transcript line 18."
+    },
+    {
+      "start": 74.88,
+      "end": 79.04,
+      "timestamp": "01:14",
+      "text": "Synthetic transcript line 19."
+    },
+    {
+      "start": 79.04,
+      "end": 83.2,
+      "timestamp": "01:19",
+      "text": "Synthetic transcript line 20."
+    },
+    {
+      "start": 83.2,
+      "end": 87.36,
+      "timestamp": "01:23",
+      "text": "Synthetic transcript line 21."
+    },
+    {
+      "start": 87.36,
+      "end": 91.52,
+      "timestamp": "01:27",
+      "text": "Synthetic transcript line 22."
+    },
+    {
+      "start": 91.52,
+      "end": 95.68,
+      "timestamp": "01:31",
+      "text": "Synthetic transcript line 23."
+    },
+    {
+      "start": 95.68,
+      "end": 99.84,
+      "timestamp": "01:35",
+      "text": "Synthetic transcript line 24."
+    },
+    {
+      "start": 99.84,
+      "end": 104,
+      "timestamp": "01:39",
+      "text": "Synthetic transcript line 25."
+    },
+    {
+      "start": 104,
+      "end": 108.16,
+      "timestamp": "01:44",
+      "text": "Synthetic transcript line 26."
+    },
+    {
+      "start": 108.16,
+      "end": 112.32,
+      "timestamp": "01:48",
+      "text": "Synthetic transcript line 27."
+    },
+    {
+      "start": 112.32,
+      "end": 116.48,
+      "timestamp": "01:52",
+      "text": "Synthetic transcript line 28."
+    },
+    {
+      "start": 116.48,
+      "end": 120.64,
+      "timestamp": "01:56",
+      "text": "Synthetic transcript line 29."
+    },
+    {
+      "start": 120.64,
+      "end": 124.8,
+      "timestamp": "02:00",
+      "text": "Synthetic transcript line 30."
+    },
+    {
+      "start": 124.8,
+      "end": 128.96,
+      "timestamp": "02:04",
+      "text": "Synthetic transcript line 31."
+    },
+    {
+      "start": 128.96,
+      "end": 133.12,
+      "timestamp": "02:08",
+      "text": "Synthetic transcript line 32."
+    },
+    {
+      "start": 133.12,
+      "end": 137.28,
+      "timestamp": "02:13",
+      "text": "Synthetic transcript line 33."
+    },
+    {
+      "start": 137.28,
+      "end": 141.44,
+      "timestamp": "02:17",
+      "text": "Synthetic transcript line 34."
+    },
+    {
+      "start": 141.44,
+      "end": 145.6,
+      "timestamp": "02:21",
+      "text": "Synthetic transcript line 35."
+    },
+    {
+      "start": 145.6,
+      "end": 149.76,
+      "timestamp": "02:25",
+      "text": "Synthetic transcript line 36."
+    },
+    {
+      "start": 149.76,
+      "end": 153.92,
+      "timestamp": "02:29",
+      "text": "Synthetic transcript line 37."
+    },
+    {
+      "start": 153.92,
+      "end": 158.08,
+      "timestamp": "02:33",
+      "text": "Synthetic transcript line 38."
+    },
+    {
+      "start": 158.08,
+      "end": 162.24,
+      "timestamp": "02:38",
+      "text": "Synthetic transcript line 39."
+    },
+    {
+      "start": 162.24,
+      "end": 166.4,
+      "timestamp": "02:42",
+      "text": "Synthetic transcript line 40."
+    },
+    {
+      "start": 166.4,
+      "end": 170.56,
+      "timestamp": "02:46",
+      "text": "Synthetic transcript line 41."
+    },
+    {
+      "start": 170.56,
+      "end": 174.72,
+      "timestamp": "02:50",
+      "text": "Synthetic transcript line 42."
+    },
+    {
+      "start": 174.72,
+      "end": 178.88,
+      "timestamp": "02:54",
+      "text": "Synthetic transcript line 43."
+    },
+    {
+      "start": 178.88,
+      "end": 183.04,
+      "timestamp": "02:58",
+      "text": "Synthetic transcript line 44."
+    },
+    {
+      "start": 183.04,
+      "end": 187.2,
+      "timestamp": "03:03",
+      "text": "Synthetic transcript line 45."
+    },
+    {
+      "start": 187.2,
+      "end": 191.36,
+      "timestamp": "03:07",
+      "text": "Synthetic transcript line 46."
+    },
+    {
+      "start": 191.36,
+      "end": 195.52,
+      "timestamp": "03:11",
+      "text": "Synthetic transcript line 47."
+    },
+    {
+      "start": 195.52,
+      "end": 199.68,
+      "timestamp": "03:15",
+      "text": "Synthetic transcript line 48."
+    },
+    {
+      "start": 199.68,
+      "end": 203.84,
+      "timestamp": "03:19",
+      "text": "Synthetic transcript line 49."
+    },
+    {
+      "start": 203.84,
+      "end": 208,
+      "timestamp": "03:23",
+      "text": "Synthetic transcript line 50."
+    },
+    {
+      "start": 208,
+      "end": 212.16,
+      "timestamp": "03:28",
+      "text": "Synthetic transcript line 51."
+    },
+    {
+      "start": 212.16,
+      "end": 216.32,
+      "timestamp": "03:32",
+      "text": "Synthetic transcript line 52."
+    },
+    {
+      "start": 216.32,
+      "end": 219.08,
+      "timestamp": "03:36",
+      "text": "Synthetic transcript line 53."
+    },
+    {
+      "start": 219.08,
+      "end": 224.64,
+      "timestamp": "03:39",
+      "text": "Synthetic line at three minutes thirty-nine."
+    },
+    {
+      "start": 224.64,
+      "end": 228.8,
+      "timestamp": "03:44",
+      "text": "Synthetic transcript line 55."
+    },
+    {
+      "start": 228.8,
+      "end": 232.96,
+      "timestamp": "03:48",
+      "text": "Synthetic transcript line 56."
+    },
+    {
+      "start": 232.96,
+      "end": 237.12,
+      "timestamp": "03:52",
+      "text": "Synthetic transcript line 57."
+    },
+    {
+      "start": 237.12,
+      "end": 241.28,
+      "timestamp": "03:57",
+      "text": "Synthetic transcript line 58."
+    },
+    {
+      "start": 241.28,
+      "end": 245.44,
+      "timestamp": "04:01",
+      "text": "Synthetic transcript line 59."
+    },
+    {
+      "start": 245.44,
+      "end": 249.6,
+      "timestamp": "04:05",
+      "text": "Synthetic transcript line 60."
+    },
+    {
+      "start": 249.6,
+      "end": 253.76,
+      "timestamp": "04:09",
+      "text": "Synthetic transcript line 61."
+    },
+    {
+      "start": 253.76,
+      "end": 257.92,
+      "timestamp": "04:13",
+      "text": "Synthetic transcript line 62."
+    },
+    {
+      "start": 257.92,
+      "end": 262.08,
+      "timestamp": "04:17",
+      "text": "Synthetic transcript line 63."
+    },
+    {
+      "start": 262.08,
+      "end": 266.24,
+      "timestamp": "04:22",
+      "text": "Synthetic transcript line 64."
+    },
+    {
+      "start": 266.24,
+      "end": 270.4,
+      "timestamp": "04:26",
+      "text": "Synthetic transcript line 65."
+    },
+    {
+      "start": 270.4,
+      "end": 274.56,
+      "timestamp": "04:30",
+      "text": "Synthetic transcript line 66."
+    },
+    {
+      "start": 274.56,
+      "end": 278.72,
+      "timestamp": "04:34",
+      "text": "Synthetic transcript line 67."
+    },
+    {
+      "start": 278.72,
+      "end": 282.88,
+      "timestamp": "04:38",
+      "text": "Synthetic transcript line 68."
+    },
+    {
+      "start": 282.88,
+      "end": 287.04,
+      "timestamp": "04:42",
+      "text": "Synthetic transcript line 69."
+    },
+    {
+      "start": 287.04,
+      "end": 291.2,
+      "timestamp": "04:47",
+      "text": "Synthetic transcript line 70."
+    },
+    {
+      "start": 291.2,
+      "end": 295.36,
+      "timestamp": "04:51",
+      "text": "Synthetic transcript line 71."
+    },
+    {
+      "start": 295.36,
+      "end": 299.52,
+      "timestamp": "04:55",
+      "text": "Synthetic transcript line 72."
+    },
+    {
+      "start": 299.52,
+      "end": 303.68,
+      "timestamp": "04:59",
+      "text": "Synthetic transcript line 73."
+    },
+    {
+      "start": 303.68,
+      "end": 307.84,
+      "timestamp": "05:03",
+      "text": "Synthetic transcript line 74."
+    },
+    {
+      "start": 307.84,
+      "end": 312,
+      "timestamp": "05:07",
+      "text": "Synthetic transcript line 75."
+    },
+    {
+      "start": 312,
+      "end": 316.16,
+      "timestamp": "05:12",
+      "text": "Synthetic transcript line 76."
+    },
+    {
+      "start": 316.16,
+      "end": 320.32,
+      "timestamp": "05:16",
+      "text": "Synthetic transcript line 77."
+    },
+    {
+      "start": 320.32,
+      "end": 324.48,
+      "timestamp": "05:20",
+      "text": "Synthetic transcript line 78."
+    },
+    {
+      "start": 324.48,
+      "end": 328.64,
+      "timestamp": "05:24",
+      "text": "Synthetic transcript line 79."
+    },
+    {
+      "start": 328.64,
+      "end": 332.8,
+      "timestamp": "05:28",
+      "text": "Synthetic transcript line 80."
+    },
+    {
+      "start": 332.8,
+      "end": 336.96,
+      "timestamp": "05:32",
+      "text": "Synthetic transcript line 81."
+    },
+    {
+      "start": 336.96,
+      "end": 342.36,
+      "timestamp": "05:36",
+      "text": "Synthetic transcript line 82."
+    },
+    {
+      "start": 342.36,
+      "end": 345.28,
+      "timestamp": "05:42",
+      "text": "Synthetic transcript line 83."
+    },
+    {
+      "start": 345.28,
+      "end": 349.44,
+      "timestamp": "05:45",
+      "text": "Synthetic transcript line 84."
+    },
+    {
+      "start": 349.44,
+      "end": 353.6,
+      "timestamp": "05:49",
+      "text": "Synthetic transcript line 85."
+    },
+    {
+      "start": 353.6,
+      "end": 357.76,
+      "timestamp": "05:53",
+      "text": "Synthetic transcript line 86."
+    },
+    {
+      "start": 357.76,
+      "end": 361.92,
+      "timestamp": "05:57",
+      "text": "Synthetic transcript line 87."
+    },
+    {
+      "start": 361.92,
+      "end": 366.08,
+      "timestamp": "06:01",
+      "text": "Synthetic transcript line 88."
+    },
+    {
+      "start": 366.08,
+      "end": 370.24,
+      "timestamp": "06:06",
+      "text": "Synthetic transcript line 89."
+    },
+    {
+      "start": 370.24,
+      "end": 374.4,
+      "timestamp": "06:10",
+      "text": "Synthetic transcript line 90."
+    },
+    {
+      "start": 374.4,
+      "end": 378.56,
+      "timestamp": "06:14",
+      "text": "Synthetic transcript line 91."
+    },
+    {
+      "start": 378.56,
+      "end": 382.72,
+      "timestamp": "06:18",
+      "text": "Synthetic transcript line 92."
+    },
+    {
+      "start": 382.72,
+      "end": 386.88,
+      "timestamp": "06:22",
+      "text": "Synthetic transcript line 93."
+    },
+    {
+      "start": 386.88,
+      "end": 391.04,
+      "timestamp": "06:26",
+      "text": "Synthetic transcript line 94."
+    },
+    {
+      "start": 391.04,
+      "end": 395.2,
+      "timestamp": "06:31",
+      "text": "Synthetic transcript line 95."
+    },
+    {
+      "start": 395.2,
+      "end": 399.36,
+      "timestamp": "06:35",
+      "text": "Synthetic transcript line 96."
+    },
+    {
+      "start": 399.36,
+      "end": 403.52,
+      "timestamp": "06:39",
+      "text": "Synthetic transcript line 97."
+    },
+    {
+      "start": 403.52,
+      "end": 407.68,
+      "timestamp": "06:43",
+      "text": "Synthetic transcript line 98."
+    },
+    {
+      "start": 407.68,
+      "end": 411.84,
+      "timestamp": "06:47",
+      "text": "Synthetic transcript line 99."
+    },
+    {
+      "start": 411.84,
+      "end": 416,
+      "timestamp": "06:51",
+      "text": "Synthetic transcript line 100."
+    },
+    {
+      "start": 416,
+      "end": 420.16,
+      "timestamp": "06:56",
+      "text": "Synthetic transcript line 101."
+    },
+    {
+      "start": 420.16,
+      "end": 424.32,
+      "timestamp": "07:00",
+      "text": "Synthetic transcript line 102."
+    },
+    {
+      "start": 424.32,
+      "end": 428.48,
+      "timestamp": "07:04",
+      "text": "Synthetic transcript line 103."
+    },
+    {
+      "start": 428.48,
+      "end": 432.64,
+      "timestamp": "07:08",
+      "text": "Synthetic transcript line 104."
+    },
+    {
+      "start": 432.64,
+      "end": 436.8,
+      "timestamp": "07:12",
+      "text": "Synthetic transcript line 105."
+    },
+    {
+      "start": 436.8,
+      "end": 440.96,
+      "timestamp": "07:16",
+      "text": "Synthetic transcript line 106."
+    },
+    {
+      "start": 440.96,
+      "end": 445.12,
+      "timestamp": "07:20",
+      "text": "Synthetic transcript line 107."
+    },
+    {
+      "start": 445.12,
+      "end": 449.28,
+      "timestamp": "07:25",
+      "text": "Synthetic transcript line 108."
+    },
+    {
+      "start": 449.28,
+      "end": 453.44,
+      "timestamp": "07:29",
+      "text": "Synthetic transcript line 109."
+    },
+    {
+      "start": 453.44,
+      "end": 456.94,
+      "timestamp": "07:33",
+      "text": "Synthetic transcript line 110."
+    }
+  ],
+  "assets": [
+    {
+      "sha256": "e8076dd5004eb2d360928a00aa89c9f55a67f7aaca210b0a7ddc3c639c51471f",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    },
+    {
+      "sha256": "5193f3788a52f60e12d28369b5c0dd460be9f57be9950a2100817becf9378659",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    },
+    {
+      "sha256": "ad952a9ab1fd0a53d0c2bd916f194b87d455aaffcb1b08423a1cb72b4a727a23",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    },
+    {
+      "sha256": "bbcbce3d1e60d479cb36577f98c51746a0efbca42299766d184926a24535188a",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    },
+    {
+      "sha256": "09d323fd20d0271023358378786d9fad908372765a34ee1935219115d989d62d",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    },
+    {
+      "sha256": "d106f0d641ac90597a189458b75bb6d5afe63718f83b1339bdcbbf1edbae7643",
+      "content_type": "image/png",
+      "bytes": 88,
+      "role": "still"
+    }
+  ]
+}

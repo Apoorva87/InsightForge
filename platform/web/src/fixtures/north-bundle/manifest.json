@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "lesson_id": "comparing-observations",
+  "title": "Comparing observations",
+  "language": "en",
+  "youtube_id": "M1Fixture01",
+  "duration_s": 320,
+  "revision": 1,
+  "assets": [
+    {
+      "filename": "transcript.json",
+      "sha256": "a4fc85b21a18c39c27ba6d47453cbb9ddb0442f04460f1791ea4104a85a8b90e"
+    },
+    {
+      "filename": "chapters.json",
+      "sha256": "82e1ddd6bf7b45fd3b1a0bcef0f61b401eb683dcb1c4f33b03a574e7ce33b3a9"
+    },
+    {
+      "filename": "summary.md",
+      "sha256": "c1e19d48c106b1d94ead197a4f8f8e2ddd15de8f42ac38d4a5c57e7806e2680b"
+    }
+  ]
+}
