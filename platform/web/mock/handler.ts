@@ -55,6 +55,8 @@ interface AcademyState {
   members: Array<{ user_id: string; roles: string[] }>;
   /** Content-addressed package assets (decision 6). */
   assets: Map<string, { type: string; bytes: Uint8Array }>;
+  /** M3 slice 2: pending invitations (builder's edumentor_local.invitations, without the issuer). */
+  invitations: Array<{ id: string; email: string; roles: string[]; expires_at: string; revoked: boolean }>;
 }
 
 const USERS: Record<string, string> = {
@@ -72,6 +74,9 @@ const IDENTITIES: Record<string, string> = {
   pat: '30000000-0000-4000-8000-000000000003', dana: '30000000-0000-4000-8000-000000000004',
 };
 const [OWNER, SAM, PAT, DANA] = Object.values(IDENTITIES);
+/** Verified sign-in addresses, as the local identity provider's fixtures have them (builder: `.test` domains). */
+const emailOf = (user: string) => `${USERS[user].split(' ')[0].toLowerCase()}@edumentor.test`;
+const ROLE_IDS = ['admin', 'publisher', 'educator', 'learner'];
 const [ADA, RAVI, MEI, TOMAS] = Object.keys(USERS).slice(4);
 const COURSE_IDS = { north: '20000000-0000-4000-8000-000000000001', west: '20000000-0000-4000-8000-000000000002' };
 const FIXTURE_PUBLISHED_AT = '2026-11-28T16:20:00.000Z';
@@ -154,6 +159,7 @@ function seed(published: boolean): Record<AcademySlug, AcademyState> {
       collections: [course('north', { everyone: false, learner_ids: [SAM], group_ids: ['g-morning'] })],
       groups: [{ id: 'g-morning', name: 'Morning cohort', learner_ids: [SAM, ADA, RAVI, MEI], educator_ids: [DANA] }],
       assets: new Map(),
+      invitations: [],
       members: [
         { user_id: OWNER, roles: ['admin', 'publisher'] }, { user_id: SAM, roles: ['learner'] }, { user_id: DANA, roles: ['educator'] },
         ...[ADA, RAVI, MEI, TOMAS].map((user_id) => ({ user_id, roles: ['learner'] })),
@@ -165,6 +171,7 @@ function seed(published: boolean): Record<AcademySlug, AcademyState> {
       collections: [course('west', { everyone: false, learner_ids: [DANA], group_ids: [] })],
       groups: [],
       assets: new Map(),
+      invitations: [],
       members: [
         { user_id: OWNER, roles: ['admin', 'publisher'] }, { user_id: PAT, roles: ['publisher'] }, { user_id: DANA, roles: ['learner'] },
       ],
@@ -520,6 +527,63 @@ export function createMockApi(options: { now?: () => number } = {}) {
             best: best ? { score: best.score, total: best.total, passed: tried.some((a) => a.passed) } : null } : null }];
       }).sort((x, y) => x.title.localeCompare(y.title)));
     }
+    // ----- M3 members (builder's contract; identity.js at lp-backend 5bc5ec1): admins only, 404 otherwise -----
+    if (rest === '/members' || rest.startsWith('/members/') || rest === '/invitations' || rest.startsWith('/invitations/')) {
+      if (!hasRole(s, user, 'admin')) return json(404, UNAVAILABLE);
+      const admins = () => s.members.filter((x) => x.roles.includes('admin'));
+      const pending = () => s.invitations.filter((i) => !i.revoked && Date.parse(i.expires_at) > now());
+      const validRoles = (roles: unknown): roles is string[] => Array.isArray(roles) && roles.length > 0 && roles.every((r) => ROLE_IDS.includes(r));
+      if (rest === '/members' && method === 'GET') {
+        return json(200, {
+          members: s.members.map((x) => ({ user_id: x.user_id, display_name: USERS[x.user_id] ?? null, email: emailOf(x.user_id),
+            roles: [...x.roles].sort(), self: x.user_id === user }))
+            .sort((a, b) => (a.display_name ?? '').toLowerCase().localeCompare((b.display_name ?? '').toLowerCase())),
+          invitations: pending().map(({ id, email, roles, expires_at }) => ({ id, email, roles, expires_at }))
+            .sort((a, b) => a.email.localeCompare(b.email)),
+        });
+      }
+      if (rest === '/invitations' && method === 'POST') {
+        const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+        const fields: Record<string, string> = {};
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Enter a valid address for this sign-in provider.';
+        if (!validRoles(b.roles)) fields.roles = 'Choose at least one academy role.';
+        if (Object.keys(fields).length) return json(422, { error: 'Invalid invitation.', fields });
+        const roles = [...new Set(b.roles as string[])].sort();
+        const existing = pending().find((i) => i.email === email);
+        if (existing) {
+          if (existing.roles.join() !== roles.join()) return json(409, { error: 'There is already a pending invitation for this address.' });
+          return json(201, { id: existing.id, roles: existing.roles, expires_at: existing.expires_at });
+        }
+        const created = { id: `4${String(s.invitations.length + 1).padStart(7, '0')}-0000-4000-8000-000000000000`, email, roles,
+          expires_at: new Date(now() + 7 * 24 * 3600 * 1000).toISOString(), revoked: false };
+        s.invitations.push(created);
+        return json(201, { id: created.id, roles, expires_at: created.expires_at });
+      }
+      if ((m = /^\/invitations\/([^/]+)$/.exec(rest)) && method === 'DELETE') {
+        const invitation = pending().find((i) => i.id === m![1]);
+        if (!invitation) return json(404, UNAVAILABLE);
+        invitation.revoked = true;
+        return { status: 204, body: null, headers: { 'Cache-Control': 'no-store' } };
+      }
+      if ((m = /^\/members\/([^/]+)$/.exec(rest))) {
+        const target = s.members.find((x) => x.user_id === m![1]);
+        if (!target) return json(404, UNAVAILABLE);
+        const keepAdmin = () => target.roles.includes('admin') && admins().length === 1;
+        if (method === 'PATCH') {
+          if (!validRoles(b.roles)) return json(422, { error: 'Invalid membership.', fields: { roles: 'Choose at least one academy role.' } });
+          if (!b.roles.includes('admin') && keepAdmin()) return json(409, { error: 'Keep at least one active admin in this academy.' });
+          target.roles = [...new Set(b.roles as string[])].sort();
+          return json(200, { user_id: target.user_id, roles: target.roles });
+        }
+        if (method === 'DELETE') {
+          if (keepAdmin()) return json(409, { error: 'Keep at least one active admin in this academy.' });
+          s.members = s.members.filter((x) => x !== target);
+          return { status: 204, body: null, headers: { 'Cache-Control': 'no-store' } };
+        }
+      }
+      return json(404, UNAVAILABLE);
+    }
+
     // ----- M3 quiz (design 1.2; rulings 1 and 4): graded against the revision served, answers only after a pass -----
     if ((m = /^\/lessons\/([^/]+)\/quiz(\/attempts|\/practice)?$/.exec(rest))) {
       const lesson = lessonOf(s, m[1]);

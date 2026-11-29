@@ -40,9 +40,9 @@ export function ReportsIndexPage() {
   const { academy, scope, base } = useReportsBase();
   const index = useScopedQuery<ReportsIndex>(scope, keys.reports(academy), paths.reports(academy));
   const [filter, setFilter] = useState('');
-  useCrumbs({ lesson: 'Reports' });
+  useCrumbs({});
   useEffect(() => {
-    document.title = 'Reports · Edumentor';
+    document.title = 'Progress · InsightForge';
   }, []);
   const blocked = gate(index, `/a/${encodeURIComponent(academy)}`);
   if (blocked || !index.data) return blocked;
@@ -52,7 +52,7 @@ export function ReportsIndexPage() {
   const shown = [...learners].sort(byName).filter((l) => !needle || l.display_name.toLocaleLowerCase().includes(needle));
   return (
     <main className="em-page em-reports">
-      <h1 className="em-page-title">Reports</h1>
+      <h1 className="em-page-title">Progress</h1>
       <section aria-labelledby="r-groups">
         <h2 id="r-groups" className="em-section-title">Groups</h2>
         {groups.length === 0 ? <p className="em-muted">No groups to report on. An admin assigns educators to groups.</p> : (
@@ -90,7 +90,7 @@ export function LearnerReportPage() {
   const { id = '' } = useParams();
   const { academy, scope, base } = useReportsBase();
   const report = useScopedQuery<LearnerReport>(scope, keys.learnerReport(academy, id), paths.learnerReport(academy, id));
-  useCrumbs({ course: 'Reports', lesson: report.data?.learner.display_name });
+  useCrumbs({ course: 'Progress', lesson: report.data?.learner.display_name });
   const blocked = gate(report, base);
   if (blocked || !report.data) return blocked;
   const { learner, courses } = report.data;
@@ -130,7 +130,7 @@ export function GroupReportPage() {
   const { id = '' } = useParams();
   const { academy, scope, base } = useReportsBase();
   const report = useScopedQuery<GroupReport>(scope, keys.groupReport(academy, id), paths.groupReport(academy, id));
-  useCrumbs({ course: 'Reports', lesson: report.data?.group.name });
+  useCrumbs({ course: 'Progress', lesson: report.data?.group.name });
   const blocked = gate(report, base);
   if (blocked || !report.data) return blocked;
   const { group, learner_count: count, courses, learners } = report.data;

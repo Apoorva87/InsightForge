@@ -144,6 +144,11 @@ export const paths = {
   reports: (academy: string) => `/api/a/${encodeURIComponent(academy)}/reports`,
   learnerReport: (academy: string, id: string) => `${paths.reports(academy)}/learners/${encodeURIComponent(id)}`,
   groupReport: (academy: string, id: string) => `${paths.reports(academy)}/groups/${encodeURIComponent(id)}`,
+  // M3 slice 2: members (builder's contract)
+  members: (academy: string) => `/api/a/${encodeURIComponent(academy)}/members`,
+  member: (academy: string, user: string) => `${paths.members(academy)}/${encodeURIComponent(user)}`,
+  invitations: (academy: string) => `/api/a/${encodeURIComponent(academy)}/invitations`,
+  invitation: (academy: string, id: string) => `${paths.invitations(academy)}/${encodeURIComponent(id)}`,
 };
 
 export const keys = {
@@ -158,13 +163,14 @@ export const keys = {
   reports: (academy: string) => [academy, 'reports'] as const,
   learnerReport: (academy: string, id: string) => [academy, 'reports', 'learner', id] as const,
   groupReport: (academy: string, id: string) => [academy, 'reports', 'group', id] as const,
+  members: (academy: string) => [academy, 'members'] as const,
 };
 
 /**
  * A write through the academy scope. Rejects with ApiError (status and body) on 4xx/5xx and with
  * StaleResponseError if the learner switched academy meanwhile.
  */
-export function write<T>(scope: AcademyScope, academy: string, method: 'POST' | 'PUT', path: string, body?: unknown) {
+export function write<T>(scope: AcademyScope, academy: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) {
   return scope.request<T>([academy, 'write', method, path], path, {
     method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
   });

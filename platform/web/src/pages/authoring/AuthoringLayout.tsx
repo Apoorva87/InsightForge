@@ -36,7 +36,7 @@ export function AuthoringLayout() {
   const index = fresh?.slug === slug && query.status === 'ok' ? { ...query, data: fresh.data } : query;
   useCrumbs({ lesson: 'Authoring' });
   useEffect(() => {
-    document.title = `Authoring · ${academy?.name ?? 'Edumentor'}`;
+    document.title = `Lessons · ${academy?.name ?? 'InsightForge'}`;
   }, [academy?.name]);
 
   if (!academy || index.status === 'unavailable') return <UnavailablePage homeHref={`/a/${encodeURIComponent(slug)}`} />;
@@ -101,7 +101,7 @@ export function AuthoringHome() {
   const { index } = useAuthoring();
   return (
     <main className="em-editor">
-      <h1 className="em-page-title">Authoring</h1>
+      <h1 className="em-page-title">Lessons</h1>
       <p className="em-lead">
         Upload a lesson that InsightForge prepared, then add it to a course or playlist and choose who can see it.
         Learners see a course or playlist once you publish it, and open each lesson in the InsightForge viewer.

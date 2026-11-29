@@ -4,6 +4,7 @@ import { DraftPreview } from '../pages/DraftPreview';
 import { DraftsIndex } from '../pages/DraftsIndex';
 import { LessonLibrary } from '../pages/LessonLibrary';
 import { LessonPage } from '../pages/LessonPage';
+import { MembersPage } from '../pages/MembersPage';
 import { SignedOut } from '../pages/SignedOutPage';
 import { UnavailablePage } from '../pages/UnavailablePage';
 import { AuthoringHome, AuthoringLayout } from '../pages/authoring/AuthoringLayout';
@@ -50,6 +51,7 @@ export function App() {
           <Route path="groups/new" element={<GroupPage key="new" />} />
           <Route path="groups/:id" element={<GroupPage />} />
         </Route>
+        <Route path="members" element={<MembersPage />} />
         <Route path="reports" element={<ReportsIndexPage />} />
         <Route path="reports/learners/:id" element={<LearnerReportPage />} />
         <Route path="reports/groups/:id" element={<GroupReportPage />} />

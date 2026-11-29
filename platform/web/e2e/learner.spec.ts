@@ -87,12 +87,12 @@ test.describe('keyboard', () => {
     await page.goto('/a/west');
     await expect(page.getByRole('heading', { name: 'Your lessons' })).toBeVisible();
     await page.keyboard.press('Tab');
-    const switcher = page.getByRole('button', { name: 'West Academy. Switch academy' });
+    const switcher = page.getByRole('button', { name: 'West Academy, Learner. Switch academy' });
     await expect(switcher).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(switcher).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'North Academy' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'North Academy, Educator' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(switcher).toBeFocused();
     await expect(switcher).toHaveAttribute('aria-expanded', 'false');
@@ -156,8 +156,8 @@ test.describe('keyboard', () => {
     page.on('request', (r) => { if (r.url().endsWith('/packages')) libraries.push(new URL(r.url()).pathname); });
     await page.goto('/a/west');
     await expect(page.getByRole('heading', { name: 'Your lessons' })).toBeVisible();
-    await page.getByRole('button', { name: 'West Academy. Switch academy' }).click();
-    await page.getByRole('button', { name: 'North Academy' }).click();
+    await page.getByRole('button', { name: 'West Academy, Learner. Switch academy' }).click();
+    await page.getByRole('button', { name: 'North Academy, Educator' }).click();
     await expect(page).toHaveURL(/\/a\/north$/);
     await expect(page.getByText(/Nothing has been shared with you here yet/)).toBeVisible();
     // Dev StrictMode may ask twice; what matters is the order, and that nothing for West follows the switch.

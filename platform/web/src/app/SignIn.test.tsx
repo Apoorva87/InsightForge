@@ -19,18 +19,18 @@ describe('signing in and out', () => {
   it('offers the sign-in entry to a signed-out visitor in a built app', async () => {
     vi.stubEnv('DEV', false);
     await renderApp(LESSON + '?tab=transcript#cue-4', '');
-    expect(await screen.findByRole('heading', { name: 'Sign in to Edumentor' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in to InsightForge' })).toBeInTheDocument();
     // The API returns the visitor to the page they asked for after the identity provider (coordinator, M2c).
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href',
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href',
       '/api/auth/sign-in?return_to=' + encodeURIComponent(LESSON + '?tab=transcript#cue-4'));
-    expect(document.title).toBe('Sign in · Edumentor');
+    expect(document.title).toBe('Sign in · InsightForge');
     expect(screen.queryByRole('banner')).toBeNull();
   });
 
   it('offers the same entry at the root', async () => {
     vi.stubEnv('DEV', false);
     await renderApp('/', '');
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/api/auth/sign-in');
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/api/auth/sign-in');
   });
 
   it('keeps the fixture chooser for a signed-out visitor in a dev build', async () => {
@@ -73,6 +73,6 @@ describe('signing in and out', () => {
     vi.stubEnv('DEV', false);
     await renderApp('/a/north', 'owner');
     await signOutFromMenu();
-    expect(await screen.findByRole('heading', { name: 'Sign in to Edumentor' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in to InsightForge' })).toBeInTheDocument();
   });
 });

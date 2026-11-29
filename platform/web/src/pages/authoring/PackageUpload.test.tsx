@@ -246,7 +246,19 @@ describe('the lesson page for an InsightForge lesson', () => {
     await renderApp('/a/north/manage/lessons/llm-briefly', 'owner', {}, async (direct) => {
       await direct('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: fixturePackage() }, 'owner');
     });
-    expect(await screen.findByRole('button', { name: 'Publish revision 1' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Publish revision 1' }))
+      .toHaveAccessibleDescription('Audience: nobody yet. Add the lesson to a published course or playlist to share it.');
     expect(screen.getByRole('link', { name: 'Upload a new revision' })).toHaveAttribute('href', '/a/north/manage/packages/new?lesson=llm-briefly');
+  });
+
+  it('names the audience next to Publish: who sees the published playlists that include it (M3 slice 2)', async () => {
+    await renderApp('/a/north/manage/lessons/llm-briefly', 'owner', {}, async (direct) => {
+      await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
+      // A second revision without the quiz, waiting to be published.
+      await direct('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: fixturePackage() }, 'owner');
+    });
+    const publish = await screen.findByRole('button', { name: 'Publish revision 2' });
+    expect(publish).toHaveAccessibleDescription('Audience: Morning cohort, through LLM.');
+    expect(screen.getByText('Audience: Morning cohort, through LLM.')).toBeVisible();
   });
 });

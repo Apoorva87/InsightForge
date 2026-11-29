@@ -65,6 +65,21 @@ export function whereUsed(index: Pick<AuthoringIndex, 'courses' | 'playlists'>, 
   };
 }
 
+/**
+ * Who would see the lesson once published (M3 slice 2: "show the audience next to Publish"): the people each published
+ * course or playlist that includes it is shown to. Draft-only collections reach nobody yet.
+ */
+export function audienceCopy(index: Pick<AuthoringIndex, 'courses' | 'playlists' | 'groups' | 'learners'>, lessonId: string, academyName: string): string {
+  const places = [...index.courses, ...index.playlists].filter((c) => c.published_revision !== null && usesLesson(c, lessonId));
+  if (!places.length) return 'Audience: nobody yet. Add the lesson to a published course or playlist to share it.';
+  const through = `through ${joinNames(places.map((c) => c.title))}`;
+  if (places.some((c) => c.visibility.everyone)) return `Audience: everyone in ${academyName}, ${through}.`;
+  const groups = index.groups.filter((g) => places.some((c) => c.visibility.group_ids.includes(g.id))).map((g) => g.name);
+  const learners = index.learners.filter((l) => places.some((c) => c.visibility.learner_ids.includes(l.id))).map((l) => l.display_name);
+  const names = [...groups, ...learners];
+  return names.length ? `Audience: ${joinNames(names)}, ${through}.` : `Audience: nobody yet. ${joinNames(places.map((c) => c.title))} isn’t shown to anyone.`;
+}
+
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

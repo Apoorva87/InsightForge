@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
  */
 export function UnavailablePage({ homeHref }: { homeHref: string }) {
   useEffect(() => {
-    document.title = 'Page not available · Edumentor';
+    document.title = 'Page not available · InsightForge';
   }, []);
   return (
     <main className="em-page em-unavailable" aria-labelledby="unavailable-title">
