@@ -13,18 +13,16 @@ fi
 PY=.venv/bin/python
 [ -x "$PY" ] || PY=python3.11
 if "$PY" -c "import yt_dlp" >/dev/null 2>&1; then
-  echo "ok       yt-dlp Python module (transcripts)"
+  echo "ok       yt-dlp Python module $("$PY" -c "import yt_dlp.version as v; print(v.__version__)") (transcripts and stills; if YouTube answers 403, update it: $PY -m pip install -U yt-dlp)"
 else
   echo "MISSING  yt-dlp Python module. Fix: $PY -m pip install yt-dlp"
   status=1
 fi
-for tool in yt-dlp ffmpeg; do
-  if command -v "$tool" >/dev/null 2>&1; then
-    echo "ok       $tool (stills)"
-  else
-    echo "optional $tool is not installed: lessons build without pictures. Fix: brew install $tool"
-  fi
-done
+if command -v ffmpeg >/dev/null 2>&1; then
+  echo "ok       ffmpeg (stills)"
+else
+  echo "optional ffmpeg is not installed: lessons build without pictures. Fix: brew install ffmpeg"
+fi
 if "$PY" -c "import faster_whisper" >/dev/null 2>&1; then
   echo "ok       faster-whisper (fallback when a video has no captions)"
 else

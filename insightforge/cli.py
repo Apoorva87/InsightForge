@@ -215,13 +215,12 @@ def lesson_init(
 @app.command("lesson-stills")
 def lesson_stills(
     work: Path = typer.Argument(..., help="Work folder holding source.json and outline.json"),
-    keep_video: bool = typer.Option(False, "--keep-video", help="Keep the downloaded video for another run"),
 ) -> None:
-    """Save a picture for every transcript line the outline asks a still for."""
+    """Save a picture for every transcript line the outline asks a still for. Safe to run again after changing the outline."""
     from insightforge.authoring import AuthoringError, capture_stills
 
     try:
-        written = capture_stills(work, keep_video=keep_video)
+        written = capture_stills(work)
     except AuthoringError as exc:
         _fail(exc.problems)
     if not written:
@@ -233,7 +232,7 @@ def lesson_stills(
 @app.command("lesson-build")
 def lesson_build(
     work: Path = typer.Argument(..., help="Work folder holding source.json, outline.json and quiz-draft.json"),
-    zip_file: Optional[Path] = typer.Option(None, "--zip", help="Where to write the upload zip (default: in the work folder)"),
+    zip_file: Optional[Path] = typer.Option(None, "--zip", help="Where to write the upload zip (default: output/lessons/<title>-<youtube id>.zip)"),
     as_json: bool = typer.Option(False, "--json", help="Print the check report as JSON"),
 ) -> None:
     """Assemble the lesson package, zip it and check it strictly. Exits 0 only when the zip is ready to upload."""
@@ -256,6 +255,9 @@ def lesson_build(
     if not as_json:
         placed = ", ".join(f"{q['id']} in {q['section_id']}" for q in built["quiz"]["practice"])
         console.print(f"Practice questions: {placed}.", markup=False, highlight=False)
+        if built["unasked"]:
+            console.print(f"Sections that end without a practice question: {', '.join(built['unasked'])}. "
+                          "Fine for an introduction or an outro.", markup=False, highlight=False)
         console.print(f"Ready to upload: {built['zip']}", markup=False, highlight=False)
 
 

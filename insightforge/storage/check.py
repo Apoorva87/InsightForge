@@ -809,8 +809,8 @@ def format_report(report: dict, name: str = "") -> str:
     stats = report.get("stats") or {}
     if stats:
         lines.append(
-            f"{name or 'Package'}: {stats['cues']} transcript lines covering {stats['transcript_minutes_covered']} of "
-            f"{stats['transcript_minutes']} minutes, {stats['leaf_sections']} sections, {stats['stills']} stills, "
+            f"{name or 'Package'}: {stats['cues']} transcript lines (a line starts in {stats['transcript_minutes_covered']} of "
+            f"the video's {stats['transcript_minutes']} one-minute windows), {stats['leaf_sections']} sections, {stats['stills']} stills, "
             f"{stats['practice_questions']} practice and {stats['graded_questions']} graded questions.")
     for title, key in (("The site would refuse this package", "problems"),
                        ("Authoring gates not met", "quality"), ("Worth a look", "warnings")):

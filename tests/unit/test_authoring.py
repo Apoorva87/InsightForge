@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from insightforge.authoring import (
-    AuthoringError, assemble_quiz, build_lesson, draft_problems, init_workspace, outline_problems, review_sheet,
+    AuthoringError, assemble_quiz, build_lesson, capture_stills, draft_problems, init_workspace, outline_problems, review_sheet,
     section_bounds, still_path,
 )
 from insightforge.storage.check import check_package
@@ -58,9 +58,10 @@ def write_work(tmp_path: Path, outline: dict | None = None, draft: dict | None =
 
 def test_a_complete_work_folder_builds_a_zip_that_passes_the_strict_check(tmp_path):
     work = write_work(tmp_path)
-    built = build_lesson(work)
+    built = build_lesson(work, zip_path=tmp_path / "lesson.zip")
     assert built["report"]["ok"], built["report"]
     assert check_package(built["zip"], strict=True)["ok"]
+    assert built["unasked"] == []
     with zipfile.ZipFile(built["zip"]) as archive:
         assert sorted(archive.namelist()) == ["lesson.json", "quiz.json"]
     lesson = built["lesson"]
@@ -73,7 +74,7 @@ def test_a_complete_work_folder_builds_a_zip_that_passes_the_strict_check(tmp_pa
 
 
 def test_practice_questions_are_asked_after_their_evidence_inside_their_section(tmp_path):
-    built = build_lesson(write_work(tmp_path))
+    built = build_lesson(write_work(tmp_path), zip_path=tmp_path / 'lesson.zip')
     sections = {section["id"]: section for section in built["lesson"]["sections"]}
     starts = {cue["start"] for cue in built["lesson"]["transcript"]}
     for question in built["quiz"]["practice"]:
@@ -86,7 +87,7 @@ def test_practice_questions_are_asked_after_their_evidence_inside_their_section(
 
 def test_choices_are_shuffled_the_same_way_every_build(tmp_path):
     work = write_work(tmp_path)
-    first, second = build_lesson(work)["quiz"], build_lesson(work)["quiz"]
+    first, second = (build_lesson(work, zip_path=tmp_path / 'lesson.zip')["quiz"] for _ in range(2))
     assert first == second
     for question in first["practice"] + first["graded"]:
         right = next(choice for choice in question["choices"] if choice["id"] == question["answer"])
@@ -146,15 +147,15 @@ def test_build_refuses_bad_author_files_before_writing_anything(tmp_path):
     outline["sections"][0]["start_cue"] = 5
     work = write_work(tmp_path, outline=outline)
     with pytest.raises(AuthoringError) as raised:
-        build_lesson(work)
+        build_lesson(work, zip_path=tmp_path / 'lesson.zip')
     assert raised.value.problems[0].startswith("outline.json/sections/0/start_cue")
-    assert not (work / "package").exists() and not list(work.glob("*.zip"))
+    assert not (work / "package").exists() and not (tmp_path / "lesson.zip").exists()
 
 
 def test_a_quiz_that_is_too_thin_fails_the_strict_check_but_is_still_reported(tmp_path):
     draft = make_draft()
     draft["practice"] = draft["practice"][:1]
-    built = build_lesson(write_work(tmp_path, draft=draft))
+    built = build_lesson(write_work(tmp_path, draft=draft), zip_path=tmp_path / 'lesson.zip')
     assert not built["report"]["ok"]
     assert "quality.practice_count" in {finding["code"] for finding in built["report"]["quality"]}
 
@@ -162,10 +163,10 @@ def test_a_quiz_that_is_too_thin_fails_the_strict_check_but_is_still_reported(tm
 def test_stills_travel_as_hashed_assets_and_a_missing_one_stops_the_build(tmp_path):
     work = write_work(tmp_path, outline=make_outline(stills=True))
     with pytest.raises(AuthoringError, match="no picture for line 45"):
-        build_lesson(work)
+        build_lesson(work, zip_path=tmp_path / 'lesson.zip')
     still_path(work, 45).parent.mkdir()
     still_path(work, 45).write_bytes(JPEG)
-    built = build_lesson(work)
+    built = build_lesson(work, zip_path=tmp_path / 'lesson.zip')
     assert built["report"]["ok"], built["report"]
     frame = built["lesson"]["sections"][1]["frames"][0]
     assert frame["timestamp"] == 270.0 and frame["caption"] == "A diagram of the two tidal bulges."
@@ -192,7 +193,7 @@ def test_section_bounds_follow_the_outline():
 
 def test_the_review_sheet_shows_each_question_beside_its_evidence(tmp_path):
     work = write_work(tmp_path)
-    build_lesson(work)
+    build_lesson(work, zip_path=tmp_path / 'lesson.zip')
     sheet = review_sheet(work)
     assert "3 practice and 4 graded questions, pass mark 75%" in sheet
     assert "s02  04:00-08:00  Two bulges  | practice at its end: p2" in sheet
@@ -200,3 +201,46 @@ def test_the_review_sheet_shows_each_question_beside_its_evidence(tmp_path):
     # The keyed choice is starred.
     starred = [line for line in sheet.splitlines() if line.startswith("  * ")]
     assert len(starred) == 7 and all("Right answer" in line for line in starred)
+
+
+def test_stills_use_the_interpreters_own_yt_dlp_and_stale_pictures_are_removed(tmp_path):
+    import subprocess
+    import sys
+
+    work = write_work(tmp_path, outline=make_outline(stills=True))
+    still_path(work, 7).parent.mkdir()
+    still_path(work, 7).write_bytes(JPEG)  # left over from an earlier outline
+    calls = []
+
+    def run(command, **_):
+        calls.append(command)
+        Path(command[-2] if command[0] == sys.executable else command[-1]).write_bytes(JPEG)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    written = capture_stills(work, run=run)
+    assert written == [still_path(work, 45)] and not still_path(work, 7).exists()
+    # Never a `yt-dlp` found on PATH: an old one there is refused by YouTube.
+    assert calls[0][:3] == [sys.executable, "-m", "yt_dlp"]
+    assert calls[1][0] == "ffmpeg" and calls[1][calls[1].index("-ss") + 1] == "275.60"
+    # The video is kept for a recapture and removed once the lesson builds.
+    assert (work / "video.mp4").is_file()
+    capture_stills(work, run=run)
+    assert len(calls) == 3  # no second download
+    assert build_lesson(work, zip_path=tmp_path / "lesson.zip")["report"]["ok"]
+    assert not (work / "video.mp4").exists()
+
+
+def test_a_refused_download_says_how_to_recover(tmp_path):
+    import subprocess
+
+    work = write_work(tmp_path, outline=make_outline(stills=True))
+    refused = lambda command, **_: subprocess.CompletedProcess(command, 1, "", "ERROR: HTTP Error 403: Forbidden")
+    with pytest.raises(AuthoringError, match=r"403: Forbidden\. If this is HTTP 403, yt-dlp is probably out of date"):
+        capture_stills(work, run=refused)
+
+
+def test_sections_without_a_practice_question_are_named(tmp_path):
+    draft = make_draft()
+    draft["practice"] = [dict(draft["practice"][0], evidence_cue=cue, prompt=f"Q{cue}?") for cue in (20, 30, 100)]
+    built = build_lesson(write_work(tmp_path, draft=draft), zip_path=tmp_path / "lesson.zip")
+    assert built["unasked"] == ['s02 "Two bulges"']

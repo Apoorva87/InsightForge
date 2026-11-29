@@ -15,6 +15,7 @@ what to do. The ones that need a decision:
 | `needs at least 2 sections` | Videos over 4 minutes need a boundary, because practice questions are asked at section ends. |
 | `stills/M/cue: line K is outside this section` | Move the still to the section that contains line K, or pick a line in this section. |
 | `no picture for line K` | Run `insightforge lesson-stills`, or remove that still. |
+| `YouTube would not give the video … HTTP 403` | yt-dlp is out of date. Run the update command in the message, then `lesson-stills` again. |
 | `this question is asked twice` | Practice and graded questions must differ. |
 
 ## Upload problems (`problems`)

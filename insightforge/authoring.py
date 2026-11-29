@@ -25,6 +25,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from typing import Callable, Optional
@@ -38,6 +39,7 @@ TRANSCRIPT_FILE = "transcript.txt"
 OUTLINE_FILE = "outline.json"
 QUIZ_DRAFT_FILE = "quiz-draft.json"
 STILLS_DIR = "stills"
+VIDEO_FILE = "video.mp4"
 PACKAGE_DIR = "package"
 
 MIN_SECTION_SECONDS = 45.0
@@ -341,9 +343,12 @@ def still_path(work: Path, cue_index: int) -> Path:
     return Path(work) / STILLS_DIR / f"{cue_index:05d}.jpg"
 
 
-def capture_stills(work: Path, keep_video: bool = False,
-                   run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> list[Path]:
-    """Download the video at low resolution and save a JPEG for every line the outline asks for."""
+def capture_stills(work: Path, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> list[Path]:
+    """Download the video at low resolution and save a JPEG for every line the outline asks for.
+
+    The video stays in the work folder so stills can be recaptured quickly after the outline changes;
+    a passing `build_lesson` removes it. Pictures the outline no longer asks for are deleted.
+    """
     work = Path(work)
     source = load_source(work)
     outline = _read_json(work / OUTLINE_FILE, "Write the outline before capturing stills.")
@@ -351,29 +356,40 @@ def capture_stills(work: Path, keep_video: bool = False,
     if problems:
         raise AuthoringError([f"{OUTLINE_FILE}{problem}" for problem in problems])
     wanted = requested_stills(outline)
+    stills_dir = work / STILLS_DIR
+    keep = {still_path(work, cue_index).name for cue_index in wanted}
+    if stills_dir.is_dir():
+        for stale in stills_dir.glob("*.jpg"):
+            if stale.name not in keep:
+                stale.unlink()
     if not wanted:
         return []
-    for tool in ("yt-dlp", "ffmpeg"):
-        if shutil.which(tool) is None:
-            raise AuthoringError(f"`{tool}` is not installed, so stills cannot be captured. "
-                                 "Install it, or remove the stills from the outline.")
-    video = work / "video.mp4"
+    if shutil.which("ffmpeg") is None:
+        raise AuthoringError("`ffmpeg` is not installed, so stills cannot be captured. "
+                             "Install it, or remove the stills from the outline.")
+    video = work / VIDEO_FILE
     if not video.is_file():
         url = f"https://www.youtube.com/watch?v={source['youtube_id']}"
-        result = run(["yt-dlp", "--quiet", "--no-warnings", "--no-playlist",
+        # The yt-dlp module beside this interpreter, the same one that fetched the transcript. A separate
+        # `yt-dlp` on PATH is often months older, and YouTube refuses old clients with HTTP 403.
+        result = run([sys.executable, "-m", "yt_dlp", "--quiet", "--no-warnings", "--no-playlist",
                       "-f", "bv*[height<=720][ext=mp4]/bv*[height<=720]/b[height<=720]/b",
                       "--merge-output-format", "mp4", "-o", str(video), url],
                      capture_output=True, text=True, check=False)
         if result.returncode != 0 or not video.is_file():
-            raise AuthoringError("YouTube would not give the video, so stills cannot be captured: "
-                                 f"{(result.stderr or '').strip()[:300]} Remove the stills from the outline to "
-                                 "build without pictures.")
-    (work / STILLS_DIR).mkdir(exist_ok=True)
+            reason = (result.stderr or "").strip()[:300] or "no file was written"
+            raise AuthoringError(
+                f"YouTube would not give the video, so stills cannot be captured: {reason}. "
+                f"If this is HTTP 403, yt-dlp is probably out of date: run `{sys.executable} -m pip install -U yt-dlp` "
+                "and try again. To build without pictures, remove the stills from the outline.")
+    stills_dir.mkdir(exist_ok=True)
     written = []
     for cue_index in wanted:
         cue = source["cues"][cue_index]
-        # The middle of the line: by then the picture the speaker refers to is on screen.
-        moment = max(0.0, min((cue["start"] + cue["end"]) / 2, float(source["duration_seconds"]) - 0.5))
+        # Near the end of the line: its start is usually when an animation begins, its end when the
+        # picture the speaker is describing is complete.
+        moment = max(cue["start"], cue["end"] - 0.4)
+        moment = max(0.0, min(moment, float(source["duration_seconds"]) - 0.5))
         target = still_path(work, cue_index)
         result = run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{moment:.2f}", "-i", str(video),
                       "-frames:v", "1", "-q:v", "3", "-vf", "scale='min(1280,iw)':-2", str(target)],
@@ -381,14 +397,17 @@ def capture_stills(work: Path, keep_video: bool = False,
         if result.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
             raise AuthoringError(f"ffmpeg could not save a still for line {cue_index}: {(result.stderr or '').strip()[:300]}")
         written.append(target)
-    if not keep_video:
-        video.unlink(missing_ok=True)
     return written
 
 
 # --------------------------------------------------------------------------------------------------------------
 # build: the package, zipped and checked
 # --------------------------------------------------------------------------------------------------------------
+
+def default_zip_path(source: dict, folder: Path = Path("output/lessons")) -> Path:
+    """Where a finished lesson goes unless told otherwise: output/lessons/<title>-<youtube id>.zip."""
+    return Path(folder) / f"{slugify(source['title'])}-{source['youtube_id']}.zip"
+
 
 def build_lesson(work: Path, out: Optional[Path] = None, zip_path: Optional[Path] = None) -> dict:
     """Assemble, zip and strictly check the package. Returns {"zip", "package", "report", "lesson", "quiz"}.
@@ -481,7 +500,7 @@ def build_lesson(work: Path, out: Optional[Path] = None, zip_path: Optional[Path
     (out / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "quiz.json").write_text(json.dumps(quiz, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    zip_path = Path(zip_path) if zip_path is not None else work / f"{slugify(source['title'])}-{source['youtube_id']}.zip"
+    zip_path = Path(zip_path) if zip_path is not None else default_zip_path(source)
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(out / "lesson.json", "lesson.json")
@@ -490,7 +509,12 @@ def build_lesson(work: Path, out: Optional[Path] = None, zip_path: Optional[Path
             archive.write(assets_dir / f"{entry['sha256']}.jpg", f"assets/{entry['sha256']}.jpg",
                           compress_type=zipfile.ZIP_STORED)
     report = check_package(zip_path, strict=True)
-    return {"zip": zip_path, "package": out, "report": report, "lesson": lesson, "quiz": quiz}
+    if report["ok"]:
+        # The downloaded video was only needed for stills; never leave it beside a finished lesson.
+        (work / VIDEO_FILE).unlink(missing_ok=True)
+    asked = {question["section_id"] for question in quiz["practice"]}
+    unasked = [f"{section['id']} \"{section['heading']}\"" for section in sections if section["id"] not in asked]
+    return {"zip": zip_path, "package": out, "report": report, "lesson": lesson, "quiz": quiz, "unasked": unasked}
 
 
 def review_sheet(work: Path) -> str:

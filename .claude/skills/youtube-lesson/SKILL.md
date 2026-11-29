@@ -21,17 +21,17 @@ You never write `lesson.json` or `quiz.json` by hand, and you never type a times
 small files that point at transcript lines by number, and `lesson-build` turns them into the package.
 That is what keeps times on real lines and questions inside their sections.
 
-Run every command from the repository root. Use `.venv/bin/insightforge` if it exists, otherwise
-`insightforge`.
+Run every command from the repository root.
 
 ## 1. Preflight
 
 ```sh
+export PATH="$PWD/.venv/bin:$PATH"   # so `insightforge` is this checkout's own; repeat in each new shell
 sh .claude/skills/youtube-lesson/scripts/preflight.sh
 ```
 
 Fix anything marked MISSING with the command it prints. "optional" lines can be left: without
-`ffmpeg` or `yt-dlp` the lesson is built with no pictures, which is still a valid package.
+`ffmpeg` the lesson is built with no pictures, which is still a valid package.
 
 ## 2. Fetch the transcript
 
@@ -52,13 +52,15 @@ beside the video and a thin one is the fault this whole pipeline exists to preve
 tell the user why and stop; do not substitute notes for a transcript.
 
 Read `transcript.txt` from start to finish before writing anything. Everything you write must come
-from it. If the transcript is automatic captions, expect misheard technical terms: write the notes
-and questions with the correct term, and do not quote a garbled line as if it were exact.
+from it. Captions are imperfect, automatic ones most of all but uploaders' too: misheard technical
+terms, lost superscripts ("x2" for $x^2$), the odd slip of a number. Write the notes and questions
+with the correct term and the correct maths, and do not quote a garbled line as if it were exact.
 
 ## 3. Write `outline.json`
 
 Save it in the work folder. Sections are cut by `start_cue`, the number of the transcript line
-where the section begins. Each section runs until the next one starts.
+where the section begins. Each section runs until the next one starts. (Messages about your file
+count sections from 0, as `/sections/0`; the built lesson names the same sections `s01`, `s02`, ….)
 
 ```json
 {
@@ -92,21 +94,27 @@ How to cut sections well:
 - Write formulas in LaTeX between single dollar signs. Leave `formulas`, `examples`,
   `code_snippets` and `stills` out when a section has none.
 
-## 4. Stills (skip if preflight said no ffmpeg or yt-dlp)
+## 4. Stills (skip if preflight said no ffmpeg)
 
 For each section, pick up to four lines where the speaker is clearly pointing at something on
-screen ("as you can see", a diagram being built, an equation just written). Add them to that
+screen ("as you can see", a diagram being built, an equation just written). Prefer the line
+*after* the one that introduces a visual: by then the animation has finished. Add them to that
 section's `stills`, then:
 
 ```sh
 insightforge lesson-stills work/lessons/<youtube_id>
 ```
 
-It prints the path of each JPEG. **Look at every one** with the Read tool. A still earns its place
-only if it shows the thing its caption says. Remove any that are blank, mid-transition, a talking
-head or a duplicate of another; or move its `cue` a line later and run the command again. Then
-write each caption from what is actually visible. If the download fails, remove all `stills` and
-continue: a lesson without pictures is fine, a lesson with wrong pictures is not.
+It prints the path of each JPEG, taken near the end of its line. **Look at every one** with the
+Read tool. A still earns its place only if it shows the thing its caption says. For any that is
+blank, mid-transition, a talking head or a duplicate of another, either remove it or move its
+`cue` a line later, then run the command again: it reuses the downloaded video, recaptures, and
+deletes pictures the outline no longer asks for. Expect to move a few. Finally write each caption
+from what is actually visible, not from what you expected to see.
+
+If the download fails, follow the fix the message gives (usually updating yt-dlp) and try once
+more. Only if it still fails, remove all `stills` and continue: a lesson without pictures is fine,
+a lesson with wrong pictures is not. Say so in the hand-over.
 
 ## 5. Write `quiz-draft.json`
 
@@ -134,7 +142,7 @@ How many, and where:
 
 | | Practice (beside the video, ungraded) | Graded (after the video) |
 | --- | --- | --- |
-| Count | At least one per 5 minutes of video (minimum 2, maximum 12) | At least 4; 6 to 10 is typical (maximum 20) |
+| Count | At least one per 5 minutes of video, rounded up (17 minutes needs 4; minimum 2, maximum 12) | At least 4; 6 to 10 is typical (maximum 20) |
 | Placement | Spread across the sections. At most 3 per section; ideally every teaching section has one | Evidence drawn from across the whole lesson |
 | Purpose | Check the one idea the section just explained | Check the lesson as a whole; do not repeat a practice question |
 
@@ -145,11 +153,14 @@ give-away wording.
 ## 6. Build and check
 
 ```sh
-insightforge lesson-build work/lessons/<youtube_id> --zip output/lessons/<slug>-<youtube_id>.zip
+insightforge lesson-build work/lessons/<youtube_id>
 ```
 
-This validates both of your files, assembles the package, zips it and runs the strict check
-(`insightforge check-package --strict`). It exits 0 only when the zip is ready.
+This validates both of your files, assembles the package, writes
+`output/lessons/<title>-<youtube_id>.zip` and runs the strict check
+(`insightforge check-package --strict`) on it. It exits 0 only when the zip is ready, and prints
+its path. It also names any section that ends without a practice question: fine for an
+introduction or an outro, a gap to fill for a section that teaches something.
 
 Every problem is printed as a file, a JSON Pointer and what to change, for example
 `quiz-draft.json/practice/2/wrong: expected exactly 3 wrong choices`, or as a check finding with a
@@ -174,7 +185,8 @@ its neighbours. For every question confirm three things, and rewrite the questio
 2. No other choice could also be defended from the video.
 3. The section listed for each practice question is the one that teaches it.
 
-After any change, run `lesson-build` again, then `lesson-review` once more.
+If you changed anything, run `lesson-build` again and then `lesson-review` once more. If nothing
+needed changing, the zip from step 6 stands.
 
 ## 8. Hand over
 
