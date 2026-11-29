@@ -19,6 +19,14 @@ The coordinator reported 102 of 102 checks passing on a fresh install of `learni
 
 **Community and My badges.** On the combined revision, all three browser scenarios against the real API and the integration walkthrough passed using an isolated PGlite database. They covered admin moderation, academy access, posting limits and a private badge award after a passing quiz. [Integration review](buzz://message?channel=015967b1-e557-4df9-8225-b7ecad698b47&id=9008326addadf7281db14d180bd1c6f87854979024bcf6b71fa7bef799f06663) · [Community walkthrough](platform/web/REPORT_IF_COMMUNITY.md)
 
+## Lesson packages, the look and the lesson skill
+
+**The contract.** A lesson reaches the site as a package zip described in the [lesson package contract](docs/LESSON_PACKAGE_SPEC.md). `insightforge check-package <zip>` applies the same rules as the server and the upload page, and shared [conformance cases](docs/spec/conformance/cases.json) keep the three in step. One rule is new: a transcript line must start in at least three of every five minutes of the video, so a handful of study notes can no longer stand in for a transcript.
+
+**Making a lesson from a link.** The [youtube-lesson skill](.claude/skills/youtube-lesson/SKILL.md) drives `insightforge lesson-init`, `lesson-stills`, `lesson-build` and `lesson-review`. The author writes `outline.json` and `quiz-draft.json`, pointing at transcript lines by number. The [builder](insightforge/authoring.py) computes every time, places practice questions inside their sections and runs `check-package --strict`. The lesson page asks a practice question when its section ends, so section boundaries decide where questions appear.
+
+**The look.** The site and the lesson viewer share one palette, "pen and highlighter": cool white page, blue-black ink, pen blue for actions and highlighter yellow for where you are. Titles use Bricolage Grotesque and everything else Atkinson Hyperlegible Next, both served from the site's own files. The values live in the [site tokens](platform/web/src/styles/tokens.css) and in `_LEARN_CSS` in the [viewer source](insightforge/storage/html_export.py). After changing the viewer, regenerate `insightforge/viewer/hosted-shell.html` with `build_hosted_shell()`; a test fails if the two differ.
+
 ## Working commands
 
 From the repository root, use a Python 3.11 virtual environment. To export a lesson, supply an existing output directory produced with HTML enabled. [Package command](insightforge/cli.py) · [Development dependencies](pyproject.toml)
@@ -27,6 +35,8 @@ From the repository root, use a Python 3.11 virtual environment. To export a les
 python -m pip install -e '.[dev]'
 python -m pytest tests/ -q
 insightforge package <processed-output-dir> --out <package-dir> --zip <lesson.zip>
+insightforge check-package <lesson.zip> --strict
+insightforge lesson-init <youtube-url> --work work/lessons/<id>   # then lesson-stills, lesson-build, lesson-review
 ```
 
 For the imported academy app, run `npm ci` and `npm test` from `platform/`. For the frontend, run `npm ci`, `npm test` and `npm run build` from `platform/web/`. The local account walkthrough and the live Google sign-in use separate databases. Keep Google client credentials in the launcher’s private configuration outside Git. [Launcher handoff](buzz://message?channel=015967b1-e557-4df9-8225-b7ecad698b47&id=4bfd7b9b3e3f31696791e5a5aa5250daea553d4580fc8192b80ed3ea9c005862)

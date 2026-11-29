@@ -2,6 +2,8 @@
 
 InsightForge now includes the local YouTube lesson generator, the viewer and the multi-academy learning site. The publishing workflow already supports uploading a prepared lesson, previewing it and sharing it with learners. Learners can answer practice questions during playback and take a graded quiz. Admins manage invitations and roles from Members.
 
+To turn a YouTube link into an upload-ready lesson zip, use the [youtube-lesson skill](.claude/skills/youtube-lesson/SKILL.md). The zip format is fixed by the [lesson package contract](docs/LESSON_PACKAGE_SPEC.md).
+
 Start with the [shared contributor handoff](CODEX.md) for the repository layout, tested baseline, open work and verification commands. The [approved platform plan](docs/EDUMENTOR_V2_PLAN.md) records product decisions. The notes below and the [execution log](execution_log.md) describe earlier extractor work.
 
 ---
