@@ -57,4 +57,24 @@ describe('lesson library', () => {
     const link = await screen.findByRole('link', { name: /Large Language Models/ });
     expect(link).not.toHaveTextContent(/question|Quiz/);
   });
+
+  it('lands an admin on a page with Upload lesson first and prominent (M3 slice 2)', async () => {
+    await renderApp('/a/north', 'owner');
+    const band = await screen.findByRole('region', { name: 'Publish a lesson' });
+    expect(band).toHaveTextContent('North Academy · Admin, publisher');
+    const actions = within(band).getAllByRole('link');
+    expect(actions.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Upload lesson', '/a/north/manage/packages/new'], ['Lessons', '/a/north/manage'], ['Members', '/a/north/members'], ['Progress', '/a/north/reports']]);
+    expect(actions[0]).toHaveClass('em-button-primary');
+  });
+
+  it('gives an educator their own actions and no upload, and a learner none', async () => {
+    const dana = await renderApp('/a/north', 'dana');
+    const band = await screen.findByRole('region', { name: 'Build courses and playlists' });
+    expect(within(band).getAllByRole('link').map((a) => a.textContent)).toEqual(['Lessons', 'Progress']);
+    dana.unmount();
+    await renderApp('/a/north', 'sam');
+    await screen.findByRole('heading', { level: 1, name: 'Your lessons' });
+    expect(screen.queryByRole('region', { name: /Publish a lesson|Build courses/ })).toBeNull();
+  });
 });

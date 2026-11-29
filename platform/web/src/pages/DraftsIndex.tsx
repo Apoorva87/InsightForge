@@ -14,7 +14,7 @@ export function DraftsIndex() {
   const index = useScopedQuery<DraftIndex>(scope, keys.drafts(academy), paths.drafts(academy));
   useCrumbs({ lesson: 'Drafts' });
   useEffect(() => {
-    document.title = 'Drafts · Edumentor';
+    document.title = 'Drafts · InsightForge';
   }, []);
 
   if (index.status === 'unavailable') return <UnavailablePage homeHref={`/a/${encodeURIComponent(academy)}`} />;

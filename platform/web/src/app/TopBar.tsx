@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { canAuthor, canReport } from '../lib/roles';
+import { canAuthor, canReport, isAdmin, roleLabel } from '../lib/roles';
 import { settleProgressWrites, signOut } from '../api/client';
 import type { Academy } from '../api/types';
 import { useApp } from './AppContext';
@@ -49,7 +49,11 @@ function Disclosure({ label, buttonClass, buttonContent, children }: {
   );
 }
 
-/** Top bar: academy mark and name (a switcher only with two or more memberships), breadcrumb, account. */
+/**
+ * Top bar: the academy and the caller's role there (a switcher only with two or more memberships), the academy's
+ * navigation for that role, the breadcrumb, account. Every role comes from the server's GET /api/academies, per
+ * academy (M3 slice 2), so switching academies changes what's offered.
+ */
 export function TopBar({ academy, academies, crumbs }: { academy: Academy | null; academies: Academy[]; crumbs: Crumbs }) {
   const { scope, fetchImpl, refreshSession } = useApp();
   const navigate = useNavigate();
@@ -72,9 +76,13 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
   const identity = academy && (
     <>
       <span className="em-mark" aria-hidden="true">{initials(academy.name)}</span>
-      <b className="em-academy-name">{academy.name}</b>
+      <span className="em-academy-text">
+        <b className="em-academy-name">{academy.name}</b>
+        <span className="em-academy-role">{roleLabel(academy.roles)}</span>
+      </span>
     </>
   );
+  const base = academy ? `/a/${encodeURIComponent(academy.slug)}` : '';
   const switchTo = (slug: string, close: () => void) => {
     close();
     if (slug === academy?.slug) return;
@@ -85,16 +93,17 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
   return (
     <header className="em-topbar">
       {academy && academies.length >= 2 ? (
-        <Disclosure label={`${academy.name}. Switch academy`} buttonClass="em-academy"
+        <Disclosure label={`${academy.name}, ${roleLabel(academy.roles)}. Switch academy`} buttonClass="em-academy"
           buttonContent={<>{identity}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg></>}>
           {(close) => (
             <ul className="em-menu-list" aria-label="Your academies">
               {academies.map((a) => (
                 <li key={a.slug}>
                   <button type="button" className="em-menu-item" aria-current={a.slug === academy.slug ? 'true' : undefined}
+                    aria-label={`${a.name}, ${roleLabel(a.roles)}`}
                     onClick={() => switchTo(a.slug, close)}>
                     <span className="em-mark em-mark-small" aria-hidden="true">{initials(a.name)}</span>
-                    {a.name}
+                    <span className="em-menu-text">{a.name}<span className="em-menu-meta">{roleLabel(a.roles)}</span></span>
                   </button>
                 </li>
               ))}
@@ -102,8 +111,16 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
           )}
         </Disclosure>
       ) : academy ? (
-        <Link className="em-academy" to={`/a/${encodeURIComponent(academy.slug)}`}>{identity}</Link>
+        <Link className="em-academy" to={base} aria-label={`${academy.name}, ${roleLabel(academy.roles)}`}>{identity}</Link>
       ) : null}
+      {academy && (
+        <nav className="em-site-nav" aria-label="Academy">
+          <NavLink to={base} end>Learn</NavLink>
+          {canAuthor(academy.roles) && <NavLink to={`${base}/manage`}>Lessons</NavLink>}
+          {isAdmin(academy.roles) && <NavLink to={`${base}/members`}>Members</NavLink>}
+          {canReport(academy.roles) && <NavLink to={`${base}/reports`}>Progress</NavLink>}
+        </nav>
+      )}
       {(crumbs.course || crumbs.lesson) && (
         <nav className="em-crumbs" aria-label="Breadcrumb">
           {crumbs.course && <span>{crumbs.course}</span>}
@@ -112,12 +129,6 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
         </nav>
       )}
       <span className="em-spacer" />
-      {academy && (canAuthor(academy.roles) || canReport(academy.roles)) && (
-        <nav className="em-staff-nav" aria-label="Staff">
-          {canAuthor(academy.roles) && <NavLink to={`/a/${encodeURIComponent(academy.slug)}/manage`}>Authoring</NavLink>}
-          {canReport(academy.roles) && <NavLink to={`/a/${encodeURIComponent(academy.slug)}/reports`}>Reports</NavLink>}
-        </nav>
-      )}
       <Disclosure label="Account" buttonClass="em-avatar" buttonContent={
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M2.5 14c.8-2.8 3-4 5.5-4s4.7 1.2 5.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       }>

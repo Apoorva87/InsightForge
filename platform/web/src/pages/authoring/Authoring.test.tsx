@@ -9,22 +9,40 @@ async function openMenu() {
   fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
 }
 
-describe('staff navigation', () => {
-  it('shows Authoring and Reports to admins', async () => {
+describe('academy navigation by role (M3 slice 2)', () => {
+  it('offers an admin Learn, Lessons, Members and Progress, and names the academy and role', async () => {
     await renderApp('/a/north', 'owner');
-    const nav = await screen.findByRole('navigation', { name: 'Staff' });
-    expect(within(nav).getByRole('link', { name: 'Authoring' })).toHaveAttribute('href', '/a/north/manage');
-    expect(within(nav).getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/a/north/reports');
+    const nav = await screen.findByRole('navigation', { name: 'Academy' });
+    expect(within(nav).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Learn', '/a/north'], ['Lessons', '/a/north/manage'], ['Members', '/a/north/members'], ['Progress', '/a/north/reports']]);
+    expect(within(nav).getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'North Academy, Admin, publisher. Switch academy' })).toBeInTheDocument();
   });
 
-  it('shows Authoring but not Reports to publishers, and neither to learners', async () => {
+  it('gives a publisher Lessons only, and a learner Learn only', async () => {
     const pat = await renderApp('/a/west', 'pat');
-    const nav = await screen.findByRole('navigation', { name: 'Staff' });
-    expect(within(nav).queryByRole('link', { name: 'Reports' })).toBeNull();
+    const nav = await screen.findByRole('navigation', { name: 'Academy' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learn', 'Lessons']);
+    expect(screen.getByRole('link', { name: 'West Academy, Publisher' })).toBeInTheDocument();
     pat.unmount();
     await renderApp('/a/north', 'sam');
+    const learner = await screen.findByRole('navigation', { name: 'Academy' });
+    expect(within(learner).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learn']);
     await openMenu();
-    expect(screen.queryByRole('navigation', { name: 'Staff' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Members' })).toBeNull();
+  });
+
+  it('switches what is offered with the role held in each academy', async () => {
+    await renderApp('/a/north', 'dana'); // an educator in North, a learner in West
+    const nav = await screen.findByRole('navigation', { name: 'Academy' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learn', 'Lessons', 'Progress']);
+    fireEvent.click(screen.getByRole('button', { name: 'North Academy, Educator. Switch academy' }));
+    const menu = screen.getByRole('list', { name: 'Your academies' });
+    expect(within(menu).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['North Academy, Educator', 'West Academy, Learner']);
+    fireEvent.click(within(menu).getByRole('button', { name: /West Academy/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'West Academy, Learner. Switch academy' })).toBeInTheDocument());
+    expect(within(screen.getByRole('navigation', { name: 'Academy' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learn']);
+    expect(screen.queryByRole('region', { name: /Build courses|Publish a lesson/ })).toBeNull();
   });
 });
 

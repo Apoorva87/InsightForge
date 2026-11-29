@@ -156,3 +156,54 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   await expect(owner.getByRole('heading', { name: `Revision 1 of ${lesson.title} is already published` })).toBeVisible();
   await expect(owner.getByText(/It already had every picture\./)).toBeVisible();
 });
+
+// M3 slice 2 on the real API (builder's Members routes): the admin's landing, the Members page, the last-admin rule,
+// and a person whose role differs between academies. Dev sign-in carries no identity-provider address, so the real
+// server refuses invitations (404); the page says why, and the invitation itself is for the OIDC walkthrough.
+test('an admin manages members, and each academy offers only its role’s actions', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const base = test.info().project.use.baseURL!;
+  const owner = await as(browser, 'owner');
+  await owner.goto('/a/north');
+  const band = owner.getByRole('region', { name: 'Publish a lesson' });
+  await expect(band.getByRole('link', { name: 'Upload lesson' })).toBeVisible();
+  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Members', 'Progress']);
+  await owner.screenshot({ path: shot('admin-landing-1280') });
+
+  await owner.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Members' }).click();
+  const members = owner.getByRole('table', { name: 'Members' });
+  await expect(members.getByRole('row', { name: /Owner/ })).toContainText('(you)');
+  await expect(members.getByRole('row', { name: /Owner/ })).toContainText('Last admin, can’t be removed');
+  await members.getByRole('button', { name: 'Change roles for Sam' }).click();
+  const dialog = owner.getByRole('dialog', { name: 'Roles for Sam' });
+  await dialog.getByRole('checkbox', { name: /^Educator/ }).check();
+  await dialog.getByRole('button', { name: 'Save roles' }).click();
+  await expect(owner.getByRole('status')).toHaveText('Sam is now educator, learner in North Academy.');
+  await expect(members.getByRole('row', { name: /Sam/ })).toContainText('EducatorLearner');
+  await owner.screenshot({ path: shot('members-1280'), fullPage: true });
+
+  // The server keeps one admin: the page locks the box, and the API refuses a direct attempt.
+  const self = (await (await owner.request.get('/api/a/north/members')).json()).members.find((m: { self: boolean }) => m.self);
+  const demote = await owner.request.patch(`/api/a/north/members/${self.user_id}`, { data: { roles: ['publisher'] }, headers: { Origin: base } });
+  expect(demote.status()).toBe(409);
+
+  await owner.getByLabel('Email address').fill('priya@example.test');
+  await owner.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(owner.getByRole('alert')).toHaveText('Couldn’t send the invitation. Invitations need you to be signed in through your academy’s sign-in provider.');
+
+  // Sam's new role takes effect on his next request: he now gets Lessons and Progress in North.
+  const sam = await as(browser, 'sam');
+  await sam.goto('/a/north');
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+
+  // Dana: an educator in North, a learner in West.
+  const dana = await as(browser, 'dana');
+  await dana.goto('/a/north');
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+  await dana.getByRole('button', { name: 'North Academy, Educator. Switch academy' }).click();
+  await dana.getByRole('button', { name: 'West Academy, Learner' }).click();
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
+  const missing = await dana.request.get('/api/a/west/nothing-here');
+  const westMembers = await dana.request.get('/api/a/west/members');
+  expect([westMembers.status(), await westMembers.text()]).toEqual([missing.status(), await missing.text()]);
+});

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { paths, problemOf, StaleResponseError, write } from '../../api/client';
 import type { LessonPublishReceipt } from '../../api/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { publishConsequence, reachesCopy, whereUsed } from '../../lib/authoring';
+import { audienceCopy, publishConsequence, reachesCopy, whereUsed } from '../../lib/authoring';
 import { formatClock } from '../../lib/time';
 import { useApp } from '../../app/AppContext';
 import { UnavailablePage } from '../UnavailablePage';
@@ -69,12 +69,15 @@ export function LessonDetailPage() {
         ) : <Link className="em-button em-button-quiet" to={previewHref}>Preview revision {lesson.revision}</Link>}
         {/* Amendment 2: only admins publish and upload InsightForge lessons; other staff can preview them. */}
         {pending && canPublish && (
-          <button type="button" className="em-button em-button-primary" onClick={() => setDialog(true)}>Publish revision {lesson.revision}</button>
+          <button type="button" className="em-button em-button-primary" onClick={() => setDialog(true)} aria-describedby="lesson-audience">
+            Publish revision {lesson.revision}
+          </button>
         )}
         {isPackage ? isAdmin && (
           <Link className="em-button em-button-quiet" to={`${base}/packages/new?lesson=${encodeURIComponent(lesson.lesson_id)}`}>Upload a new revision</Link>
         ) : <Link className="em-button em-button-quiet" to={`${base}/lessons/${encodeURIComponent(lesson.lesson_id)}/upload`}>Upload a new revision</Link>}
       </div>
+      {pending && canPublish && <p id="lesson-audience" className="em-audience">{audienceCopy(index, lesson.lesson_id, academy.name)}</p>}
       <section className="em-editor-section" aria-labelledby="used-title">
         <h2 id="used-title" className="em-section-title">Used in</h2>
         {places.length === 0 ? <p className="em-muted">No course or playlist yet.</p> : (

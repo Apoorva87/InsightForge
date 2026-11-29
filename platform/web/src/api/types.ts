@@ -389,6 +389,14 @@ export interface LibraryQuiz {
   attempts: number;
 }
 
+// ---------- Members (M3 slice 2; builder's contract) ----------
+
+/** An active member. `email` is the verified sign-in address, when the server has one. */
+export interface Member { user_id: string; display_name: string | null; email: string | null; roles: string[]; self: boolean }
+export interface Invitation { id: string; email: string; roles: string[]; expires_at: string }
+/** GET /api/a/:academy/members (admins only). */
+export interface MembersIndex { members: Member[]; invitations: Invitation[] }
+
 // ---------- InsightForge quiz (M3 design 1.1, work order ruling 6) ----------
 
 export const QUIZ_SCHEMA = 'insightforge.quiz/1';

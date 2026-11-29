@@ -5,7 +5,7 @@ import type { InsightForgePackage, InsightForgeQuiz, LessonPublishReceipt, Packa
 import { useApp } from '../../app/AppContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { readFileText } from '../../components/FormErrors';
-import { publishConsequence, reachesCopy, slugify, whereUsed } from '../../lib/authoring';
+import { audienceCopy, publishConsequence, reachesCopy, slugify, whereUsed } from '../../lib/authoring';
 import {
   checkLocalAssets, checkPackage, checkQuiz, durationWarning, formatBytes, readFolder, readZip, type PackageCheck, type PackageSource,
   type Problem, type QuizCheck,
@@ -352,10 +352,13 @@ export function PackageUploadPage() {
               Preview revision {receipt.revision}<span className="em-sr-only"> (opens in a new tab)</span>
             </a>
             {publishable && (
-              <button type="button" className="em-button em-button-primary" onClick={() => setDialog(true)}>Publish revision {receipt.revision}</button>
+              <button type="button" className="em-button em-button-primary" onClick={() => setDialog(true)} aria-describedby="pkg-audience">
+                Publish revision {receipt.revision}
+              </button>
             )}
             <Link className="em-button em-button-quiet" to={`${base}/lessons/${encodeURIComponent(receipt.lesson_id)}`}>Go to the lesson</Link>
           </div>
+          {publishable && !published && <p id="pkg-audience" className="em-audience">{audienceCopy(index, receipt.lesson_id, academy.name)}</p>}
           {published && !used.courses.length && !used.playlists.length && (
             <p className="em-hint">
               Learners see the lesson once it’s in a published course or playlist they can see.
