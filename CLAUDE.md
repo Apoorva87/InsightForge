@@ -1,9 +1,8 @@
 # InsightForge — Claude Working Context
 
-This file is for Claude to read at the start of any session on this project.
-It tracks milestone status, known issues, and what to do next.
+InsightForge now includes the local YouTube lesson generator, the viewer and the multi-academy learning site. The publishing workflow already supports uploading a prepared lesson, previewing it and sharing it with learners. Current work adds practice during playback, a separate graded quiz, member administration and community features.
 
-**Execution log**: See `execution_log.md` for detailed per-session history.
+Start with the [shared contributor handoff](CODEX.md) for the repository layout, tested baseline, open work and verification commands. The [approved platform plan](docs/EDUMENTOR_V2_PLAN.md) records product decisions. The notes below and the [execution log](execution_log.md) describe earlier extractor work.
 
 ---
 
@@ -19,7 +18,7 @@ locally or Anthropic as API fallback.
 
 ---
 
-## Milestone Status
+## Original extractor milestones
 
 | # | Milestone | Status | Notes |
 |---|-----------|--------|-------|
@@ -34,7 +33,7 @@ locally or Anthropic as API fallback.
 
 ---
 
-## Live Environment
+## Environment recorded during extractor development
 
 - **Python**: `/opt/homebrew/bin/python3.11`
 - **ffmpeg**: `/opt/homebrew/bin/ffmpeg` (v8.0.1) ✅
@@ -117,7 +116,7 @@ insightforge/
 
 ---
 
-## All Milestones Complete ✅ + Phase 4 & 4b Improvements Applied
+## Extractor milestone results and Phase 4 improvements
 
 **Final state**: `pytest tests/ -q` → 84 passed in 0.24s
 
