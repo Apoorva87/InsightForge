@@ -403,6 +403,10 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       && q.choices.every((c) => c && typeof c.id === "string" && typeof c.text === "string");
     const practiceQuestions = (Array.isArray(QUIZ?.practice) ? QUIZ.practice : [])
       .filter((q) => validQuestion(q) && Number.isFinite(q.at_seconds) && typeof q.answer === "string")
+      .map((q) => {
+        const section = findSection(q.section_id, DATA.sections);
+        return { ...q, at_seconds: Number.isFinite(section?.end) ? section.end : q.at_seconds };
+      })
       .sort((a, b) => a.at_seconds - b.at_seconds);
     const staffKey = QUIZ?.key && typeof QUIZ.key === "object" ? QUIZ.key : null;
     const gradedCount = Number.isInteger(QUIZ?.graded_count) && QUIZ.graded_count > 0 && (quizBase || staffKey) ? QUIZ.graded_count : 0;
@@ -427,15 +431,12 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     function saveStore(storage, key, value) {
       try { storage.setItem(key, JSON.stringify(value)); } catch (error) { /* storage unavailable */ }
     }
-    const practiceState = Object.assign({ answers: {}, skipped: [], watched: [] },
+    const practiceState = Object.assign({ answers: {} },
       loadStore(window.localStorage, quizStoreKey, {}));
     if (!practiceState.answers || typeof practiceState.answers !== "object") practiceState.answers = {};
-    if (!Array.isArray(practiceState.skipped)) practiceState.skipped = [];
-    const watchedSeconds = new Set(Array.isArray(practiceState.watched) ? practiceState.watched : []);
-    const savePractice = () => saveStore(window.localStorage, quizStoreKey,
-      { answers: practiceState.answers, skipped: practiceState.skipped, watched: [...watchedSeconds] });
+    const savePractice = () => saveStore(window.localStorage, quizStoreKey, { answers: practiceState.answers, videoEnded });
     let activeQuestion = null;
-    let videoEnded = false;
+    let videoEnded = practiceState.videoEnded === true;
     let quizBest = QUIZ?.best && typeof QUIZ.best === "object" ? QUIZ.best : null;
 
     function postJson(path, body) {
@@ -445,16 +446,9 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         body: JSON.stringify(body),
       });
     }
-    function lessonLength() {
-      const fromPlayer = sourceVideo ? sourceVideo.duration : NaN;
-      return Number.isFinite(fromPlayer) && fromPlayer > 0 ? fromPlayer : (Number(DATA.duration_seconds) || 0);
-    }
-    // Watched time only decides when the button appears. The server alone decides a pass.
     function quizUnlocked() {
       if (!gradedCount) return false;
-      if (staffKey || quizBest || videoEnded) return true;
-      const length = lessonLength();
-      return length > 0 && watchedSeconds.size >= 0.9 * Math.floor(length);
+      return Boolean(staffKey || quizBest || (videoEnded && practiceQuestions.every(answeredCorrectly)));
     }
     function openQuizPage() {
       window.location.hash = "quiz";
@@ -533,14 +527,15 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       const actions = make("div", { className: "q-actions" });
       const resume = () => {
         renderPracticeIdle();
-        if (resumeAfter && sourceVideo) sourceVideo.play().catch(() => null);
+        if (videoEnded && practiceQuestions.every(answeredCorrectly) && gradedCount) openQuizPage();
+        else if (resumeAfter && sourceVideo) sourceVideo.play().catch(() => null);
         else practiceBody.querySelector("button")?.focus();
       };
 
       function showAnswered(picked) {
         for (const button of list.querySelectorAll(".choice")) {
-          button.disabled = true;
-          if (button.dataset.choice === question.answer) button.classList.add("right");
+          button.disabled = picked === question.answer;
+          if (picked === question.answer && button.dataset.choice === question.answer) button.classList.add("right");
           else if (button.dataset.choice === picked) button.classList.add("wrong");
         }
         const right = picked === question.answer;
@@ -557,6 +552,10 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
           });
           actions.append(rewatch);
         }
+        if (!right) {
+          list.querySelector("button")?.focus();
+          return;
+        }
         const go = make("button", { type: "button", className: "btn-primary",
           textContent: resumeAfter ? "Continue the video" : "Done" });
         go.addEventListener("click", resume);
@@ -570,7 +569,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         button.dataset.choice = choice.id;
         button.append(mathText(make("span"), choice.text));
         button.addEventListener("click", () => {
-          if (question.id in practiceState.answers) return;
+          if (answeredCorrectly(question)) return;
           practiceState.answers[question.id] = choice.id;
           savePractice();
           if (quizBase) {
@@ -584,44 +583,30 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       if (question.id in practiceState.answers) {
         showAnswered(practiceState.answers[question.id]);
       } else {
-        const skip = make("button", { type: "button", textContent: "Skip" });
-        skip.addEventListener("click", () => {
-          if (!practiceState.skipped.includes(question.id)) practiceState.skipped.push(question.id);
-          savePractice();
-          resume();
-        });
-        actions.append(skip);
-        if (resumeAfter) actions.append(make("span", { className: "hint", textContent: "The video paused for this question." }));
+        actions.append(make("span", { className: "hint", textContent: "Answer correctly to continue." }));
         prompt.focus();
       }
     }
 
     if (sourceVideo && (practiceQuestions.length || gradedCount)) {
-      let lastTick = null;
-      let lastSaved = 0;
       window.setInterval(() => {
         const now = sourceVideo.currentTime || 0;
         const playing = !sourceVideo.paused && !sourceVideo.ended;
-        // A jump of more than a few seconds is a seek, which never opens a question.
-        if (playing && lastTick !== null && now > lastTick && now - lastTick < 3) {
-          for (let second = Math.floor(lastTick); second <= Math.floor(now); second += 1) watchedSeconds.add(second);
-          if (!activeQuestion && quizPage.hidden) {
-            const due = practiceQuestions.find((q) => q.at_seconds > lastTick && q.at_seconds <= now
-              && !(q.id in practiceState.answers) && !practiceState.skipped.includes(q.id));
-            if (due) openPracticeQuestion(due, true);
-          }
-          if (Date.now() - lastSaved > 5000) {
-            lastSaved = Date.now();
-            savePractice();
-            if (!activeQuestion && gradedCount && !document.getElementById("open-quiz") && quizUnlocked()) renderPracticeIdle();
-          }
+        const due = practiceQuestions.find((q) => q.at_seconds <= now && !answeredCorrectly(q));
+        if (due && quizPage.hidden && (playing || sourceVideo.ended || now > due.at_seconds + 0.5)) {
+          seekTo(Math.min(now, due.at_seconds), false);
+          if (activeQuestion !== due) openPracticeQuestion(due, true);
         }
-        lastTick = now;
       }, 250);
       sourceVideo.addEventListener("ended", () => {
         videoEnded = true;
+        const due = practiceQuestions.find((q) => !answeredCorrectly(q));
+        if (due) {
+          videoEnded = due.at_seconds >= sourceVideo.duration - 0.5;
+          seekTo(due.at_seconds, false);
+          openPracticeQuestion(due, true);
+        } else if (gradedCount) openQuizPage();
         savePractice();
-        if (!activeQuestion) renderPracticeIdle(Boolean(gradedCount));
       });
     }
     renderPracticeIdle();
@@ -832,7 +817,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       retake.addEventListener("click", () => { gradedPicks = {}; gradedIndex = 0; renderGradedQuestion(true); });
       foot.append(retake);
       if (discussionUrl) foot.append(make("a", { className: "back-link", href: discussionUrl, textContent: "Discuss this lesson" }));
-      if (libraryUrl) foot.append(make("a", { className: "back-link" + (passed ? " btn-primary" : ""), href: libraryUrl, textContent: "Back to lessons" }));
+      if (libraryUrl) foot.append(make("a", { className: "back-link btn-primary", href: libraryUrl, textContent: "Continue to lessons" }));
       quizPage.replaceChildren(quizHeader(""), hero, list, foot);
       document.getElementById("quiz-title").focus();
     }
@@ -864,7 +849,8 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     }
 
     function routeQuizPage() {
-      const show = window.location.hash === "#quiz" && gradedCount > 0;
+      const show = window.location.hash === "#quiz" && quizUnlocked();
+      if (!show && window.location.hash === "#quiz") history.replaceState(null, "", location.pathname + location.search);
       if (show === !quizPage.hidden) return;
       quizPage.hidden = !show;
       lessonApp.hidden = show;
