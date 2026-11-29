@@ -223,22 +223,20 @@ function GroupQuiz({ quiz, learners, lesson }: { quiz: GroupQuizReport; learners
   return (
     <div className="em-quiz-report">
       <span className="em-count-line">Quiz passed {quiz.passed} of {learners} · attempted {quiz.attempted}</span>
-      {quiz.attempted > 0 && (
-        <details>
-          <summary>Questions</summary>
-          <table className="em-report-table em-quiz-questions" aria-label={`${lesson} quiz questions`}>
-            <thead><tr><th scope="col">Question</th><th scope="col">Answered right</th></tr></thead>
-            <tbody>
-              {quiz.questions.map((q, i) => (
-                <tr key={q.id}>
-                  <th scope="row"><span className="em-muted">{i + 1}.</span> {q.prompt}</th>
-                  <td className="em-tnum">{q.correct} of {q.answered}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
+      <details>
+        <summary>First attempts (current grading version)</summary>
+        <table className="em-report-table em-quiz-questions" aria-label={`${lesson} quiz questions`}>
+          <thead><tr><th scope="col">Question</th><th scope="col">Answered right</th></tr></thead>
+          <tbody>
+            {quiz.questions.map((q, i) => (
+              <tr key={q.id}>
+                <th scope="row"><span className="em-muted">{i + 1}.</span> {q.prompt}</th>
+                <td className="em-tnum">{q.suppressed ? 'Too few responses' : `${q.correct} of ${q.answered}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }

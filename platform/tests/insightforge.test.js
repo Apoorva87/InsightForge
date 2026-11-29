@@ -11,6 +11,7 @@ import { createApi, createDevSessions } from '../server/http.js';
 import { packageByteLimit, validatePackage } from '../server/insightforge-package.js';
 import { loadViewerShell } from '../server/insightforge-viewer.js';
 import { withMatrix } from './access-matrix.js';
+import { publishReportingQuiz, reportingLesson, seedReportingCourse, submitReportingAttempts } from './reporting-fixture.js';
 import { openTestDatabase } from './test-database.js';
 
 const api = '/api/a/north';
@@ -415,7 +416,7 @@ test('graded attempts bind to the live revision, keep answers private, and compl
     quiz: { best_score: 1, total: 1, passed: true, attempts: 2, passed_attempt: 2 } });
   const rollup = await expect(request('owner', 'GET', api + '/reports/groups/' + group.id), 200);
   assert.deepEqual(rollup.courses[0].lessons[0].quiz, { attempted: 1, passed: 1,
-    questions: [{ id: 'g1', prompt: question.prompt, answered: 1, correct: 1 }] });
+    questions: [{ id: 'g1', prompt: question.prompt, suppressed: true }] });
   await expireCooldown();
   assert.deepEqual((await expect(attempt({ g1: 'first-option' }), 200)).awarded, []);
   const { badges } = await expect(request('sam', 'GET', api + '/badges'), 200);
@@ -520,4 +521,80 @@ test('a new lesson revision preserves grades only for the same graded assessment
   const asSam = (sql) => scopedRequest(db, User.sam, (tx) => tx.query(sql));
   await assert.rejects(asSam('SELECT salt FROM edumentor_private.quiz_digest_salt'), { code: '42501' });
   await assert.rejects(asSam("SELECT edumentor_private.graded_quiz_digest('00000000-0000-0000-0000-000000000000', '', 75, '[]', '{}')"), { code: '42501' });
+});
+
+test('group question reports count first attempts in the current grading version and suppress small cells', async (t) => {
+  const { db, request } = await start(t);
+  const { group, revision } = await seedReportingCourse(db);
+  const path = api + '/reports/groups/' + group.id;
+  async function readGroup(user = 'dana') {
+    const report = await expect(request(user, 'GET', path), 200);
+    const quiz = report.courses.find(({ slug }) => slug === 'reporting').lessons[0].quiz;
+    assert.doesNotMatch(JSON.stringify(report), /graded_digest|Private fixture explanation|"answer":/);
+    return quiz;
+  }
+  const suppressed = [
+    { id: 'g1', prompt: 'Which reading is unusual?', suppressed: true },
+    { id: 'g2', prompt: 'Which reading is invalid?', suppressed: true },
+    { id: 'g3', prompt: 'Which reading comes first?', suppressed: true },
+  ];
+  const expectedQuiz = (attempted, passed = 0, visible = false) => ({
+    attempted, passed, questions: [
+      ...suppressed.slice(0, 2),
+      visible ? { ...suppressed[2], suppressed: false, answered: attempted, correct: attempted / 2 } : suppressed[2],
+    ],
+  });
+  const retrySam = async (version, answers) => {
+    await db.query(
+      "UPDATE public.quiz_attempts SET submitted_at = clock_timestamp() - interval '1 minute' WHERE academy_id = $1 AND lesson_id = $2 AND user_id = $3",
+      [Academy.north.id, reportingLesson, User.sam]);
+    return expect(request('sam', 'POST', api + '/lessons/' + reportingLesson + '/quiz/attempts', {
+      revision: version, answers,
+    }), 200);
+  };
+  const namedQuiz = async () => {
+    const report = await expect(request('dana', 'GET', api + '/reports/learners/' + User.sam), 200);
+    return report.courses.find(({ slug }) => slug === 'reporting').lessons[0].quiz;
+  };
+
+  assert.deepEqual(await readGroup(), expectedQuiz(0));
+  await submitReportingAttempts(db, revision, 0, 9);
+  const wrong = { g1: 'a', g2: 'b', g3: 'b' };
+  await retrySam(revision, wrong);
+  assert.equal((await retrySam(revision, wrong)).attempt_number, 3);
+  assert.deepEqual(await readGroup(), expectedQuiz(9));
+  await submitReportingAttempts(db, revision, 9, 12);
+  assert.deepEqual(await readGroup(), expectedQuiz(12)); // includes 1/11 and 0/12
+  await submitReportingAttempts(db, revision, 12, 19);
+  assert.deepEqual(await readGroup(), expectedQuiz(19)); // includes 9/10
+  await submitReportingAttempts(db, revision, 19, 20);
+  assert.deepEqual(await readGroup(), expectedQuiz(20, 0, true)); // includes 10/10
+  await submitReportingAttempts(db, revision, 20, 36);
+  assert.deepEqual(await readGroup('owner'), expectedQuiz(36, 0, true));
+  assert.deepEqual(await namedQuiz(), { best_score: 1, total: 3, passed: false, attempts: 3, passed_attempt: null });
+
+  const editorial = await publishReportingQuiz(db, { summary: 'Corrected notes.' });
+  assert.equal(editorial, revision + 1);
+  assert.deepEqual(await readGroup(), expectedQuiz(36, 0, true));
+  assert.equal((await retrySam(editorial, { g1: 'a', g2: 'a', g3: 'a' })).passed, true);
+  assert.deepEqual(await namedQuiz(), { best_score: 3, total: 3, passed: true, attempts: 4, passed_attempt: 4 });
+  assert.deepEqual(await readGroup(), expectedQuiz(36, 1, true));
+
+  const changed = await publishReportingQuiz(db, { summary: 'Corrected notes.', passPercent: 66 });
+  assert.equal(changed, editorial + 1);
+  assert.deepEqual(await readGroup(), expectedQuiz(0));
+  await db.query(
+    "UPDATE public.quiz_attempts SET submitted_at = clock_timestamp() - interval '1 minute' WHERE academy_id = $1 AND lesson_id = $2",
+    [Academy.north.id, reportingLesson]);
+  await submitReportingAttempts(db, changed, 1, 10);
+  assert.deepEqual(await readGroup(), expectedQuiz(9));
+
+  const other = await expect(request('owner', 'POST', api + '/groups', { name: 'Unassigned cohort' }), 201);
+  const unavailable = { error: 'Unavailable' };
+  assert.deepEqual(await expect(request('dana', 'GET', api + '/reports/groups/' + other.id), 404), unavailable);
+  for (const user of ['sam', 'pat']) assert.deepEqual(await expect(request(user, 'GET', path), 404), unavailable);
+  assert.deepEqual(await expect(request('owner', 'GET', path.replace('/north/', '/west/')), 404), unavailable);
+  await db.query("UPDATE public.memberships SET status = 'revoked' WHERE academy_id = $1 AND user_id = $2",
+    [Academy.north.id, User.dana]);
+  assert.deepEqual(await expect(request('dana', 'GET', path), 404), unavailable);
 });

@@ -43,8 +43,8 @@ async function signInSam(page: Page, playerQuery = '?player=fake') {
 }
 
 let api: Awaited<ReturnType<typeof startIntegrationApi>>;
-test.beforeAll(async () => { api = await startIntegrationApi(apiPort); });
-test.afterAll(async () => { await api?.close(); });
+test.beforeEach(async () => { api = await startIntegrationApi(apiPort); });
+test.afterEach(async () => { await api?.close(); });
 
 test('owner publishes, Sam resumes with a slow player, and access is enforced', async ({
   page, browser, baseURL, viewport,
@@ -162,4 +162,36 @@ test('owner publishes, Sam resumes with a slow player, and access is enforced', 
   } finally {
     await second.close();
   }
+});
+
+test('group quiz reports display eligible first attempts and explicitly suppress small cells', async ({ page, baseURL }) => {
+  const { groupId, finish } = await api.seedReportingCohort();
+  const signIn = await page.request.post('/api/dev/sign-in', { data: { identity: 'dana' }, headers: { Origin: baseURL! } });
+  expect(signIn.status()).toBe(200);
+
+  const reportPath = `/a/north/reports/groups/${groupId}`;
+  async function openReport() {
+    const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api' + reportPath);
+    await page.goto(reportPath);
+    const report = await (await response).json();
+    await page.getByText('First attempts (current grading version)', { exact: true }).click();
+    return report.courses.find(({ slug }: { slug: string }) => slug === 'reporting').lessons[0].quiz.questions;
+  }
+  const table = page.getByRole('table', { name: 'Reading observations quiz questions' });
+  const suppressed = [
+    { id: 'g1', prompt: 'Which reading is unusual?', suppressed: true },
+    { id: 'g2', prompt: 'Which reading is invalid?', suppressed: true },
+    { id: 'g3', prompt: 'Which reading comes first?', suppressed: true },
+  ];
+  expect(await openReport()).toEqual(suppressed);
+  await expect(table.getByText('Too few responses', { exact: true })).toHaveCount(3);
+  await expect(table).not.toContainText(/\d+ of \d+|NaN/);
+
+  await finish();
+  expect(await openReport()).toEqual([
+    ...suppressed.slice(0, 2),
+    { ...suppressed[2], suppressed: false, answered: 36, correct: 18 },
+  ]);
+  await expect(table.getByRole('row', { name: /Which reading comes first/ })).toContainText('18 of 36');
+  await expect(table.getByText('Too few responses', { exact: true })).toHaveCount(2);
 });

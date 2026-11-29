@@ -259,11 +259,14 @@ export interface LearnerReport {
 /** M3 (builder): a learner's graded quiz on one lesson. `passed_attempt` is the first passing attempt's number. */
 export interface LearnerQuizReport { best_score: number | null; total: number; passed: boolean; attempts: number; passed_attempt: number | null }
 
-/** M3: a group's graded quiz on one lesson; per question, how many of those who attempted got it right. */
+/** Quiz outcomes and first-attempt correctness for the current grading version. */
 export interface GroupQuizReport {
   attempted: number;
   passed: number;
-  questions: Array<{ id: string; prompt: string; answered: number; correct: number }>;
+  questions: Array<{ id: string; prompt: string } & (
+    | { suppressed: true }
+    | { suppressed: false; answered: number; correct: number }
+  )>;
 }
 
 /**

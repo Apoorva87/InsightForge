@@ -856,16 +856,21 @@ export function createMockApi(options: { now?: () => number } = {}) {
         return { best_score: best?.score ?? null, total: graded(live(lessonOf(s, lessonId)))!.graded.length,
           passed: tried.some((a) => a.passed), attempts: tried.length, passed_attempt: tried.find((a) => a.passed)?.attempt_number ?? null };
       };
-      /** Per lesson: who attempted and passed, and per question how many got it right on their latest attempt. */
+      /** Per lesson: who attempted and passed, and per question how many got it right on their first attempt. */
       const groupQuiz = (members: string[], lessonId: string) => {
         const quiz = graded(live(lessonOf(s, lessonId)));
         if (!quiz) return null;
-        const latestOf = members.map((l) => attemptsOf(academy, l, lessonId).at(-1)).filter((a): a is Attempt => !!a);
+        const firstAttempts = members.map((l) => attemptsOf(academy, l, lessonId)[0]).filter((a): a is Attempt => !!a);
         return {
-          attempted: latestOf.length,
+          attempted: firstAttempts.length,
           passed: members.filter((l) => attemptsOf(academy, l, lessonId).some((a) => a.passed)).length,
-          questions: quiz.graded.map((q) => ({ id: q.id, prompt: q.prompt, answered: latestOf.length,
-            correct: latestOf.filter((a) => a.correct[q.id]).length })),
+          questions: quiz.graded.map(({ id, prompt }) => {
+            const answered = firstAttempts.length;
+            const correct = firstAttempts.filter((attempt) => attempt.correct[id]).length;
+            return correct < 10 || answered - correct < 10
+              ? { id, prompt, suppressed: true }
+              : { id, prompt, suppressed: false, answered, correct };
+          }),
         };
       };
       const rollup = (c: CollectionState, learner: string) => {

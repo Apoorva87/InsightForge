@@ -312,7 +312,7 @@ export function reportsIndex(db, user, academySlug) {
 async function reportCourses(tx, academy, learnerIds, groupId = null) {
   const { rows } = await tx.query(`
     SELECT target.user_id, c.id, c.slug, c.title, c.kind, r.lesson_id, v.title AS lesson_title,
-      r.status, q.graded, best.score, best.correct_ids, best.attempts, best.passed_attempt,
+      r.status, q.graded, best.score, best.first_correct_ids, best.attempts, best.passed_attempt,
       r.required OR NOT bool_or(r.required) OVER (PARTITION BY target.user_id, c.id) AS counts_for_completion
     FROM unnest($2::uuid[]) AS target(user_id)
     CROSS JOIN LATERAL edumentor_private.learner_lesson_status($1, target.user_id) r
@@ -322,7 +322,8 @@ async function reportCourses(tx, academy, learnerIds, groupId = null) {
     LEFT JOIN public.lesson_quizzes q ON (q.academy_id, q.lesson_id, q.revision) =
       (v.academy_id, v.lesson_id, v.revision) AND jsonb_array_length(q.graded) > 0
     LEFT JOIN LATERAL (
-      SELECT score, correct_ids, count(*) OVER ()::integer AS attempts,
+      SELECT score, count(*) OVER ()::integer AS attempts,
+        first_value(correct_ids) OVER (ORDER BY attempt_number) AS first_correct_ids,
         min(attempt_number) FILTER (WHERE passed) OVER () AS passed_attempt
       FROM public.quiz_attempts a
       WHERE (a.academy_id, a.lesson_id, a.graded_digest, a.user_id) =
@@ -351,7 +352,7 @@ async function reportCourses(tx, academy, learnerIds, groupId = null) {
       passed: row.passed_attempt !== null, attempts: row.attempts ?? 0, passed_attempt: row.passed_attempt } : null;
     const lesson = { lesson_id: row.lesson_id, title: row.lesson_title, status: row.status, quiz };
     if (groupId && quiz) {
-      const correct = new Set(row.correct_ids ?? []);
+      const correct = new Set(row.first_correct_ids ?? []);
       lesson.questions = row.graded.map(({ id, prompt }) => ({ id, prompt, correct: correct.has(id) }));
     }
     course.lessons.push(lesson);
@@ -368,6 +369,13 @@ export function learnerReport(db, user, academySlug, learnerId) {
     const reports = await reportCourses(tx, academy, [learner.id]);
     return { learner, courses: [...reports.get(learner.id).values()] };
   });
+}
+
+// Every graded attempt answers every question. Suppress the denominator and both
+// cells together so one cannot be recovered from the other.
+function firstAttemptQuestion({ id, prompt, correct }, answered) {
+  if (correct < 10 || answered - correct < 10) return { id, prompt, suppressed: true };
+  return { id, prompt, suppressed: false, answered, correct };
 }
 
 export function groupReport(db, user, academySlug, groupId) {
@@ -389,7 +397,7 @@ export function groupReport(db, user, academySlug, groupId) {
             lessons: lessons.map(({ lesson_id, title: lessonTitle, quiz, questions }) => ({
               lesson_id, title: lessonTitle, completed: 0, started: 0, not_started: 0,
               quiz: quiz ? { attempted: 0, passed: 0, questions: questions.map(({ id, prompt }) =>
-                ({ id, prompt, answered: 0, correct: 0 })) } : null,
+                ({ id, prompt, correct: 0 })) } : null,
             })),
           });
         }
@@ -404,7 +412,6 @@ export function groupReport(db, user, academySlug, groupId) {
           count.quiz.attempted += 1;
           count.quiz.passed += Number(lesson.quiz.passed);
           for (const [index, question] of count.quiz.questions.entries()) {
-            question.answered += 1;
             question.correct += Number(lesson.questions[index].correct);
           }
         }
@@ -412,6 +419,11 @@ export function groupReport(db, user, academySlug, groupId) {
       rollups.push({ id: learner.id, display_name: learner.display_name, courses });
     }
     const courses = [...totals.values()].sort((a, b) => a.title.localeCompare(b.title) || a.slug.localeCompare(b.slug));
+    for (const course of courses) {
+      for (const { quiz } of course.lessons) {
+        if (quiz) quiz.questions = quiz.questions.map((question) => firstAttemptQuestion(question, quiz.attempted));
+      }
+    }
     return { group, learner_count: learners.length, courses, learners: rollups };
   });
 }

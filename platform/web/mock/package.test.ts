@@ -175,7 +175,7 @@ describe('mock package API', () => {
     const group = await owner('GET', '/api/a/north/reports/groups/g-morning');
     const lesson = group.body.courses.find((c: { slug: string }) => c.slug === 'llm').lessons[0];
     expect(lesson.quiz).toMatchObject({ attempted: 1, passed: 1 });
-    expect(lesson.quiz.questions[0]).toEqual({ id: 'g1', prompt: 'Synthetic graded question 1?', answered: 1, correct: 0 });
+    expect(lesson.quiz.questions[0]).toEqual({ id: 'g1', prompt: 'Synthetic graded question 1?', suppressed: true });
 
     // Outsiders: the same 404 as a lesson without a quiz.
     const missing = await sam('GET', '/api/a/north/lessons/nope/quiz');

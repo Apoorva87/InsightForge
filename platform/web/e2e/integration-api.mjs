@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { openDatabase } from '../../db/database.js';
 import { Academy, User, seedFixtures } from '../../fixtures/data.js';
+import { seedReportingCourse, submitReportingAttempts } from '../../tests/reporting-fixture.js';
 import { createApi, createDevSessions } from '../../server/http.js';
 
 export async function startIntegrationApi(port) {
@@ -19,6 +20,14 @@ export async function startIntegrationApi(port) {
   }
 
   return {
+    seedReportingCohort: async () => {
+      const { group, revision } = await seedReportingCourse(db);
+      await submitReportingAttempts(db, revision, 0, 12);
+      return {
+        groupId: group.id,
+        finish: () => submitReportingAttempts(db, revision, 12, 36),
+      };
+    },
     revokeSam: () => db.transaction(async (tx) => {
       await tx.exec('SET LOCAL ROLE service_role');
       const { affectedRows } = await tx.query(

@@ -51,7 +51,7 @@ describe('reports', () => {
     expect(await screen.findByRole('heading', { name: "This page isn't available." })).toBeInTheDocument();
   });
 
-  it('shows quiz scores with the attempt number, and per-question results for a group (M3)', async () => {
+  it('shows named quiz scores and attempt counts', async () => {
     await renderApp('/a/north/reports/learners/30000000-0000-4000-8000-000000000002', 'owner', {}, async (direct) => {
       await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
       await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) }, 'sam');
@@ -65,7 +65,7 @@ describe('reports', () => {
     expect(learnerQuizText({ best_score: null, total: 8, passed: false, attempts: 0, passed_attempt: null })).toBe('Quiz not taken');
   });
 
-  it('lists how many in a group answered each graded question right', async () => {
+  it('labels first attempts and displays suppression for a small group', async () => {
     await renderApp('/a/north/reports/groups/g-morning', 'owner', {}, async (direct) => {
       await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
       await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) }, 'sam');
@@ -73,9 +73,9 @@ describe('reports', () => {
     const playlist = await screen.findByRole('region', { name: 'LLM' });
     const byLesson = within(playlist).getByRole('table', { name: 'LLM by lesson' });
     expect(byLesson).toHaveTextContent('Quiz passed 0 of 4 · attempted 1');
-    fireEvent.click(within(byLesson).getByText('Questions'));
+    fireEvent.click(within(byLesson).getByText('First attempts (current grading version)'));
     const questions = within(byLesson).getByRole('table', { name: 'Large Language Models explained briefly quiz questions' });
-    expect(within(questions).getAllByRole('row')[1]).toHaveTextContent('1. Synthetic graded question 1?0 of 1');
-    expect(within(questions).getAllByRole('row')[4]).toHaveTextContent('4. Synthetic graded question 4?1 of 1');
+    expect(within(questions).getAllByRole('row')[1]).toHaveTextContent('1. Synthetic graded question 1?Too few responses');
+    expect(within(questions).getAllByRole('row')[4]).toHaveTextContent('4. Synthetic graded question 4?Too few responses');
   });
 });
