@@ -409,6 +409,8 @@ test('graded attempts bind to the live revision, keep answers private, and compl
   assert.equal(pass.passed, true);
   assert.equal(pass.results[0].explanation, secretExplanation);
   assert.deepEqual(pass.best, { score: 1, total: 1, passed: true });
+  assert.ok(pass.awarded.some(({ badge }) => badge === 'first_lesson'));
+  assert.ok(pass.awarded.some(({ badge }) => badge === 'perfect_score'));
   assert.deepEqual(await report(), { lesson_id, title: upload.package.title, status: 'completed',
     quiz: { best_score: 1, total: 1, passed: true, attempts: 2, passed_attempt: 2 } });
   const rollup = await expect(request('owner', 'GET', api + '/reports/groups/' + group.id), 200);
@@ -416,5 +418,7 @@ test('graded attempts bind to the live revision, keep answers private, and compl
     questions: [{ id: 'g1', prompt: question.prompt, answered: 1, correct: 1 }] });
   await expireCooldown();
   assert.deepEqual((await expect(attempt({ g1: 'first-option' }), 200)).awarded, []);
-
+  const { badges } = await expect(request('sam', 'GET', api + '/badges'), 200);
+  assert.equal(badges.filter(({ badge }) => badge === 'first_lesson').length, 1);
+  assert.deepEqual(await expect(request('pat', 'GET', api + '/badges'), 404), unavailable);
 });

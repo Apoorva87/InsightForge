@@ -165,11 +165,16 @@ export function viewPackage(db, user, slug, lesson, revision) {
     if (!result) throw unavailable();
     const { name: academy_name } = await first(tx, 'SELECT name FROM public.academies WHERE id = $1', [academy]);
     const library_url = '/a/' + slug;
+    const discussion = await first(tx, `
+      SELECT id FROM public.forum_topics WHERE academy_id = $1 AND lesson_id = $2
+      ORDER BY created_at DESC, id DESC LIMIT 1
+    `, [academy, lesson]);
     const quiz = await viewerQuiz(tx, [academy, lesson, result.revision], revision !== undefined);
     if (quiz) quiz.storage_key = sha256(canonicalJson([user, academy, lesson, result.revision, revision !== undefined]));
     return { ...result.document, quiz,
       quiz_base: quiz && revision === undefined ? '/api/a/' + slug + '/lessons/' + lesson + '/quiz' : null,
-      nav: { library_url, badges_url: library_url + '/badges', academy_name },
+      nav: { library_url, badges_url: library_url + '/badges', academy_name,
+        discussion_url: discussion ? library_url + '/community/' + discussion.id : null },
     };
   });
 }

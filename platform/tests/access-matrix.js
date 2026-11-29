@@ -32,6 +32,9 @@ const matrix = [
   ['lesson_quiz_keys',  [0, 0, 0, 0, 0, 0, 0,  0]],
   ['quiz_attempts',     [0, 0, 0, 0, 0, 0, 0,  0]],
   ['practice_responses',[0, 0, 0, 0, 0, 0, 0,  0]],
+  ['forum_topics',      [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['forum_posts',       [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['user_badges',       [0, 0, 0, 0, 0, 0, 0,  0]],
   ['progress',           [0, 0, 1, 0, 0, 0, 0,  1]],
 ];
 const operations = { GET: 'select', POST: 'insert', PATCH: 'update', DELETE: 'delete' };
