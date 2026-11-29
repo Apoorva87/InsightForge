@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { keys, paths, StaleResponseError } from '../../api/client';
 import type { Academy, AuthoringIndex } from '../../api/types';
 import { useScopedQuery } from '../../api/useScopedQuery';
@@ -60,6 +60,13 @@ export function AuthoringLayout() {
             {/* Amendment 2: only admins upload and publish InsightForge lessons. */}
             {isAdmin && <NavLink className="em-side-add" to={`${base}/packages/new`}>Upload lesson</NavLink>}
           </div>
+          {isAdmin && (
+            <ul>
+              <li><NavLink to={`${base}/studio`} className="em-side-link em-side-studio">
+                <span className="em-side-title">Studio</span><span className="em-side-meta">Draft a lesson from a YouTube link with AI</span>
+              </NavLink></li>
+            </ul>
+          )}
           <ul>
             {lessons.map((l) => link(`${base}/lessons/${encodeURIComponent(l.lesson_id)}`, l.title,
               l.live_revision === null ? `Draft ${l.revision}` : l.revision > l.live_revision ? `Live ${l.live_revision} · Draft ${l.revision}` : `Live ${l.live_revision}`))}
@@ -98,14 +105,21 @@ export function AuthoringLayout() {
 }
 
 export function AuthoringHome() {
-  const { index } = useAuthoring();
+  const { index, isAdmin, base } = useAuthoring();
   return (
     <main className="em-editor">
       <h1 className="em-page-title">Lessons</h1>
       <p className="em-lead">
-        Upload a lesson that InsightForge prepared, then add it to a course or playlist and choose who can see it.
-        Learners see a course or playlist once you publish it, and open each lesson in the InsightForge viewer.
+        Draft a lesson from a YouTube link in Studio, or upload one that InsightForge prepared. Then add it to a course or
+        playlist and choose who can see it. Learners see a course or playlist once you publish it, and open each lesson
+        in the InsightForge viewer.
       </p>
+      {isAdmin && (
+        <div className="em-actions">
+          <Link className="em-button em-button-primary" to={`${base}/studio`}>Draft from a YouTube link</Link>
+          <Link className="em-button em-button-quiet" to={`${base}/packages/new`}>Upload a lesson zip</Link>
+        </div>
+      )}
       <p className="em-tnum em-muted">
         {index.lessons.length} lessons · {index.courses.length} courses · {index.playlists.length} playlists
       </p>

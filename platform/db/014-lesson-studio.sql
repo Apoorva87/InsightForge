@@ -39,9 +39,14 @@ CREATE TABLE public.studio_worker_keys (
   PRIMARY KEY (academy_id, id)
 );
 
--- No policies: signed-in users never read these tables directly. The server reads and writes them as
--- service_role after checking that the caller is an admin of the academy, or holds a live worker key.
+-- The server reads and writes these tables as service_role after checking that the caller is an admin of the
+-- academy, or holds a live worker key. Signed-in users are granted nothing here. The policies state who the rows
+-- belong to, an academy's admins, so a later grant could not expose one academy's drafts or keys to another.
 ALTER TABLE public.studio_lessons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.studio_worker_keys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY studio_lesson_admin_read ON public.studio_lessons FOR SELECT TO authenticated
+  USING (edumentor_private.has_role(academy_id, ARRAY['admin']));
+CREATE POLICY studio_worker_key_admin_read ON public.studio_worker_keys FOR SELECT TO authenticated
+  USING (edumentor_private.has_role(academy_id, ARRAY['admin']));
 REVOKE ALL ON public.studio_lessons, public.studio_worker_keys FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.studio_lessons, public.studio_worker_keys TO service_role;

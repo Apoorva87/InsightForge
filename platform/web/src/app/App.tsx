@@ -14,6 +14,7 @@ import { CollectionPage, NewCollectionPage } from '../pages/authoring/Collection
 import { GroupPage } from '../pages/authoring/GroupPage';
 import { LessonDetailPage } from '../pages/authoring/LessonDetailPage';
 import { LessonUploadPage } from '../pages/authoring/LessonUploadPage';
+import { StudioIndexPage, StudioLessonPage } from '../pages/authoring/StudioPages';
 import { PackageUploadPage } from '../pages/authoring/PackageUploadPage';
 import { GroupReportPage, LearnerReportPage, ReportsIndexPage } from '../pages/reports/ReportsPages';
 import { AcademyShell } from './AcademyShell';
@@ -43,6 +44,8 @@ export function App() {
         <Route path="manage" element={<AuthoringLayout />}>
           <Route index element={<AuthoringHome />} />
           <Route path="packages/new" element={<PackageUploadPage />} />
+          <Route path="studio" element={<StudioIndexPage />} />
+          <Route path="studio/:id" element={<StudioLessonPage />} />
           <Route path="lessons/new" element={<LessonUploadPage key="new" />} />
           <Route path="lessons/:lesson" element={<LessonDetailPage />} />
           <Route path="lessons/:lesson/upload" element={<LessonUploadPage key="revision" />} />

@@ -35,8 +35,13 @@ const matrix = [
   ['forum_topics',      [0, 0, 0, 0, 0, 0, 0,  0]],
   ['forum_posts',       [0, 0, 0, 0, 0, 0, 0,  0]],
   ['user_badges',       [0, 0, 0, 0, 0, 0, 0,  0]],
+  // Studio drafts and worker keys are reached only through the server, never by a signed-in user directly.
+  ['studio_lessons',    [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['studio_worker_keys',[0, 0, 0, 0, 0, 0, 0,  0]],
   ['progress',           [0, 0, 1, 0, 0, 0, 0,  1]],
 ];
+// Tables no signed-in user may read at all: every request is denied, not merely filtered to nothing.
+const serverOnly = new Set(['lesson_quiz_keys', 'studio_lessons', 'studio_worker_keys']);
 const operations = { GET: 'select', POST: 'insert', PATCH: 'update', DELETE: 'delete' };
 class Rollback extends Error {
   constructor(count) {
@@ -108,7 +113,7 @@ export async function checkMatrix(request, relations) {
           const allowedWrite = table === 'progress' && (method === 'PATCH' || method === 'POST') && read === 1;
           const result = await request(user, method, `/__matrix/${academy}/${table}`);
           const label = `${user} ${method} ${academy}/${table}`;
-          if (method === 'GET' && table !== 'lesson_quiz_keys' || allowedWrite) {
+          if (method === 'GET' && !serverOnly.has(table) || allowedWrite) {
             assert.deepEqual(result, { status: 200, body: { count: method === 'GET' ? read : 1 } }, label);
           } else if (table === 'progress' && method === 'PATCH') {
             assert.deepEqual(result, { status: 200, body: { count: 0 } }, label);

@@ -131,3 +131,11 @@ def test_transcript_command_writes_the_file(tmp_path, monkeypatch):
     result = CliRunner().invoke(cli.app, ["transcript", "WUvTyaaNkzM", "--out", str(out)])
     assert result.exit_code == 0 and "1 lines from the uploader's captions" in " ".join(result.output.split())
     assert json.loads(out.read_text())["cues"] == [{"start": 0.0, "end": 2.0, "text": "Hi."}]
+
+
+def test_a_captioners_credit_inside_a_spoken_line_is_removed():
+    from insightforge.captions import tidy_cues
+
+    cues = tidy_cues([{"start": 0.0, "end": 3.0, "text": "[Submit subtitle corrections at example.com] Imagine a script"},
+                      {"start": 3.0, "end": 5.0, "text": "the set [0, 1] is closed"}])
+    assert [cue["text"] for cue in cues] == ["Imagine a script", "the set [0, 1] is closed"]

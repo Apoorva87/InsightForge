@@ -27,6 +27,14 @@ The coordinator reported 102 of 102 checks passing on a fresh install of `learni
 
 **The look.** The site and the lesson viewer share one palette, "pen and highlighter": cool white page, blue-black ink, pen blue for actions and highlighter yellow for where you are. Titles use Bricolage Grotesque and everything else Atkinson Hyperlegible Next, both served from the site's own files. The values live in the [site tokens](platform/web/src/styles/tokens.css) and in `_LEARN_CSS` in the [viewer source](insightforge/storage/html_export.py). After changing the viewer, regenerate `insightforge/viewer/hosted-shell.html` with `build_hosted_shell()`; a test fails if the two differ.
 
+## Lesson Studio
+
+**What it is.** Under Lessons, admins have a Studio page: paste a YouTube link, get an AI draft of the sections, notes and questions, edit it beside the transcript, ask the AI for changes, check it, and turn it into a lesson that lands in the usual preview-and-publish flow. [Pages](platform/web/src/pages/authoring/StudioPages.tsx) · [editing rules](platform/web/src/lib/studio.ts)
+
+**Where the AI runs.** Not on the site. The site only stores drafts and a job queue ([server](platform/server/studio.js), [tables](platform/db/014-lesson-studio.sql)). A [worker](insightforge/studio_worker.py) on the admin's own computer claims jobs, fetches captions, writes with the local `claude` (or `codex`) command and runs the same strict build as the lesson skill. Start it with `insightforge studio-worker --site <address>` after saving a worker key created on the Studio page to `~/.insightforge/studio-worker.key`.
+
+**What a worker key can do.** Read and write Studio drafts for one academy, nothing else. A built draft becomes a lesson when the admin's browser posts it to the ordinary package upload under their own sign-in, so a leaked key cannot publish. Studio drafts carry no stills; use the youtube-lesson skill when a lesson needs pictures.
+
 ## Working commands
 
 From the repository root, use a Python 3.11 virtual environment. To export a lesson, supply an existing output directory produced with HTML enabled. [Package command](insightforge/cli.py) · [Development dependencies](pyproject.toml)

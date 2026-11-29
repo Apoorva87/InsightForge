@@ -24,6 +24,8 @@ _YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _ID_IN_URL = re.compile(r"(?:v=|youtu\.be/|/embed/|/shorts/|/live/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])")
 # A whole cue that only describes sound: [Music], (applause), ♪ ♪.
 _NOISE = re.compile(r"^(?:\[[^\]]*\]|\([^)]*\)|[♪♫\s]+)$")
+# A captioner's credit or a sound label inside a spoken line: "[Submit subtitle corrections at …] Imagine you…".
+_CREDIT = re.compile(r"\[[^\]]*(?:subtitle|caption|transcri|correction|music|applause|laughter)[^\]]*\]\s*", re.I)
 _SPACE = re.compile(r"\s+")
 
 # Automatic captions arrive as lines of a few words. Joining neighbours gives lines that read as sentences.
@@ -77,7 +79,7 @@ def tidy_cues(cues: list[dict], duration: Optional[float] = None, merge_short: b
     """
     kept: list[dict] = []
     for cue in sorted(cues, key=lambda item: (item["start"], item["end"])):
-        text = _SPACE.sub(" ", str(cue.get("text", ""))).strip()
+        text = _SPACE.sub(" ", _CREDIT.sub("", str(cue.get("text", "")))).strip()
         if not text or _NOISE.match(text):
             continue
         start = max(float(cue["start"]), 0.0)
