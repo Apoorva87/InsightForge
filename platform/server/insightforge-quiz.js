@@ -96,7 +96,12 @@ function quizWrite(db, user, slug, lesson, readBody, operation) {
     const quiz = await first(tx, liveQuiz + forLearner, target);
     if (!quiz) throw unavailable();
     const body = readBody();
-    if (quiz.revision !== body.revision) throw unavailable();
+    if (!Number.isInteger(body.revision) || body.revision < 1 || body.revision > quiz.revision) {
+      throw unavailable();
+    }
+    if (body.revision < quiz.revision) {
+      throw new RequestError(409, { error: 'This quiz has been updated. Reload the lesson.', revision: quiz.revision });
+    }
     await tx.exec('SET LOCAL ROLE service_role');
     return operation(tx, [...target, quiz.revision], quiz, body);
   });
