@@ -1,0 +1,297 @@
+{
+  "schema": "insightforge.quiz/1",
+  "pass_percent": 75,
+  "practice": [
+    {
+      "id": "p1",
+      "at_seconds": 67,
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic practice question 1?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question p1."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question p1."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question p1."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question p1."
+        }
+      ],
+      "answer": "b",
+      "explanation": "Synthetic explanation for practice question 1.",
+      "rewatch_seconds": 41.5
+    },
+    {
+      "id": "p2",
+      "at_seconds": 219.08,
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic practice question 2?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question p2."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question p2."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question p2."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question p2."
+        }
+      ],
+      "answer": "b",
+      "explanation": "Synthetic explanation for practice question 2.",
+      "rewatch_seconds": 199.33
+    },
+    {
+      "id": "p3",
+      "at_seconds": 400,
+      "section_id": "section_0000_01",
+      "prompt": "Synthetic practice question 3?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question p3."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question p3."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question p3."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question p3."
+        }
+      ],
+      "answer": "b",
+      "explanation": "Synthetic explanation for practice question 3.",
+      "rewatch_seconds": 342.36
+    }
+  ],
+  "graded": [
+    {
+      "id": "g1",
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic graded question 1?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g1."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g1."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g1."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g1."
+        }
+      ],
+      "answer": "c",
+      "explanation": "Synthetic explanation for graded question 1.",
+      "rewatch_seconds": 41.5
+    },
+    {
+      "id": "g2",
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic graded question 2?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g2."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g2."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g2."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g2."
+        }
+      ],
+      "answer": "a",
+      "explanation": "Synthetic explanation for graded question 2.",
+      "rewatch_seconds": 101.5
+    },
+    {
+      "id": "g3",
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic graded question 3?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g3."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g3."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g3."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g3."
+        }
+      ],
+      "answer": "d",
+      "explanation": "Synthetic explanation for graded question 3.",
+      "rewatch_seconds": 161.5
+    },
+    {
+      "id": "g4",
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic graded question 4?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g4."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g4."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g4."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g4."
+        }
+      ],
+      "answer": "b",
+      "explanation": "Synthetic explanation for graded question 4.",
+      "rewatch_seconds": 221.5
+    },
+    {
+      "id": "g5",
+      "section_id": "section_0000_00",
+      "prompt": "Synthetic graded question 5?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g5."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g5."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g5."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g5."
+        }
+      ],
+      "answer": "c",
+      "explanation": "Synthetic explanation for graded question 5.",
+      "rewatch_seconds": 281.5
+    },
+    {
+      "id": "g6",
+      "section_id": "section_0000_01",
+      "prompt": "Synthetic graded question 6?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g6."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g6."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g6."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g6."
+        }
+      ],
+      "answer": "a",
+      "explanation": "Synthetic explanation for graded question 6.",
+      "rewatch_seconds": 342.36
+    },
+    {
+      "id": "g7",
+      "section_id": "section_0000_01",
+      "prompt": "Synthetic graded question 7?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g7."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g7."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g7."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g7."
+        }
+      ],
+      "answer": "d",
+      "explanation": "Synthetic explanation for graded question 7.",
+      "rewatch_seconds": 372.36
+    },
+    {
+      "id": "g8",
+      "section_id": "section_0000_01",
+      "prompt": "Synthetic graded question 8?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synthetic choice A for question g8."
+        },
+        {
+          "id": "b",
+          "text": "Synthetic choice B for question g8."
+        },
+        {
+          "id": "c",
+          "text": "Synthetic choice C for question g8."
+        },
+        {
+          "id": "d",
+          "text": "Synthetic choice D for question g8."
+        }
+      ],
+      "answer": "b",
+      "explanation": "Synthetic explanation for graded question 8.",
+      "rewatch_seconds": 402.36
+    }
+  ]
+}

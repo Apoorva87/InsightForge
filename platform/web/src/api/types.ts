@@ -252,8 +252,18 @@ export interface LearnerReport {
     checks_total: number;
     lessons_completed: number;
     lessons_total: number;
-    lessons: Array<{ lesson_id: string; title: string; status: LessonStatus }>;
+    lessons: Array<{ lesson_id: string; title: string; status: LessonStatus; quiz?: LearnerQuizReport | null }>;
   }>;
+}
+
+/** M3 (builder): a learner's graded quiz on one lesson. `passed_attempt` is the first passing attempt's number. */
+export interface LearnerQuizReport { best_score: number | null; total: number; passed: boolean; attempts: number; passed_attempt: number | null }
+
+/** M3: a group's graded quiz on one lesson; per question, how many of those who attempted got it right. */
+export interface GroupQuizReport {
+  attempted: number;
+  passed: number;
+  questions: Array<{ id: string; prompt: string; answered: number; correct: number }>;
 }
 
 /**
@@ -271,7 +281,7 @@ export interface GroupReport {
     learners_completed: number;
     checks_passed: number;
     checks_total: number;
-    lessons: Array<{ lesson_id: string; title: string; completed: number; started: number; not_started: number }>;
+    lessons: Array<{ lesson_id: string; title: string; completed: number; started: number; not_started: number; quiz?: GroupQuizReport | null }>;
   }>;
   learners: Array<{
     id: string;
@@ -349,6 +359,8 @@ export interface PackageReceipt {
   /** Jumpable leaf sections (builder). */
   section_count: number;
   still_count: number;
+  /** M3: what the server stored from quiz.json; null when the upload had none (proposed to builder, additive). */
+  quiz?: { practice_count: number; graded_count: number } | null;
 }
 
 export interface PackageWarning { code: string; message: string; path?: string }
@@ -364,4 +376,41 @@ export interface LibraryItem {
   youtube_id: string;
   duration_s: number;
   channel: string | null;
+  /** M3: the lesson's graded quiz and this learner's best attempt; null when the lesson has no graded quiz. */
+  quiz?: LibraryQuiz | null;
+}
+
+export interface QuizScore { score: number; total: number; passed: boolean }
+
+export interface LibraryQuiz {
+  graded_count: number;
+  pass_percent: number;
+  best: QuizScore | null;
+  attempts: number;
+}
+
+// ---------- InsightForge quiz (M3 design 1.1, work order ruling 6) ----------
+
+export const QUIZ_SCHEMA = 'insightforge.quiz/1';
+
+export interface QuizChoice { id: string; text: string }
+
+export interface QuizQuestion {
+  id: string;
+  section_id?: string;
+  prompt: string;
+  choices: QuizChoice[];
+  answer: string;
+  explanation?: string;
+  rewatch_seconds?: number;
+}
+
+export interface PracticeQuestion extends QuizQuestion { at_seconds: number }
+
+/** quiz.json: a separate file, so the graded key never travels inside lesson.json (which every learner receives). */
+export interface InsightForgeQuiz {
+  schema: typeof QUIZ_SCHEMA;
+  pass_percent: number;
+  practice: PracticeQuestion[];
+  graded: QuizQuestion[];
 }

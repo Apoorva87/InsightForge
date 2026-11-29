@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderApp } from '../../test/mockApp';
+import { gradedAnswers, stageFixtureLesson } from '../../test/packageFixture';
+import { learnerQuizText } from './ReportsPages';
 
 describe('reports', () => {
   it("lists groups and learners, and shows a learner's completion without history", async () => {
@@ -16,7 +18,7 @@ describe('reports', () => {
     expect(course).not.toHaveTextContent(/of 1 lessons/);
     expect(course).toHaveTextContent('No checks yet');
     expect(within(course).getByRole('listitem')).toHaveTextContent('Comparing observationsStarted');
-    expect(screen.getByText('Reports show completion only. Watch history, positions and answers stay private.')).toBeInTheDocument();
+    expect(screen.getByText('Reports show completion and quiz scores. Watch history, positions and each learner’s answers stay private.')).toBeInTheDocument();
   });
 
   it('shows group statistics per course, per lesson and per learner, with links to members', async () => {
@@ -47,5 +49,33 @@ describe('reports', () => {
     pat.unmount();
     await renderApp('/a/north/reports/learners/30000000-0000-4000-8000-000000000002', 'sam');
     expect(await screen.findByRole('heading', { name: "This page isn't available." })).toBeInTheDocument();
+  });
+
+  it('shows quiz scores with the attempt number, and per-question results for a group (M3)', async () => {
+    await renderApp('/a/north/reports/learners/30000000-0000-4000-8000-000000000002', 'owner', {}, async (direct) => {
+      await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
+      await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) }, 'sam');
+    });
+    const playlist = await screen.findByRole('region', { name: 'LLM' });
+    expect(within(playlist).getByRole('listitem')).toHaveTextContent('Large Language Models explained brieflyQuiz not passed; best 5 of 8, 1 attemptStarted');
+  });
+
+  it('words a pass with the attempt it came on', () => {
+    expect(learnerQuizText({ best_score: 8, total: 8, passed: true, attempts: 3, passed_attempt: 2 })).toBe('Quiz passed on attempt 2; best 8 of 8, 3 attempts');
+    expect(learnerQuizText({ best_score: null, total: 8, passed: false, attempts: 0, passed_attempt: null })).toBe('Quiz not taken');
+  });
+
+  it('lists how many in a group answered each graded question right', async () => {
+    await renderApp('/a/north/reports/groups/g-morning', 'owner', {}, async (direct) => {
+      await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
+      await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) }, 'sam');
+    });
+    const playlist = await screen.findByRole('region', { name: 'LLM' });
+    const byLesson = within(playlist).getByRole('table', { name: 'LLM by lesson' });
+    expect(byLesson).toHaveTextContent('Quiz passed 0 of 4 · attempted 1');
+    fireEvent.click(within(byLesson).getByText('Questions'));
+    const questions = within(byLesson).getByRole('table', { name: 'Large Language Models explained briefly quiz questions' });
+    expect(within(questions).getAllByRole('row')[1]).toHaveTextContent('1. Synthetic graded question 1?0 of 1');
+    expect(within(questions).getAllByRole('row')[4]).toHaveTextContent('4. Synthetic graded question 4?1 of 1');
   });
 });

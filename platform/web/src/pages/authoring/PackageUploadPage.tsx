@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, paths, problemOf, putAsset, StaleResponseError, write } from '../../api/client';
-import type { InsightForgePackage, LessonPublishReceipt, PackageProblemBody, PackageReceipt } from '../../api/types';
+import type { InsightForgePackage, InsightForgeQuiz, LessonPublishReceipt, PackageProblemBody, PackageReceipt } from '../../api/types';
 import { useApp } from '../../app/AppContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { readFileText } from '../../components/FormErrors';
 import { publishConsequence, reachesCopy, slugify, whereUsed } from '../../lib/authoring';
 import {
-  checkLocalAssets, checkPackage, durationWarning, formatBytes, readFolder, readZip, type PackageCheck, type PackageSource, type Problem,
+  checkLocalAssets, checkPackage, checkQuiz, durationWarning, formatBytes, readFolder, readZip, type PackageCheck, type PackageSource,
+  type Problem, type QuizCheck,
 } from '../../lib/package';
 import { formatClock } from '../../lib/time';
 import type { ProbeResult } from '../../player/createPlayer';
@@ -26,7 +27,12 @@ type Phase =
   | { name: 'failed'; message: string; receipt: PackageReceipt | null }
   | { name: 'done'; receipt: PackageReceipt; sent: number };
 
-interface Loaded { source: PackageSource; check: PackageCheck }
+interface Loaded {
+  source: PackageSource;
+  check: PackageCheck;
+  /** quiz.json, when the export has one: checked against the lesson once lesson.json is valid. */
+  quiz: QuizCheck | { error: Problem } | null;
+}
 
 /**
  * /manage/packages/new (work order steps 2–3a, Amendment 2): choose the folder or the zip `insightforge package` wrote,
@@ -54,6 +60,8 @@ export function PackageUploadPage() {
   const resultRef = useRef<HTMLHeadingElement>(null);
 
   const pkg = loaded?.check.pkg ?? null;
+  const quizCheck = loaded?.quiz && !('error' in loaded.quiz) ? loaded.quiz : null;
+  const quiz: InsightForgeQuiz | null = quizCheck?.quiz ?? null;
   const videoId = pkg?.youtube_id ?? null;
 
   useEffect(() => {
@@ -104,8 +112,19 @@ export function PackageUploadPage() {
     } catch {
       return setReadError('lesson.json isn’t valid JSON. Export the package again.');
     }
-    const check = checkPackage(raw, new Blob([lessonText]).size);
-    setLoaded({ source: found.source, check });
+    const quizText = found.source.quiz ? await readFileText(found.source.quiz) : null;
+    const check = checkPackage(raw, new Blob([lessonText]).size + (found.source.quiz?.size ?? 0));
+    let quiz: Loaded['quiz'] = null;
+    if (quizText !== null) {
+      let rawQuiz: unknown = undefined;
+      try {
+        rawQuiz = JSON.parse(quizText);
+      } catch {
+        quiz = { error: { path: '/quiz', message: 'quiz.json isn’t valid JSON. Run `insightforge quiz` again, or leave it out.' } };
+      }
+      if (!quiz) quiz = check.pkg ? checkQuiz(rawQuiz, check.pkg) : { quiz: null, errors: [], warnings: [], counts: null };
+    }
+    setLoaded({ source: found.source, check, quiz });
     if (check.pkg) {
       setLocal({ state: 'checking' });
       const result = await checkLocalAssets(check.pkg, found.source);
@@ -119,8 +138,9 @@ export function PackageUploadPage() {
   const embedError = probeResult && 'error' in probeResult ? probeResult.error : null;
 
   const { errors, warnings, notes } = useMemo(() => {
-    const e: Problem[] = [...(loaded?.check.errors ?? []), ...(local?.state === 'done' ? local.errors : [])];
-    const w: Problem[] = [...(loaded?.check.warnings ?? [])];
+    const quizErrors = !loaded?.quiz ? [] : 'error' in loaded.quiz ? [loaded.quiz.error] : loaded.quiz.errors;
+    const e: Problem[] = [...(loaded?.check.errors ?? []), ...quizErrors, ...(local?.state === 'done' ? local.errors : [])];
+    const w: Problem[] = [...(loaded?.check.warnings ?? []), ...(quizCheck?.warnings ?? [])];
     const n: string[] = [];
     if (pkg && embedError !== null && embedError !== SCRIPT_ERROR_CODE) {
       e.push({ path: '/youtube_id', message: (OFFSITE_ERROR_CODES as readonly number[]).includes(embedError)
@@ -137,7 +157,7 @@ export function PackageUploadPage() {
       n.push(`${local.absent.length} ${local.absent.length === 1 ? 'picture isn’t' : 'pictures aren’t'} in this ${loaded?.source.kind === 'zip' ? 'zip' : 'folder'}. That’s fine if an earlier upload sent ${local.absent.length === 1 ? 'it' : 'them'}; the server says what it still needs.`);
     }
     return { errors: e, warnings: w, notes: n };
-  }, [loaded, local, pkg, embedError, probeResult]);
+  }, [loaded, local, pkg, embedError, probeResult, quizCheck]);
 
   const checking = local?.state === 'checking' || probe.state === 'checking';
   const busy = phase.name === 'sending' || phase.name === 'uploading';
@@ -149,7 +169,9 @@ export function PackageUploadPage() {
     setPhase({ name: 'sending' });
     let receipt: PackageReceipt;
     try {
-      receipt = await write<PackageReceipt>(scope, academy.slug, 'POST', paths.packages(academy.slug), { lesson_id: lessonId, package: pkg });
+      // Ruling 6: quiz.json travels beside the package, never inside it, so its key stays out of lesson_packages.document.
+      receipt = await write<PackageReceipt>(scope, academy.slug, 'POST', paths.packages(academy.slug),
+        { lesson_id: lessonId, package: pkg, ...(quiz ? { quiz } : {}) });
     } catch (error) {
       if (error instanceof StaleResponseError) return;
       const body = error instanceof ApiError ? error.body as Partial<PackageProblemBody> | null : null;
@@ -264,6 +286,11 @@ export function PackageUploadPage() {
               <dd>{counts.leafSections} to jump between{counts.topSections !== counts.leafSections ? `, in ${counts.topSections} top-level ${counts.topSections === 1 ? 'section' : 'sections'}` : ''}</dd>
               <dt>Pictures</dt><dd>{counts.stills} ({formatBytes(counts.assetBytes)})</dd>
               {counts.audio && <><dt>Audio summary</dt><dd>Included</dd></>}
+              <dt>Questions</dt>
+              <dd>{!loaded.quiz ? 'None. The lesson opens without practice questions or a graded quiz.'
+                : 'error' in loaded.quiz || (!loaded.quiz.counts && loaded.quiz.errors.length) ? 'quiz.json can’t be read (below).'
+                  : !loaded.quiz.counts ? 'quiz.json is checked once lesson.json has no problems.'
+                  : quizSummary(loaded.quiz.counts.practice, loaded.quiz.counts.graded, loaded.quiz.counts.passPercent)}</dd>
             </dl>
           )}
           {pkg && <div className="em-upload-preview em-package-preview" data-state="on"><div ref={previewRef} className="em-upload-preview-host" title="Video preview" /></div>}
@@ -311,10 +338,14 @@ export function PackageUploadPage() {
             Revision {receipt.revision} of {pkg?.title ?? receipt.lesson_id} {published ? 'is published' : standing}
           </h2>
           <p className="em-tnum">
-            The server has {receipt.cue_count} transcript lines, {receipt.section_count} sections and {receipt.still_count} pictures.
+            The server has {receipt.cue_count} transcript lines, {receipt.section_count} sections and {receipt.still_count} pictures
+            {receipt.quiz ? `, with ${quizSummary(receipt.quiz.practice_count, receipt.quiz.graded_count)}.` : '.'}
             {' '}{phase.name === 'done' && (phase.sent ? `${phase.sent} ${phase.sent === 1 ? 'picture was' : 'pictures were'} sent; it already had the rest.` : 'It already had every picture.')}
           </p>
           <ProblemList id="pkg-server-warnings" title="The server noted" tone="warning" problems={receipt.warnings} />
+          {receipt.quiz && receipt.quiz.graded_count + receipt.quiz.practice_count > 0 && (
+            <p className="em-hint">Read the questions in the preview before you publish. Staff see each answer there; learners see answers only after they pass.</p>
+          )}
           <p className="em-status" role="status">{published}</p>
           <div className="em-actions">
             <a className="em-button em-button-quiet" href={paths.lessonView(academy.slug, receipt.lesson_id, receipt.revision)} target="_blank" rel="noopener">
@@ -370,4 +401,10 @@ function UploadProgress({ progress }: { progress: Progress }) {
       </p>
     </div>
   );
+}
+
+function quizSummary(practice: number, graded: number, passPercent?: number): string {
+  const n = (count: number, what: string) => `${count} ${what} ${count === 1 ? 'question' : 'questions'}`;
+  const parts = [n(practice, 'practice'), n(graded, 'graded')].join(' and ');
+  return passPercent && graded ? `${parts}; pass mark ${passPercent}%` : parts;
 }

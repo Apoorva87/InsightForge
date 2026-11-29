@@ -2,6 +2,7 @@
 // (work order decision 1 with Amendment 1): video LPZh9BOjkQs, 478 s, 110 transcript lines with one at 03:39
 // (219.08 s), one top-level section with two sub-sections that overlap 342.36–367 s, and 6 stills, one shared.
 // The text is synthetic, so the repository carries none of the video's own words. Run: node scripts/build-package-fixture.mjs
+// M3: also writes quiz.json (insightforge.quiz/1, design 1.1): 3 practice questions and 8 graded, pass mark 75%.
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
@@ -88,8 +89,26 @@ const lesson = {
   assets: stills.map((s) => ({ sha256: s.sha256, content_type: 'image/png', bytes: s.bytes.length, role: 'still' })),
 };
 
+// Synthetic questions: choice b is right in every practice question, and the graded key is c, a, d, b, c, a, d, b.
+const choices = (n) => ['a', 'b', 'c', 'd'].map((id) => ({ id, text: `Synthetic choice ${id.toUpperCase()} for question ${n}.` }));
+const GRADED_KEY = ['c', 'a', 'd', 'b', 'c', 'a', 'd', 'b'];
+const quiz = {
+  schema: 'insightforge.quiz/1',
+  pass_percent: 75,
+  practice: [[67, 'section_0000_00', 41.5], [219.08, 'section_0000_00', 199.33], [400, 'section_0000_01', 342.36]].map(([at, sectionId, rewatch], i) => ({
+    id: `p${i + 1}`, at_seconds: at, section_id: sectionId, prompt: `Synthetic practice question ${i + 1}?`, choices: choices(`p${i + 1}`),
+    answer: 'b', explanation: `Synthetic explanation for practice question ${i + 1}.`, rewatch_seconds: rewatch,
+  })),
+  graded: GRADED_KEY.map((answer, i) => ({
+    id: `g${i + 1}`, section_id: i < 5 ? 'section_0000_00' : 'section_0000_01', prompt: `Synthetic graded question ${i + 1}?`,
+    choices: choices(`g${i + 1}`), answer, explanation: `Synthetic explanation for graded question ${i + 1}.`,
+    rewatch_seconds: i < 5 ? 41.5 + i * 60 : 342.36 + (i - 5) * 30,
+  })),
+};
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(new URL('assets/', out), { recursive: true });
 writeFileSync(new URL('lesson.json', out), `${JSON.stringify(lesson, null, 2)}\n`);
+writeFileSync(new URL('quiz.json', out), `${JSON.stringify(quiz, null, 2)}\n`);
 for (const s of stills) writeFileSync(new URL(`assets/${s.sha256}.png`, out), s.bytes);
-console.log(`Wrote ${transcript.length} cues and ${stills.length} stills to ${out.pathname}`);
+console.log(`Wrote ${transcript.length} cues, ${stills.length} stills and ${quiz.practice.length + quiz.graded.length} questions to ${out.pathname}`);

@@ -1,5 +1,7 @@
 import type { UnzipFileInfo } from 'fflate';
-import { PACKAGE_SCHEMA, type InsightForgePackage, type PackageAsset, type PackageSection } from '../api/types';
+import {
+  PACKAGE_SCHEMA, QUIZ_SCHEMA, type InsightForgeQuiz, type InsightForgePackage, type PackageAsset, type PackageSection,
+} from '../api/types';
 import { formatClock } from './time';
 
 // The browser's check of an InsightForge lesson package before upload (work order decision 8 with Amendment 1).
@@ -12,8 +14,19 @@ export const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
 export const MAX_CUES = 20_000;
 export const MAX_SECTIONS = 500;
 export const MAX_FRAMES_PER_SECTION = 100;
+// M3 design 1.1: quiz.json limits.
+export const MAX_PRACTICE = 12;
+export const MAX_GRADED = 20;
+export const MIN_CHOICES = 2;
+export const MAX_CHOICES = 6;
+export const MAX_PROMPT = 500;
+export const MAX_CHOICE = 300;
+export const MAX_EXPLANATION = 1000;
 /** Amendment 2, decision 7: the only entries a lesson zip may hold. */
 const ZIP_ASSET = /^assets\/([0-9a-f]{64})\.(jpg|png|webp|mp3)$/;
+const TOP_FILES = ['lesson.json', 'quiz.json'];
+/** builder's question and choice IDs. */
+const STABLE_QUIZ_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const STILL_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -53,6 +66,8 @@ export interface PackageSource {
   assets: Map<string, Blob>;
   /** Video files in a chosen folder, never uploaded. */
   videos: string[];
+  /** quiz.json beside lesson.json, when the export has questions (work order ruling 6). */
+  quiz?: Blob;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -76,6 +91,7 @@ export function readFolder(files: readonly File[]): { source: PackageSource } | 
   const lessonFile = top[0];
   const dir = pathOf(lessonFile).split('/').slice(0, -1).join('/');
   const prefix = dir ? `${dir}/` : '';
+  const quiz = files.find((f) => pathOf(f) === `${prefix}quiz.json`);
   const assets = new Map<string, Blob>();
   const videos: string[] = [];
   for (const file of files) {
@@ -85,14 +101,14 @@ export function readFolder(files: readonly File[]): { source: PackageSource } | 
     const match = ASSET_FILE.exec(path.slice(prefix.length + 'assets/'.length));
     if (match) assets.set(match[1], file);
   }
-  return { source: { name: dir.split('/').pop() || dir, kind: 'folder', lesson: lessonFile, assets, videos } };
+  return { source: { name: dir.split('/').pop() || dir, kind: 'folder', lesson: lessonFile, assets, videos, ...(quiz ? { quiz } : {}) } };
 }
 
 const listing = (names: string[]) => (names.length > 4 ? `${names.slice(0, 4).join(', ')} and ${names.length - 4} more` : names.join(', '));
 
 /**
  * Unpacks a lesson zip in the browser (Amendment 2, decision 7), so the server never parses an archive. Every entry
- * must be lesson.json or assets/<sha256>.<jpg|png|webp|mp3>. Sizes are checked from the zip's directory before
+ * must be lesson.json, quiz.json (M3 ruling 6) or assets/<sha256>.<jpg|png|webp|mp3>. Sizes are checked from the zip's directory before
  * anything is inflated, and fflate inflates each entry into a buffer of exactly its declared size, so an entry
  * that lies about its size can't unpack to more than it declared.
  */
@@ -108,7 +124,7 @@ export async function readZip(file: File): Promise<{ source: PackageSource } | {
     return { error: 'This file isn’t a zip archive, or it’s damaged.' };
   }
   const files = entries.filter((e) => !(e.name === 'assets/' && e.originalSize === 0));
-  const stray = files.map((e) => e.name).filter((name) => name !== 'lesson.json' && !ZIP_ASSET.test(name));
+  const stray = files.map((e) => e.name).filter((name) => !TOP_FILES.includes(name) && !ZIP_ASSET.test(name));
   // The common mistake: zipping the folder rather than its contents puts everything under one directory.
   const top = files[0]?.name.split('/')[0];
   if (top && files.every((e) => e.name.startsWith(`${top}/`))
@@ -117,8 +133,8 @@ export async function readZip(file: File): Promise<{ source: PackageSource } | {
       + 'or choose the folder itself under Lesson folder.' };
   }
   if (stray.length) {
-    return { error: `The zip holds entries a lesson can’t have: ${listing(stray)}. A lesson zip holds only lesson.json and `
-      + 'assets/<sha256>.<jpg|png|webp|mp3>, as `insightforge package --zip` writes it.' };
+    return { error: `The zip holds entries a lesson can’t have: ${listing(stray)}. A lesson zip holds only lesson.json, `
+      + 'an optional quiz.json and assets/<sha256>.<jpg|png|webp|mp3>, as `insightforge package --zip` writes it.' };
   }
   const names = files.map((e) => e.name);
   const twice = names.filter((name, i) => names.indexOf(name) !== i);
@@ -139,7 +155,8 @@ export async function readZip(file: File): Promise<{ source: PackageSource } | {
     const match = ZIP_ASSET.exec(name);
     if (match) assets.set(match[1], new Blob([bytes]));
   }
-  return { source: { name: file.name, kind: 'zip', lesson: new Blob([unpacked['lesson.json']]), assets, videos: [] } };
+  const quiz = unpacked['quiz.json'];
+  return { source: { name: file.name, kind: 'zip', lesson: new Blob([unpacked['lesson.json']]), assets, videos: [], ...(quiz ? { quiz: new Blob([quiz]) } : {}) } };
 }
 
 function heading(section: Record<string, unknown>): string {
@@ -294,6 +311,112 @@ export function durationWarning(pkg: InsightForgePackage, playerSeconds: number)
     message: `YouTube says the video is ${formatClock(playerSeconds)}, but the package says ${formatClock(pkg.duration_seconds)}. `
       + 'The video may have changed since InsightForge prepared it.',
   };
+}
+
+export interface QuizCounts { practice: number; graded: number; passPercent: number }
+
+export interface QuizCheck {
+  quiz: InsightForgeQuiz | null;
+  errors: Problem[];
+  warnings: Problem[];
+  counts: QuizCounts | null;
+}
+
+const allSections = (list: readonly PackageSection[]): PackageSection[] =>
+  list.flatMap((s) => [s, ...allSections(s.subsections ?? [])]);
+
+/**
+ * Validates a parsed quiz.json against its lesson (M3 design 1.1; problems at JSON Pointers under /quiz, as the server
+ * reports them). The rules follow builder's validator (platform/server/insightforge-quiz-package.js at lp-backend
+ * 5bc5ec1), which is the authority and keeps the graded key to itself; this check only lets an admin see every
+ * problem, in words, before uploading.
+ */
+export function checkQuiz(raw: unknown, pkg: InsightForgePackage): QuizCheck {
+  const errors: Problem[] = [];
+  const warnings: Problem[] = [];
+  const fail = (path: string, message: string) => errors.push({ path: `/quiz${path}`, message });
+  if (!isObj(raw)) {
+    fail('', 'quiz.json isn’t a JSON object.');
+    return { quiz: null, errors, warnings, counts: null };
+  }
+  if (raw.schema !== QUIZ_SCHEMA) {
+    fail('/schema', `This isn’t an InsightForge quiz: expected schema ${QUIZ_SCHEMA}.`);
+    return { quiz: null, errors, warnings, counts: null };
+  }
+  // Absent means the default, 75% (design default 1; the server does the same).
+  const pass = raw.pass_percent === undefined ? 75 : raw.pass_percent;
+  if (!Number.isInteger(pass) || (pass as number) < 1 || (pass as number) > 100) fail('/pass_percent', 'The pass mark must be a whole percentage from 1 to 100.');
+  const sections = new Map(allSections(pkg.sections).map((s) => [s.id, s]));
+  const duration = pkg.duration_seconds;
+  const inVideo = (t: unknown): t is number => isNum(t) && t >= 0 && t <= duration;
+  const ids = new Set<string>();
+  // As the server counts: UTF-16 length, well-formed, no NUL, not blank.
+  const text = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max && !v.includes('\0')
+    && (typeof (v as string & { isWellFormed?: () => boolean }).isWellFormed !== 'function' || (v as string & { isWellFormed: () => boolean }).isWellFormed());
+  const tooLong = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length > max;
+
+  const questions = (key: 'practice' | 'graded', max: number) => {
+    const list = raw[key];
+    const label = key === 'practice' ? 'Practice question' : 'Graded question';
+    if (!Array.isArray(list)) {
+      fail(`/${key}`, `quiz.json needs a list of ${key} questions, even an empty one.`);
+      return 0;
+    }
+    if (list.length > max) {
+      fail(`/${key}`, `There are ${list.length} ${key} questions; the limit is ${max}.`);
+      return list.length;
+    }
+    list.forEach((q: unknown, i) => {
+      const at = `/${key}/${i}`;
+      const name = `${label} ${i + 1}`;
+      if (!isObj(q)) return fail(at, `${name} is malformed.`);
+      if (typeof q.id !== 'string' || !STABLE_QUIZ_ID.test(q.id)) fail(`${at}/id`, `${name} needs an ID of up to 64 letters, digits, hyphens or underscores.`);
+      else if (ids.has(q.id)) fail(`${at}/id`, `${name} reuses the ID “${q.id}”. Every question needs its own.`);
+      else ids.add(q.id);
+      const section = typeof q.section_id === 'string' ? sections.get(q.section_id) : undefined;
+      if (!section) fail(`${at}/section_id`, typeof q.section_id === 'string' ? `${name} refers to a section the lesson doesn’t have.` : `${name} doesn’t say which section it tests.`);
+      if (!text(q.prompt, MAX_PROMPT)) {
+        fail(`${at}/prompt`, tooLong(q.prompt, MAX_PROMPT) ? `${name}’s question is longer than ${MAX_PROMPT} characters.` : `${name} has no question text.`);
+      }
+      const choiceIds = new Set<string>();
+      if (!Array.isArray(q.choices) || q.choices.length < MIN_CHOICES || q.choices.length > MAX_CHOICES) {
+        fail(`${at}/choices`, `${name} needs ${MIN_CHOICES} to ${MAX_CHOICES} choices${Array.isArray(q.choices) ? `; it has ${q.choices.length}` : ''}.`);
+      } else {
+        q.choices.forEach((c: unknown, j) => {
+          const cAt = `${at}/choices/${j}`;
+          if (!isObj(c)) return fail(cAt, `Choice ${j + 1} of ${name.toLowerCase()} is malformed.`);
+          if (typeof c.id !== 'string' || !STABLE_QUIZ_ID.test(c.id)) fail(`${cAt}/id`, `Choice ${j + 1} of ${name.toLowerCase()} needs an ID of letters, digits, hyphens or underscores.`);
+          else if (choiceIds.has(c.id)) fail(`${cAt}/id`, `${name} has two choices with the ID “${c.id}”.`);
+          else choiceIds.add(c.id);
+          if (!text(c.text, MAX_CHOICE)) {
+            fail(`${cAt}/text`, tooLong(c.text, MAX_CHOICE) ? `Choice ${j + 1} of ${name.toLowerCase()} is longer than ${MAX_CHOICE} characters.` : `Choice ${j + 1} of ${name.toLowerCase()} has no text.`);
+          }
+        });
+        if (typeof q.answer !== 'string' || !choiceIds.has(q.answer)) fail(`${at}/answer`, `${name}’s answer isn’t one of its choices.`);
+      }
+      if (!text(q.explanation, MAX_EXPLANATION)) {
+        fail(`${at}/explanation`, tooLong(q.explanation, MAX_EXPLANATION)
+          ? `${name}’s explanation is longer than ${MAX_EXPLANATION.toLocaleString('en')} characters.` : `${name} has no explanation.`);
+      }
+      if (!inVideo(q.rewatch_seconds)) {
+        fail(`${at}/rewatch_seconds`, isNum(q.rewatch_seconds) ? `${name}’s rewatch point is outside the video (${formatClock(duration)}).` : `${name} has no rewatch point.`);
+      }
+      if (key === 'practice') {
+        if (!inVideo(q.at_seconds)) fail(`${at}/at_seconds`, isNum(q.at_seconds) ? `${name} comes at ${formatClock(q.at_seconds)}, outside the video (${formatClock(duration)}).` : `${name} has no time to appear.`);
+        else if (section && (q.at_seconds < section.start - 1 || q.at_seconds > section.end + 1)) {
+          warnings.push({ path: `/quiz${at}/at_seconds`, message: `${name} appears at ${formatClock(q.at_seconds)}, outside the section it tests, ${heading(section as unknown as Record<string, unknown>)} (${span(section)}).` });
+        }
+      }
+    });
+    return list.length;
+  };
+  const practice = questions('practice', MAX_PRACTICE);
+  const graded = questions('graded', MAX_GRADED);
+  if (!practice && !graded && !errors.length) {
+    warnings.push({ path: '/quiz', message: 'quiz.json has no questions, so the lesson opens without any. Leave the file out if that’s intended.' });
+  }
+  const counts = { practice, graded, passPercent: Number.isInteger(pass) ? pass as number : 0 };
+  return { quiz: errors.length ? null : { ...raw, pass_percent: pass } as unknown as InsightForgeQuiz, errors, warnings, counts };
 }
 
 async function bytesOf(blob: Blob): Promise<ArrayBuffer> {

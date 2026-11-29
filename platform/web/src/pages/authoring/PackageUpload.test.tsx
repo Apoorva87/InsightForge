@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { zipSync } from 'fflate';
 import { renderApp } from '../../test/mockApp';
-import { fixtureFolder, fixturePackage, fixtureZipEntries, stageFixtureLesson } from '../../test/packageFixture';
+import { fixtureFolder, fixturePackage, fixtureQuiz, fixtureZipEntries, stageFixtureLesson } from '../../test/packageFixture';
 
 const PAGE = '/a/north/manage/packages/new';
 const TITLE = 'Large Language Models explained briefly';
@@ -29,6 +29,7 @@ describe('upload an InsightForge lesson', () => {
     expect(facts).toHaveTextContent('Transcript110 lines');
     expect(facts).toHaveTextContent('Sections2 to jump between, in 1 top-level section');
     expect(facts).toHaveTextContent(/Pictures6 \(\d+ bytes\)/);
+    expect(facts).toHaveTextContent('Questions3 practice questions and 8 graded questions; pass mark 75%');
     const warnings = within(check).getByLabelText('Worth a look');
     expect(warnings).toHaveTextContent('“How LLMs Predict the Next Word” (05:42–07:36) overlaps “How Large Language Models Work and Learn” (00:00–06:07) by 25 s.');
     expect(within(check).queryByLabelText(/^Fix/)).toBeNull();
@@ -46,12 +47,14 @@ describe('upload an InsightForge lesson', () => {
 
     const result = await screen.findByRole('region', { name: `Revision 1 of ${TITLE} is uploaded as a draft` });
     expect(screen.getByRole('heading', { name: `Revision 1 of ${TITLE} is uploaded as a draft` })).toHaveFocus();
-    expect(result).toHaveTextContent('The server has 110 transcript lines, 2 sections and 6 pictures. 6 pictures were sent; it already had the rest.');
+    expect(result).toHaveTextContent('The server has 110 transcript lines, 2 sections and 6 pictures, with 3 practice questions and 8 graded questions. '
+      + '6 pictures were sent; it already had the rest.');
     expect(within(result).getByLabelText('The server noted')).toHaveTextContent('overlaps');
     const writes = calls.filter((c) => !c.startsWith('GET'));
     expect(writes[0]).toBe('POST /api/a/north/packages');
     expect(writes.slice(1, 7).every((c) => /^PUT \/api\/a\/north\/assets\/[0-9a-f]{64}$/.test(c))).toBe(true);
-    expect(bodies[0].body).toEqual({ lesson_id: 'llm-briefly', package: fixturePackage() });
+    // Ruling 6: quiz.json travels beside the package, never inside lesson.json.
+    expect(bodies[0].body).toEqual({ lesson_id: 'llm-briefly', package: fixturePackage(), quiz: fixtureQuiz() });
 
     const preview = within(result).getByRole('link', { name: 'Preview revision 1 (opens in a new tab)' });
     expect(preview).toHaveAttribute('href', '/a/north/lessons/llm-briefly/view?revision=1');
@@ -126,6 +129,35 @@ describe('upload an InsightForge lesson', () => {
     expect(errors).toHaveTextContent('The YouTube video ID must be 11 letters, digits, hyphens or underscores. /youtube_id');
     expect(errors).toHaveTextContent('Transcript line 3 is empty. /transcript/2/text');
     expect(screen.queryByLabelText('Lesson ID')).toBeNull();
+  });
+
+  it('checks quiz.json against the lesson and blocks the upload on a problem (M3 ruling 6)', async () => {
+    await renderApp(PAGE, 'owner');
+    await screen.findByLabelText('Lesson folder');
+    const quiz = fixtureQuiz();
+    quiz.graded[0].answer = 'z';
+    quiz.practice[0].section_id = 'section_9999';
+    choose('Lesson folder', fixtureFolder({ quiz }));
+    const errors = await screen.findByLabelText('Fix these before uploading');
+    expect(errors).toHaveTextContent('Graded question 1’s answer isn’t one of its choices. /quiz/graded/0/answer');
+    expect(errors).toHaveTextContent('Practice question 1 refers to a section the lesson doesn’t have. /quiz/practice/0/section_id');
+    await waitFor(() => expect(screen.queryByText('Checking the pictures and the video…')).toBeNull());
+    expect(uploadButton()).toBeDisabled();
+    choose('Lesson folder', fixtureFolder({ quiz: '{ not json' }));
+    expect(await screen.findByLabelText('Fix this before uploading')).toHaveTextContent('quiz.json isn’t valid JSON.');
+  });
+
+  it('uploads a lesson without quiz.json, saying it has no questions', async () => {
+    const { bodies } = await renderApp(PAGE, 'owner');
+    await screen.findByLabelText('Lesson folder');
+    choose('Lesson folder', fixtureFolder({ quiz: false }));
+    const check = await screen.findByRole('region', { name: 'What’s in if-lesson' });
+    expect(check.querySelector('dl')).toHaveTextContent('QuestionsNone. The lesson opens without practice questions or a graded quiz.');
+    await ready();
+    fireEvent.click(uploadButton());
+    const result = await screen.findByRole('region', { name: /^Revision 1 of/ });
+    expect(result).toHaveTextContent('The server has 110 transcript lines, 2 sections and 6 pictures. 6 pictures were sent');
+    expect(bodies.find((b) => b.call.startsWith('POST') && b.call.endsWith('/packages'))!.body).not.toHaveProperty('quiz');
   });
 
   it('warns when YouTube reports a different length from the package', async () => {
