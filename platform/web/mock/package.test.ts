@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMockApi } from './handler';
-import { fixturePackage } from '../src/test/packageFixture';
+import { fixturePackage, fixtureQuiz, gradedAnswers } from '../src/test/packageFixture';
 
 // The mock's InsightForge package routes (work order decisions 5–9 with Amendment 1).
 const FIXTURE = join(__dirname, '../e2e/fixtures/if-lesson');
@@ -41,7 +41,7 @@ describe('mock package API', () => {
     expect(receipt.status).toBe(201);
     expect(receipt.body).toEqual({
       lesson_id: 'llm-briefly', revision: 1, missing_assets: pkg.assets.map((a) => a.sha256), cue_count: 110, section_count: 2, still_count: 6,
-      warnings: [expect.objectContaining({ code: 'section_overlap', path: '/sections/0/subsections/1' })],
+      warnings: [expect.objectContaining({ code: 'section_overlap', path: '/sections/0/subsections/1' })], quiz: null,
     });
   });
 
@@ -105,7 +105,7 @@ describe('mock package API', () => {
 
     await shareWithMorningCohort(owner);
     expect((await sam('GET', '/api/a/north/packages')).body).toEqual([
-      { lesson_id: 'llm-briefly', revision: 1, title: 'Large Language Models explained briefly', youtube_id: 'LPZh9BOjkQs', duration_s: 478, channel: 'Synthetic fixture' },
+      { lesson_id: 'llm-briefly', revision: 1, title: 'Large Language Models explained briefly', youtube_id: 'LPZh9BOjkQs', duration_s: 478, channel: 'Synthetic fixture', quiz: null },
     ]);
     const page = await sam('GET', '/a/north/lessons/llm-briefly/view');
     expect(page.status).toBe(200);
@@ -123,5 +123,62 @@ describe('mock package API', () => {
     expect(await signedOut('GET', '/a/north/lessons/llm-briefly/view?x=1')).toMatchObject({ status: 303,
       headers: { Location: '/api/auth/sign-in?return_to=%2Fa%2Fnorth%2Flessons%2Fllm-briefly%2Fview%3Fx%3D1' } });
     expect(await sam('GET', '/a/north/lessons/llm-briefly/view?revision=1')).toEqual(missingPage);
+  });
+
+  it('stores quiz.json beside the package; a quiz-only change is a new revision and a retry the same one', async () => {
+    const api = createMockApi();
+    const owner = as(api, 'owner');
+    const pkg = fixturePackage();
+    const first = await owner('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: pkg, quiz: fixtureQuiz() });
+    expect(first).toMatchObject({ status: 201, body: { revision: 1, quiz: { practice_count: 3, graded_count: 8 } } });
+    expect((await owner('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: pkg, quiz: fixtureQuiz() })).body.revision).toBe(1);
+    const changed = fixtureQuiz();
+    changed.pass_percent = 80;
+    expect((await owner('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: pkg, quiz: changed })).body.revision).toBe(2);
+    const bad = fixtureQuiz();
+    bad.graded[0].answer = 'z';
+    expect(await owner('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: pkg, quiz: bad })).toMatchObject({
+      status: 422, body: { problems: [{ path: '/quiz/graded/0/answer', message: 'Graded question 1’s answer isn’t one of its choices.' }] } });
+  });
+
+  it('grades on the server, reveals answers only after a pass, and throttles retakes (rulings 1 and 4)', async () => {
+    let clock = Date.parse('2026-11-28T10:00:00Z');
+    const api = createMockApi({ now: () => clock });
+    const owner = as(api, 'owner');
+    const pkg = fixturePackage();
+    await owner('POST', '/api/a/north/packages', { lesson_id: 'llm-briefly', package: pkg, quiz: fixtureQuiz() });
+    await uploadAll(owner, pkg.assets.map((a) => a.sha256));
+    await owner('POST', '/api/a/north/lessons/llm-briefly/revisions/1/publish');
+    await shareWithMorningCohort(owner);
+    const sam = as(api, 'sam');
+    const quiz = await sam('GET', '/api/a/north/lessons/llm-briefly/quiz');
+    expect(quiz.body).toMatchObject({ revision: 1, pass_percent: 75, attempts: 0, best: null });
+    expect(JSON.stringify(quiz.body)).not.toMatch(/"answer"|explanation/);
+
+    const fail = await sam('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) });
+    expect(fail.body).toMatchObject({ score: 5, total: 8, passed: false, attempt_number: 1 });
+    expect(fail.body.results[0]).toEqual({ id: 'g1', correct: false, rewatch_seconds: 41.5 });
+    expect(JSON.stringify(fail.body)).not.toMatch(/"answer"|explanation/);
+    expect((await sam('GET', '/api/a/north/packages')).body[0].quiz).toEqual({ graded_count: 8, pass_percent: 75, attempts: 1, best: { score: 5, total: 8, passed: false } });
+
+    clock += 30_000;
+    expect(await sam('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(0) }))
+      .toMatchObject({ status: 429, body: { retry_after: 30 } });
+    clock += 30_000;
+    const pass = await sam('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(1) });
+    expect(pass.body).toMatchObject({ score: 7, total: 8, passed: true, attempt_number: 2 });
+    expect(pass.body.results[0]).toMatchObject({ id: 'g1', correct: false, answer: 'c', explanation: 'Synthetic explanation for graded question 1.' });
+
+    const report = await owner('GET', `/api/a/north/reports/learners/30000000-0000-4000-8000-000000000002`);
+    const row = report.body.courses.find((c: { slug: string }) => c.slug === 'llm').lessons[0];
+    expect(row).toMatchObject({ status: 'completed', quiz: { best_score: 7, total: 8, passed: true, attempts: 2, passed_attempt: 2 } });
+    const group = await owner('GET', '/api/a/north/reports/groups/g-morning');
+    const lesson = group.body.courses.find((c: { slug: string }) => c.slug === 'llm').lessons[0];
+    expect(lesson.quiz).toMatchObject({ attempted: 1, passed: 1 });
+    expect(lesson.quiz.questions[0]).toEqual({ id: 'g1', prompt: 'Synthetic graded question 1?', answered: 1, correct: 0 });
+
+    // Outsiders: the same 404 as a lesson without a quiz.
+    const missing = await sam('GET', '/api/a/north/lessons/nope/quiz');
+    expect(await as(api, 'pat')('GET', '/api/a/north/lessons/llm-briefly/quiz')).toEqual(missing);
   });
 });

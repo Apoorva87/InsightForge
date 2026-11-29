@@ -6,12 +6,14 @@
 // InsightForge packages follow INSIGHTFORGE_PUBLISH_WORK_ORDER.md (sha256 5eb47c57…8891) with Amendment 1 and the
 // upload contract agreed with builder: the package validation is the client's own (src/lib/package.ts), so this
 // mock can't catch a disagreement between the two; builder's suites own the server validator.
+// M3 quiz routes follow INSIGHTFORGE_M3_WORK_ORDER.md (rulings 1, 5, 6) and builder's contract in the thread;
+// the quiz.json validation is the client's checkQuiz, for the same reason as above.
 import { createHash } from 'node:crypto';
 import northDraft from '../src/fixtures/draft.json';
 import fixtureLesson from '../src/fixtures/lesson.json';
 import westDraft from '../src/fixtures/west-draft.json';
-import type { Chapter, Cue, InsightForgePackage, Level, LessonStatus, OutlineLesson, Visibility } from '../src/api/types';
-import { checkPackage, leafSections } from '../src/lib/package';
+import type { Chapter, Cue, InsightForgePackage, InsightForgeQuiz, Level, LessonStatus, OutlineLesson, Visibility } from '../src/api/types';
+import { checkPackage, checkQuiz, leafSections } from '../src/lib/package';
 
 type Interval = [number, number];
 type AcademySlug = 'north' | 'west';
@@ -30,6 +32,13 @@ interface Revision {
   media_epoch: number;
   /** An InsightForge package revision: the viewer's data and the assets it references. */
   pkg?: { data: InsightForgePackage; assets: string[] };
+  /** M3: quiz.json as uploaded. The mock keeps the key beside it; the real server splits it into lesson_quiz_keys. */
+  quiz?: InsightForgeQuiz;
+}
+/** A graded attempt (M3 design 1.2, ruling 1). */
+interface Attempt {
+  revision: number; attempt_number: number; score: number; total: number; passed: boolean; submitted_at: number;
+  correct: Record<string, boolean>;
 }
 interface LessonState { lesson_id: string; revisions: Revision[] }
 interface OutlineItem { lesson_id: string; required: boolean }
@@ -167,6 +176,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
   const now = options.now ?? (() => Date.now());
   let state = seed(true);
   let progress = new Map<string, StoredProgress>(); // `${user}:${academy}:${lesson}:${epoch}`
+  let attempts = new Map<string, Attempt[]>(); // `${academy}:${user}:${lesson}`
   let delayMs = 0;
   let publishFails: number | null = null;
   let collectionCounter = 0;
@@ -175,6 +185,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
   function reset(scenario: 'fixture' | 'none', published = true, fails: number | null = null) {
     state = seed(published);
     progress = new Map();
+    attempts = new Map();
     publishFails = fails;
     collectionCounter = 0;
     groupCounter = 0;
@@ -242,8 +253,18 @@ export function createMockApi(options: { now?: () => number } = {}) {
     return [...progress.keys()].some((k) => k.startsWith(`${user}:${academy}:${lessonId}:`));
   }
 
+  const attemptsOf = (academy: AcademySlug, user: string, lessonId: string) => attempts.get(`${academy}:${user}:${lessonId}`) ?? [];
+  const bestOf = (list: Attempt[]) => (list.length
+    ? list.reduce((a, b) => (b.score / b.total > a.score / a.total ? b : a)) : null);
+  const graded = (rev: Revision | null | undefined) => (rev?.quiz?.graded.length ? rev.quiz : null);
   function lessonStatus(s: AcademyState, academy: AcademySlug, user: string, lessonId: string): LessonStatus {
     const rev = live(lessonOf(s, lessonId));
+    // Design default 2: a lesson with a graded quiz is complete when the quiz is passed.
+    if (graded(rev)) {
+      const tried = attemptsOf(academy, user, lessonId);
+      if (tried.some((a) => a.passed)) return 'completed';
+      if (tried.length) return 'started';
+    }
     const stored = liveProgress(s, academy, user, lessonId);
     if (!rev || !stored) return 'not_started';
     return watchedSeconds(stored.watched_intervals) / rev.duration_s >= 0.9 ? 'completed' : 'started';
@@ -444,12 +465,16 @@ export function createMockApi(options: { now?: () => number } = {}) {
       const lessonId = wrapped ? b.lesson_id : `lesson-${String(raw?.youtube_id ?? '')}`;
       const check = checkPackage(raw, request.body.length);
       const problems = [...check.errors];
+      const quizCheck = wrapped && b.quiz !== undefined && b.quiz !== null && check.pkg ? checkQuiz(b.quiz, check.pkg) : null;
+      if (quizCheck) problems.push(...quizCheck.errors);
       if (typeof lessonId !== 'string' || !stableId.test(lessonId)) {
         problems.unshift({ path: '/lesson_id', message: 'Use letters, numbers, hyphens or underscores, starting with a letter or number.' });
       }
       if (problems.length || !check.pkg) return json(422, { error: 'Invalid package', problems: problems.map(({ path: at, message }) => ({ path: at, message })) });
       const pkg = check.pkg;
-      const d = createHash('sha256').update(JSON.stringify([lessonId, pkg])).digest('hex');
+      const quiz = quizCheck?.quiz ?? undefined;
+      // Builder: a quiz-only change is a new revision; an identical retry returns the same one.
+      const d = createHash('sha256').update(JSON.stringify([lessonId, pkg, quiz ?? null])).digest('hex');
       let lesson = lessonOf(s, lessonId);
       let rev = lesson?.revisions.find((r) => r.digest === d);
       const created = !rev;
@@ -466,7 +491,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
           revision: lesson ? latest(lesson).revision + 1 : 1, title: pkg.title.trim(), language: 'en', youtube_id: pkg.youtube_id,
           duration_s: pkg.duration_seconds, summary: pkg.executive_summary || 'No summary provided.\n', cues, chapters, digest: d,
           published_at: null, media_epoch: sameVideo?.media_epoch ?? (lesson ? Math.max(...lesson.revisions.map((r) => r.media_epoch)) + 1 : 1),
-          pkg: { data: pkg, assets: pkg.assets.map((a) => a.sha256) },
+          pkg: { data: pkg, assets: pkg.assets.map((a) => a.sha256) }, ...(quiz ? { quiz } : {}),
         };
         if (lesson) lesson.revisions.push(rev);
         else {
@@ -476,19 +501,69 @@ export function createMockApi(options: { now?: () => number } = {}) {
       }
       return json(created ? 201 : 200, {
         lesson_id: lessonId, revision: rev.revision, missing_assets: missingAssets(s, rev),
-        warnings: check.warnings.map(({ code, message, path: at }) => ({ code, message, path: at })),
+        warnings: [...check.warnings, ...(quizCheck?.warnings ?? [])].map(({ code, message, path: at }) => ({ code: code ?? 'quiz', message, path: at })),
         cue_count: rev.cues.length, section_count: leafSections(pkg.sections).length,
         still_count: pkg.assets.filter((a) => a.role === 'still').length,
+        quiz: rev.quiz ? { practice_count: rev.quiz.practice.length, graded_count: rev.quiz.graded.length } : null,
       });
     }
     if (rest === '/packages' && method === 'GET') {
       return json(200, s.lessons.flatMap((l) => {
         const rev = live(l);
         if (!rev?.pkg || !lessonVisible(s, user, l.lesson_id)) return [];
+        const quiz = graded(rev);
+        const tried = attemptsOf(academy, user, l.lesson_id);
+        const best = bestOf(tried);
         return [{ lesson_id: l.lesson_id, revision: rev.revision, title: rev.title, youtube_id: rev.youtube_id, duration_s: rev.duration_s,
-          channel: rev.pkg.data.channel ?? null }];
+          channel: rev.pkg.data.channel ?? null,
+          quiz: quiz ? { graded_count: quiz.graded.length, pass_percent: quiz.pass_percent, attempts: tried.length,
+            best: best ? { score: best.score, total: best.total, passed: tried.some((a) => a.passed) } : null } : null }];
       }).sort((x, y) => x.title.localeCompare(y.title)));
     }
+    // ----- M3 quiz (design 1.2; rulings 1 and 4): graded against the revision served, answers only after a pass -----
+    if ((m = /^\/lessons\/([^/]+)\/quiz(\/attempts|\/practice)?$/.exec(rest))) {
+      const lesson = lessonOf(s, m[1]);
+      const rev = live(lesson);
+      // Ruling 4: confirm the caller can read the lesson, else the same 404 as a missing one.
+      if (!lesson || !rev || !rev.quiz || !(lessonVisible(s, user, lesson.lesson_id) || canAuthor(s, user))) return json(404, UNAVAILABLE);
+      const quiz = rev.quiz;
+      const key = `${academy}:${user}:${lesson.lesson_id}`;
+      const tried = attempts.get(key) ?? [];
+      const best = bestOf(tried);
+      const bestBody = best ? { score: best.score, total: best.total, passed: tried.some((a) => a.passed) } : null;
+      if (!m[2] && method === 'GET') {
+        return json(200, { revision: rev.revision, pass_percent: quiz.pass_percent, attempts: tried.length, best: bestBody,
+          graded: quiz.graded.map(({ id, section_id, prompt, choices }) => ({ id, section_id, prompt, choices })) });
+      }
+      if (m[2] === '/practice' && method === 'POST') {
+        if (b.revision !== rev.revision || !quiz.practice.some((q) => q.id === b.question_id)) return json(422, { error: 'Unknown question or revision.' });
+        return { status: 204, body: null, headers: { 'Cache-Control': 'no-store' } };
+      }
+      if (m[2] === '/attempts' && method === 'POST') {
+        if (b.revision !== rev.revision) return json(422, { error: 'This lesson has changed. Reload it to take the current quiz.' });
+        const answers = b.answers && typeof b.answers === 'object' ? b.answers as Record<string, unknown> : {};
+        if (quiz.graded.some((q) => typeof answers[q.id] !== 'string')) return json(422, { error: 'Answer every question.' });
+        const last = tried[tried.length - 1];
+        // Ruling 1: at least 60 s between graded attempts.
+        if (last && now() - last.submitted_at < 60_000) {
+          return json(429, { error: 'Wait a minute before trying again.', retry_after: Math.ceil((60_000 - (now() - last.submitted_at)) / 1000) });
+        }
+        const correct = Object.fromEntries(quiz.graded.map((q) => [q.id, answers[q.id] === q.answer]));
+        const score = Object.values(correct).filter(Boolean).length;
+        const total = quiz.graded.length;
+        const passed = score * 100 >= quiz.pass_percent * total;
+        const attempt: Attempt = { revision: rev.revision, attempt_number: tried.length + 1, score, total, passed, submitted_at: now(), correct };
+        attempts.set(key, [...tried, attempt]);
+        const after = bestOf([...tried, attempt])!;
+        return json(200, { // builder's route answers 200
+          score, total, passed, attempt_number: attempt.attempt_number, awarded: [],
+          best: { score: after.score, total: after.total, passed: passed || tried.some((a) => a.passed) },
+          results: quiz.graded.map((q) => ({ id: q.id, correct: correct[q.id], rewatch_seconds: q.rewatch_seconds ?? null,
+            ...(passed ? { answer: q.answer, explanation: q.explanation ?? null } : {}) })),
+        });
+      }
+    }
+
     if ((m = /^\/assets\/([0-9a-f]{64})$/.exec(rest))) {
       const sha = m[1];
       if (method === 'PUT') {
@@ -585,6 +660,26 @@ export function createMockApi(options: { now?: () => number } = {}) {
         const required = items.filter((i) => i.required);
         return required.length ? required : items;
       };
+      /** M3 quiz columns (builder): best score, attempts, and the first passing attempt's number. */
+      const learnerQuiz = (learner: string, lessonId: string) => {
+        if (!graded(live(lessonOf(s, lessonId)))) return null;
+        const tried = attemptsOf(academy, learner, lessonId);
+        const best = bestOf(tried);
+        return { best_score: best?.score ?? null, total: graded(live(lessonOf(s, lessonId)))!.graded.length,
+          passed: tried.some((a) => a.passed), attempts: tried.length, passed_attempt: tried.find((a) => a.passed)?.attempt_number ?? null };
+      };
+      /** Per lesson: who attempted and passed, and per question how many got it right on their latest attempt. */
+      const groupQuiz = (members: string[], lessonId: string) => {
+        const quiz = graded(live(lessonOf(s, lessonId)));
+        if (!quiz) return null;
+        const latestOf = members.map((l) => attemptsOf(academy, l, lessonId).at(-1)).filter((a): a is Attempt => !!a);
+        return {
+          attempted: latestOf.length,
+          passed: members.filter((l) => attemptsOf(academy, l, lessonId).some((a) => a.passed)).length,
+          questions: quiz.graded.map((q) => ({ id: q.id, prompt: q.prompt, answered: latestOf.length,
+            correct: latestOf.filter((a) => a.correct[q.id]).length })),
+        };
+      };
       const rollup = (c: CollectionState, learner: string) => {
         const items = counted(c);
         const done = items.filter((i) => lessonStatus(s, academy, learner, i.lesson_id) === 'completed').length;
@@ -601,6 +696,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
               slug: c.slug, kind: c.kind, title: c.published!.title, checks_passed: 0, checks_total: 0, lessons_completed, lessons_total,
               lessons: liveItems(c).map((i) => ({
                 lesson_id: i.lesson_id, title: live(lessonOf(s, i.lesson_id))!.title, status: lessonStatus(s, academy, learner, i.lesson_id),
+                quiz: learnerQuiz(learner, i.lesson_id),
               })),
             };
           }),
@@ -621,7 +717,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
               const statuses = members.map((l) => lessonStatus(s, academy, l, i.lesson_id));
               return { lesson_id: i.lesson_id, title: live(lessonOf(s, i.lesson_id))!.title,
                 completed: statuses.filter((x) => x === 'completed').length, started: statuses.filter((x) => x === 'started').length,
-                not_started: statuses.filter((x) => x === 'not_started').length };
+                not_started: statuses.filter((x) => x === 'not_started').length, quiz: groupQuiz(members, i.lesson_id) };
             }),
           })),
           learners: members.map((l) => ({

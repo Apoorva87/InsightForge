@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync } from 'fflate';
 import { readFileText } from '../components/FormErrors';
-import { checkLocalAssets, checkPackage, durationWarning, leafSections, readFolder, readZip, sha256Hex, type PackageSource } from './package';
-import { fixtureFolder, fixturePackage, fixtureZipEntries, folderFile } from '../test/packageFixture';
+import { checkLocalAssets, checkPackage, checkQuiz, durationWarning, leafSections, readFolder, readZip, sha256Hex, type PackageSource } from './package';
+import { fixtureFolder, fixturePackage, fixtureQuiz, fixtureZipEntries, folderFile } from '../test/packageFixture';
 
 const mutate = (change: (p: ReturnType<typeof fixturePackage>) => void) => {
   const p = fixturePackage();
@@ -98,6 +98,71 @@ describe('count caps (Amendment 2)', () => {
   });
 });
 
+describe('checkQuiz (M3 design 1.1, ruling 6)', () => {
+  const quiz = (change: (q: ReturnType<typeof fixtureQuiz>) => void) => {
+    const q = fixtureQuiz();
+    change(q);
+    return checkQuiz(q, fixturePackage());
+  };
+
+  it('accepts the fixture quiz and counts it', () => {
+    expect(checkQuiz(fixtureQuiz(), fixturePackage())).toMatchObject({ errors: [], warnings: [], counts: { practice: 3, graded: 8, passPercent: 75 } });
+  });
+
+  it('reports every problem at a JSON Pointer under /quiz, as the server does', () => {
+    const check = quiz((q) => {
+      q.pass_percent = 0;
+      q.practice[0].at_seconds = 600;
+      q.practice[1].id = 'g1';
+      q.graded[0].choices.push(...['e', 'f', 'g'].map((id) => ({ id, text: id })));
+      q.graded[1].answer = 'z';
+      q.graded[2].prompt = 'x'.repeat(501);
+      q.graded[3].choices[1].text = ' ';
+      q.graded[4].section_id = 'section_9999';
+      q.graded[5].rewatch_seconds = -1;
+      q.graded[6].explanation = 'y'.repeat(1001);
+      q.graded[7].choices[1].id = 'a';
+    });
+    expect(check.quiz).toBeNull();
+    expect(paths(check.errors)).toEqual([
+      '/quiz/pass_percent', '/quiz/practice/0/at_seconds', '/quiz/graded/0/id', '/quiz/graded/0/choices', '/quiz/graded/1/answer',
+      '/quiz/graded/2/prompt', '/quiz/graded/3/choices/1/text', '/quiz/graded/4/section_id', '/quiz/graded/5/rewatch_seconds',
+      '/quiz/graded/6/explanation', '/quiz/graded/7/choices/1/id', '/quiz/graded/7/answer', // its answer, b, is gone too
+    ]);
+    expect(check.errors[2].message).toBe('Graded question 1 reuses the ID “g1”. Every question needs its own.');
+    expect(check.errors[3].message).toBe('Graded question 1 needs 2 to 6 choices; it has 7.');
+  });
+
+  it('caps the question counts, and warns about a file with no questions', () => {
+    expect(paths(quiz((q) => { q.graded = Array.from({ length: 21 }, (_, i) => ({ ...q.graded[0], id: `x${i}` })); }).errors)).toEqual(['/quiz/graded']);
+    const empty = quiz((q) => { q.practice = []; q.graded = []; });
+    expect(empty.errors).toEqual([]);
+    expect(empty.warnings).toEqual([{ path: '/quiz', message: 'quiz.json has no questions, so the lesson opens without any. Leave the file out if that’s intended.' }]);
+    expect(paths(checkQuiz({ schema: 'insightforge.quiz/2' }, fixturePackage()).errors)).toEqual(['/quiz/schema']);
+  });
+
+  it('requires what builder’s validator requires, and defaults the pass mark to 75%', () => {
+    const check = quiz((q) => {
+      delete (q as Partial<typeof q>).pass_percent;
+      delete (q.graded[0] as Partial<(typeof q.graded)[0]>).section_id;
+      delete (q.graded[1] as Partial<(typeof q.graded)[0]>).explanation;
+      delete (q.graded[2] as Partial<(typeof q.graded)[0]>).rewatch_seconds;
+      q.graded[3].id = '-dash';
+      q.graded[4].choices[0].id = 'a b';
+      q.practice[0].at_seconds = 478.5; // past the end: no slack, as on the server
+    });
+    expect(paths(check.errors)).toEqual(['/quiz/practice/0/at_seconds', '/quiz/graded/0/section_id', '/quiz/graded/1/explanation',
+      '/quiz/graded/2/rewatch_seconds', '/quiz/graded/3/id', '/quiz/graded/4/choices/0/id']);
+    expect(check.counts?.passPercent).toBe(75);
+    expect(paths(quiz((q) => { delete (q as Partial<typeof q>).practice; }).errors)).toEqual(['/quiz/practice']);
+  });
+
+  it('warns when a practice question appears outside the section it tests', () => {
+    expect(quiz((q) => { q.practice[2].at_seconds = 100; }).warnings).toEqual([{ path: '/quiz/practice/2/at_seconds',
+      message: 'Practice question 3 appears at 01:40, outside the section it tests, “How LLMs Predict the Next Word” (05:42–07:36).' }]);
+  });
+});
+
 describe('durationWarning', () => {
   it('warns only beyond two seconds', () => {
     expect(durationWarning(fixturePackage(), 479.9)).toBeNull();
@@ -112,6 +177,9 @@ describe('readFolder', () => {
     if ('error' in result) throw new Error(result.error);
     expect(result.source).toMatchObject({ name: 'if-lesson', kind: 'folder', videos: ['video/source.mp4'] });
     expect(result.source.assets.size).toBe(6);
+    expect(result.source.quiz).toBeInstanceOf(Blob);
+    const without = readFolder(fixtureFolder({ quiz: false }));
+    expect('source' in without && 'quiz' in without.source).toBe(false);
   });
 
   it('explains a folder without lesson.json and a folder holding several lessons', () => {
@@ -155,6 +223,9 @@ describe('readZip (Amendment 2, decision 7)', () => {
     const pkg = JSON.parse(await readFileText(result.source.lesson));
     expect(checkPackage(pkg).errors).toEqual([]);
     expect(await checkLocalAssets(pkg, result.source)).toEqual({ errors: [], absent: [] });
+    expect(checkQuiz(JSON.parse(await readFileText(result.source.quiz!)), pkg).errors).toEqual([]);
+    const without = await readZip(zipFile(fixtureZipEntries({ quiz: false })));
+    expect('source' in without && 'quiz' in without.source).toBe(false);
   });
 
   it('accepts an explicit assets/ directory entry', async () => {
@@ -165,7 +236,7 @@ describe('readZip (Amendment 2, decision 7)', () => {
     const result = await readZip(zipFile({ ...fixtureZipEntries(), 'notes.md': new Uint8Array([35]), '../evil.png': new Uint8Array([1]),
       'llm/lesson.json': new Uint8Array([123]), 'assets/abc.png': new Uint8Array([1]), 'video/source.mp4': new Uint8Array([0]) }));
     expect(result).toEqual({ error: 'The zip holds entries a lesson can’t have: notes.md, ../evil.png, llm/lesson.json, assets/abc.png and 1 more. '
-      + 'A lesson zip holds only lesson.json and assets/<sha256>.<jpg|png|webp|mp3>, as `insightforge package --zip` writes it.' });
+      + 'A lesson zip holds only lesson.json, an optional quiz.json and assets/<sha256>.<jpg|png|webp|mp3>, as `insightforge package --zip` writes it.' });
   });
 
   it('explains a zip of the folder rather than of its contents', async () => {

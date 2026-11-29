@@ -5,11 +5,16 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { zipSync } from 'fflate';
 
 // The InsightForge publishing scenario through this UI against the real API (see playwright.realapi.config.ts):
-// work order steps 2–3a with Amendments 1 and 2. It uses Expert-coder's real LLM package when it exists
-// (EM_IF_PACKAGE, default ~/experiments/InsightForge.worktrees/youtube-stream/packages/llm), else the synthetic fixture.
-const REAL = process.env.EM_IF_PACKAGE ?? join(process.env.HOME ?? '', 'experiments/InsightForge.worktrees/youtube-stream/packages/llm');
+// work order steps 2–3a with Amendments 1 and 2, and M3 slice 1 when the package has a quiz.json. It uses Expert-coder's
+// real LLM package when it exists (EM_IF_PACKAGE, default ~/experiments/InsightForge.worktrees/youtube-stream/packages/
+// llm-quiz, then …/llm), else the synthetic fixture.
+const PACKAGES = join(process.env.HOME ?? '', 'experiments/InsightForge.worktrees/youtube-stream/packages');
+const REAL = process.env.EM_IF_PACKAGE ?? [join(PACKAGES, 'llm-quiz'), join(PACKAGES, 'llm')].find((dir) => existsSync(join(dir, 'lesson.json'))) ?? '';
 const PACKAGE = existsSync(join(REAL, 'lesson.json')) ? REAL : fileURLToPath(new URL('./fixtures/if-lesson', import.meta.url));
 const lesson = JSON.parse(readFileSync(join(PACKAGE, 'lesson.json'), 'utf8')) as { title: string; assets: Array<{ sha256: string }> };
+const quiz = existsSync(join(PACKAGE, 'quiz.json'))
+  ? JSON.parse(readFileSync(join(PACKAGE, 'quiz.json'), 'utf8')) as { practice: unknown[]; graded: Array<{ id: string; answer: string; explanation: string; choices: Array<{ id: string }> }> }
+  : null;
 const shot = (name: string) => `screenshots/realapi-${name}.png`;
 
 test.describe.configure({ mode: 'serial' });
@@ -18,6 +23,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 /** The package as `insightforge package --zip` lays it out, unpacked again by the page. */
 function packageZip(): Buffer {
   const entries: Record<string, Uint8Array> = { 'lesson.json': readFileSync(join(PACKAGE, 'lesson.json')) };
+  if (quiz) entries['quiz.json'] = readFileSync(join(PACKAGE, 'quiz.json'));
   for (const name of readdirSync(join(PACKAGE, 'assets'))) entries[`assets/${name}`] = readFileSync(join(PACKAGE, 'assets', name));
   return Buffer.from(zipSync(entries));
 }
@@ -57,7 +63,10 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   console.log('Package receipt', JSON.stringify({ ...receipt, missing_assets: receipt.missing_assets.length }));
   expect(receipt).toMatchObject({ lesson_id: 'llm-briefly', revision: 1, missing_assets: expect.any(Array) });
   const result = owner.getByRole('region', { name: new RegExp(`^Revision 1 of .+ (is uploaded as a draft|is published)$`) });
-  await expect(result).toContainText(`The server has ${receipt.cue_count} transcript lines, ${receipt.section_count} sections and ${receipt.still_count} pictures.`);
+  const questions = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'question' : 'questions'}`;
+  await expect(result).toContainText(`The server has ${receipt.cue_count} transcript lines, ${receipt.section_count} sections and ${receipt.still_count} pictures`
+    + (quiz ? `, with ${questions(quiz.practice.length, 'practice')} and ${questions(quiz.graded.length, 'graded')}.` : '.'));
+  if (quiz) expect(receipt.quiz).toEqual({ practice_count: quiz.practice.length, graded_count: quiz.graded.length });
   await expect(result).toContainText(`${receipt.missing_assets.length} pictures were sent`);
   await owner.screenshot({ path: shot('if-upload-done-1280'), fullPage: true });
 
@@ -88,6 +97,32 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   await sam.goto('/a/north');
   const card = sam.getByRole('list', { name: 'Lessons' }).getByRole('link', { name: new RegExp(lesson.title) });
   await expect(card).toBeVisible();
+  if (quiz) {
+    // M3 slice 1 on the real API: the card's quiz standing, then a failed attempt graded by the server.
+    await expect(card).toContainText(`${quiz.graded.length} questions`);
+    await expect(card.getByText('Quiz not taken')).toBeVisible();
+    const base = test.info().project.use.baseURL!;
+    const served = await (await sam.request.get('/api/a/north/lessons/llm-briefly/quiz')).json();
+    const wrong = Object.fromEntries(quiz.graded.map((q) => [q.id, q.choices.find((c) => c.id !== q.answer)!.id]));
+    const attempt = await sam.request.post('/api/a/north/lessons/llm-briefly/quiz/attempts',
+      { data: { revision: served.revision, answers: wrong }, headers: { Origin: base } });
+    expect(attempt.status()).toBe(200);
+    const graded = await attempt.text();
+    expect(JSON.parse(graded)).toMatchObject({ score: 0, total: quiz.graded.length, passed: false, attempt_number: 1 });
+    for (const q of quiz.graded) expect(graded).not.toContain(q.explanation); // ruling 1: nothing revealed before a pass
+    const again = await sam.request.post('/api/a/north/lessons/llm-briefly/quiz/attempts',
+      { data: { revision: served.revision, answers: wrong }, headers: { Origin: base } });
+    expect(again.status()).toBe(429);
+    expect((await again.json()).retry_after).toBeGreaterThan(0);
+    await sam.reload();
+    await expect(card.getByText(`Quiz not passed · best 0 of ${quiz.graded.length}`)).toBeVisible();
+    // Progress: the owner sees Sam's attempt with its number.
+    const report = await owner.request.get('/api/a/north/reports');
+    const samId = (await report.json()).learners.find((l: { display_name: string }) => l.display_name === 'Sam').id;
+    await owner.goto(`/a/north/reports/learners/${samId}`);
+    await expect(owner.getByRole('region', { name: 'Language models' })).toContainText(`Quiz not passed; best 0 of ${quiz.graded.length}, 1 attempt`);
+    await owner.screenshot({ path: shot('if-progress-learner-1280') });
+  }
   await sam.screenshot({ path: shot('if-library-1280') });
   const requests: string[] = [];
   sam.on('request', (r) => requests.push(r.url()));

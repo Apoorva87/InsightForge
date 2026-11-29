@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { keys, paths } from '../api/client';
-import type { LibraryItem } from '../api/types';
+import type { LibraryItem, LibraryQuiz } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
 import { useCrumbs } from '../app/AcademyShell';
@@ -43,8 +43,9 @@ export function LessonLibrary() {
                 <span className="em-library-text">
                   <span className="em-library-title">{item.title}</span>
                   <span className="em-library-meta em-tnum">
-                    {[item.channel, formatClock(item.duration_s)].filter(Boolean).join(' · ')}
+                    {[item.channel, formatClock(item.duration_s), item.quiz ? questions(item.quiz.graded_count) : null].filter(Boolean).join(' · ')}
                   </span>
+                  {item.quiz && <span className="em-library-status"><QuizStatus quiz={item.quiz} /></span>}
                 </span>
               </a>
             </li>
@@ -53,4 +54,16 @@ export function LessonLibrary() {
       )}
     </main>
   );
+}
+
+const questions = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
+
+/** The learner's standing on a lesson's graded quiz: best score, passed or not. Text carries the state; colour repeats it. */
+export function QuizStatus({ quiz }: { quiz: LibraryQuiz }) {
+  const { best } = quiz;
+  if (!best) return <span className="em-pill">Quiz not taken</span>;
+  const score = `${best.score} of ${best.total}`;
+  return best.passed
+    ? <span className="em-pill em-tnum" data-tone="ok">Passed · {score}</span>
+    : <span className="em-pill em-tnum" data-tone="clay">Quiz not passed · best {score}</span>;
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QuizStatus } from './LessonLibrary';
 import { renderApp } from '../test/mockApp';
-import { stageFixtureLesson } from '../test/packageFixture';
+import { gradedAnswers, stageFixtureLesson } from '../test/packageFixture';
 
 describe('lesson library', () => {
   it('lists the lessons shared with a learner, each opening the viewer as a full page', async () => {
@@ -29,5 +30,31 @@ describe('lesson library', () => {
     await screen.findByText(/Nothing has been shared/);
     expect(calls).toContain('GET /api/a/north/packages');
     expect(calls.filter((c) => c.includes('/courses'))).toEqual([]);
+  });
+
+  it('shows each lesson’s graded quiz and the learner’s best score, in words as well as colour', async () => {
+    await renderApp('/a/north', 'sam', {}, async (direct) => {
+      await stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' });
+      await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) });
+    });
+    const link = await screen.findByRole('link', { name: /Large Language Models explained briefly/ });
+    expect(link).toHaveTextContent('Synthetic fixture · 07:58 · 8 questions');
+    expect(within(link).getByText('Quiz not passed · best 5 of 8')).toHaveAttribute('data-tone', 'clay');
+  });
+
+  it('says when the quiz hasn’t been taken, and shows no quiz for a lesson without one', async () => {
+    await renderApp('/a/north', 'sam', {}, (direct) => stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' }));
+    expect(within(await screen.findByRole('link', { name: /Large Language Models/ })).getByText('Quiz not taken')).toBeInTheDocument();
+  });
+
+  it('shows a pass with the best score', async () => {
+    render(<QuizStatus quiz={{ graded_count: 8, pass_percent: 75, attempts: 3, best: { score: 7, total: 8, passed: true } }} />);
+    expect(screen.getByText('Passed · 7 of 8')).toHaveAttribute('data-tone', 'ok');
+  });
+
+  it('leaves the quiz out for a lesson that has none', async () => {
+    await renderApp('/a/north', 'sam', {}, (direct) => stageFixtureLesson(direct, 'llm-briefly', { group: 'g-morning' }, { quiz: false }));
+    const link = await screen.findByRole('link', { name: /Large Language Models/ });
+    expect(link).not.toHaveTextContent(/question|Quiz/);
   });
 });

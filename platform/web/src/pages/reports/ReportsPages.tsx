@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { keys, paths } from '../../api/client';
-import type { GroupReport, LearnerReport, LessonStatus, ReportsIndex } from '../../api/types';
+import type { GroupQuizReport, GroupReport, LearnerQuizReport, LearnerReport, LessonStatus, ReportsIndex } from '../../api/types';
 import { useScopedQuery, type QueryState } from '../../api/useScopedQuery';
 import { useCrumbs } from '../../app/AcademyShell';
 import { useApp } from '../../app/AppContext';
 import { outOf } from '../../lib/authoring';
 import { UnavailablePage } from '../UnavailablePage';
 
-const PRIVACY = 'Reports show completion only. Watch history, positions and answers stay private.';
+const PRIVACY = 'Reports show completion and quiz scores. Watch history, positions and each learner’s answers stay private.';
 const STATUS_TEXT: Record<LessonStatus, string> = { completed: 'Completed', started: 'Started', not_started: 'Not started' };
 const byName = (a: { display_name: string }, b: { display_name: string }) => a.display_name.localeCompare(b.display_name);
 
@@ -109,7 +109,13 @@ export function LearnerReportPage() {
           </div>
           <ul className="em-status-list">
             {c.lessons.map((l) => (
-              <li key={l.lesson_id}><span>{l.title}</span><span className="em-status-badge" data-status={l.status}>{STATUS_TEXT[l.status]}</span></li>
+              <li key={l.lesson_id}>
+                <span className="em-status-main">
+                  <span>{l.title}</span>
+                  {l.quiz && <span className="em-muted em-tnum em-quiz-line">{learnerQuizText(l.quiz)}</span>}
+                </span>
+                <span className="em-status-badge" data-status={l.status}>{STATUS_TEXT[l.status]}</span>
+              </li>
             ))}
           </ul>
         </section>
@@ -153,6 +159,7 @@ export function GroupReportPage() {
                   <td className="em-tnum">
                     <span className="em-count-line">Completed {l.completed} · Started {l.started} · Not started {l.not_started}</span>
                     <Split completed={l.completed} started={l.started} notStarted={l.not_started} />
+                    {l.quiz && <GroupQuiz quiz={l.quiz} learners={c.learner_count} lesson={l.title} />}
                   </td>
                 </tr>
               ))}
@@ -197,5 +204,41 @@ function Split({ completed, started, notStarted }: { completed: number; started:
       <span className="em-split-completed" style={{ width: pct(completed) }} />
       <span className="em-split-started" style={{ width: pct(started) }} />
     </span>
+  );
+}
+
+const times = (n: number) => `${n} ${n === 1 ? 'attempt' : 'attempts'}`;
+
+/** One learner's graded quiz, with the attempt number (ruling 1). */
+export function learnerQuizText(q: LearnerQuizReport): string {
+  if (!q.attempts) return 'Quiz not taken';
+  const best = q.best_score === null ? '' : `best ${q.best_score} of ${q.total}`;
+  return q.passed
+    ? `Quiz passed on attempt ${q.passed_attempt ?? '?'}; ${best}, ${times(q.attempts)}`
+    : `Quiz not passed; ${best}, ${times(q.attempts)}`;
+}
+
+/** A group's graded quiz on one lesson: who passed, and per question how many answered it right. */
+function GroupQuiz({ quiz, learners, lesson }: { quiz: GroupQuizReport; learners: number; lesson: string }) {
+  return (
+    <div className="em-quiz-report">
+      <span className="em-count-line">Quiz passed {quiz.passed} of {learners} · attempted {quiz.attempted}</span>
+      {quiz.attempted > 0 && (
+        <details>
+          <summary>Questions</summary>
+          <table className="em-report-table em-quiz-questions" aria-label={`${lesson} quiz questions`}>
+            <thead><tr><th scope="col">Question</th><th scope="col">Answered right</th></tr></thead>
+            <tbody>
+              {quiz.questions.map((q, i) => (
+                <tr key={q.id}>
+                  <th scope="row"><span className="em-muted">{i + 1}.</span> {q.prompt}</th>
+                  <td className="em-tnum">{q.correct} of {q.answered}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+    </div>
   );
 }

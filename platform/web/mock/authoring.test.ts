@@ -217,7 +217,7 @@ describe('mock reports API', () => {
     expect(report.body).toEqual({
       learner: { id: SAM, display_name: 'Sam' },
       courses: [{ slug: 'foundations', kind: 'course', title: 'Foundations', checks_passed: 0, checks_total: 0, lessons_completed: 0,
-        lessons_total: 1, lessons: [{ lesson_id: 'comparing-observations', title: 'Comparing observations', status: 'started' }] }],
+        lessons_total: 1, lessons: [{ lesson_id: 'comparing-observations', title: 'Comparing observations', status: 'started', quiz: null }] }],
     });
     expect(JSON.stringify(report.body)).not.toMatch(/watched_intervals|resume_s|event_time/);
     expect((await owner('GET', '/api/a/north/reports/learners/nobody')).status).toBe(404);
