@@ -112,6 +112,8 @@ export const paths = {
   signIn: (returnTo?: string) => (returnTo && returnTo !== '/' && /^\/(?![/\\])/.test(returnTo)
     ? `/api/auth/sign-in?return_to=${encodeURIComponent(returnTo)}` : '/api/auth/sign-in'),
   signOut: () => '/api/auth/sign-out',
+  /** A server page: the invitations waiting for the signed-in Google account, each with an Accept button. */
+  myInvitations: () => '/api/auth/invitations',
   courses: (academy: string) => `/api/a/${encodeURIComponent(academy)}/courses`,
   /** A course or (M2) a playlist; their slugs are separate namespaces with mirrored learner routes. */
   course: (academy: string, course: string, kind: CollectionKind = 'course') =>

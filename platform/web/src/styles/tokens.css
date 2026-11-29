@@ -63,6 +63,11 @@
 
   --em-shadow: color-mix(in srgb, #142350 14%, transparent);
 
+  /* Google's sign-in button, to Google's brand guidelines: its own mark colours and its own light and dark
+     button colours. Use these nowhere else. */
+  --em-google-1: #4285F4; --em-google-2: #34A853; --em-google-3: #FBBC05; --em-google-4: #EA4335;
+  --em-google-surface: #FFFFFF; --em-google-ink: #1F1F1F; --em-google-edge: #747775;
+
   /* type: the system face for everything. --em-serif and --em-display keep their old names and mean "titles". */
   --em-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
   --em-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
@@ -138,6 +143,7 @@
     --em-on-academy: #071022;
 
     --em-shadow: color-mix(in srgb, #000000 50%, transparent);
+    --em-google-surface: #131314; --em-google-ink: #E3E3E3; --em-google-edge: #8E918F;
   }
 }
 :root[data-theme="dark"] {
@@ -182,6 +188,7 @@
   --em-on-academy: #071022;
 
   --em-shadow: color-mix(in srgb, #000000 50%, transparent);
+  --em-google-surface: #131314; --em-google-ink: #E3E3E3; --em-google-edge: #8E918F;
 }
 
 :focus-visible { outline: 3px solid var(--em-focus); outline-offset: 2px; }

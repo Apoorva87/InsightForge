@@ -7,7 +7,7 @@ import { LessonPage } from '../pages/LessonPage';
 import { MembersPage } from '../pages/MembersPage';
 import { BadgesPage } from '../pages/BadgesPage';
 import { CommunityPage } from '../pages/CommunityPage';
-import { SignedOut } from '../pages/SignedOutPage';
+import { NoAcademyPage, SignedOut } from '../pages/SignedOutPage';
 import { UnavailablePage } from '../pages/UnavailablePage';
 import { AuthoringHome, AuthoringLayout } from '../pages/authoring/AuthoringLayout';
 import { CollectionPage, NewCollectionPage } from '../pages/authoring/CollectionPages';
@@ -27,6 +27,7 @@ function RootRedirect() {
     return <Navigate to={`/a/${encodeURIComponent(session.academies[0].slug)}`} replace />;
   }
   if (session.status === 'signed-out') return <SignedOut />;
+  if (session.status === 'ok') return <NoAcademyPage />;
   return <div className="em-app"><UnavailablePage homeHref="/" /></div>;
 }
 

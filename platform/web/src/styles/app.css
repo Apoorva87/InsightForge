@@ -787,3 +787,27 @@ button.em-studio-line-text:hover { background: var(--em-mark); box-shadow: inset
   .em-studio-transcript { position: static; height: 70vh; border-left: 0; border-top: 1px solid var(--em-line); }
   .em-studio-ask-row, .em-studio-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- signing in and signing up ---------- */
+.em-auth { min-height: 100%; display: grid; place-items: center; padding: 32px 16px; }
+.em-auth-card {
+  width: 100%; max-width: 420px; padding: 36px 36px 28px; display: grid; gap: 14px; text-align: center;
+  background: var(--em-panel); border: 1px solid var(--em-line); border-radius: 20px;
+  box-shadow: 0 1px 2px var(--em-shadow), 0 24px 60px var(--em-shadow);
+}
+.em-auth-brand { display: inline-flex; align-items: center; gap: 10px; justify-self: center; font: 600 16px var(--em-display); margin-bottom: 6px; }
+.em-auth-title { font: 700 26px/1.15 var(--em-display); letter-spacing: -0.02em; text-wrap: balance; }
+.em-auth-lead { color: var(--em-ink-2); text-wrap: pretty; margin-bottom: 6px; }
+.em-auth-card .em-signin-outcome { text-align: left; margin: 0; }
+.em-google-button {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 16px;
+  border-radius: var(--em-radius-pill); border: 1px solid var(--em-google-edge); background: var(--em-google-surface);
+  color: var(--em-google-ink); font: 500 15px var(--em-sans); letter-spacing: 0; text-decoration: none;
+  transition: box-shadow 120ms, background-color 120ms;
+}
+.em-google-button:hover { background: color-mix(in srgb, var(--em-google-surface) 94%, var(--em-google-ink)); box-shadow: 0 1px 3px var(--em-shadow); }
+.em-auth-action { width: 100%; min-height: 44px; }
+.em-auth-switch { font-size: var(--em-fs-body); color: var(--em-ink-2); margin-top: 6px; }
+.em-auth-switch a { font-weight: 600; }
+.em-auth-foot { font-size: var(--em-fs-meta); color: var(--em-ink-2); padding-top: 14px; border-top: 1px solid var(--em-line); text-wrap: pretty; }
+@media (max-width: 480px) { .em-auth-card { padding: 28px 22px 22px; border-radius: 16px; } }

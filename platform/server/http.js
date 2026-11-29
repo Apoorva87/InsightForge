@@ -183,17 +183,40 @@ const escapeHtml = (value) =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 export const wantsHtml = (req) => req.headers.accept?.includes('text/html');
 
+// The one page the server draws itself, so it repeats the site's look (platform/web/src/styles/tokens.css) inline.
+const invitationsStyle = `
+:root{color-scheme:light dark;--paper:#F2F4F8;--panel:#FFFFFF;--line:#D3DAE8;--ink:#0B1326;--ink2:#4A5878;--action:#1B45E0;--on:#FFFFFF;--shadow:rgba(20,35,80,.14)}
+@media (prefers-color-scheme:dark){:root{--paper:#0A0F1C;--panel:#131C31;--line:#2A3757;--ink:#F2F5FC;--ink2:#9AA8C7;--action:#7AA2FF;--on:#071022;--shadow:rgba(0,0,0,.5)}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:grid;place-items:center;padding:32px 16px;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:440px;padding:36px 36px 28px;display:grid;gap:14px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px var(--shadow)}
+.brand{display:inline-flex;align-items:center;gap:10px;justify-self:center;font-weight:600;font-size:16px;margin-bottom:6px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--action);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:12px}
+h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.02em}
+p{margin:0;color:var(--ink2)}
+ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+li form{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-align:left}
+li p{flex:1;color:var(--ink);font-weight:600}li p span{display:block;font-weight:400;font-size:13px;color:var(--ink2)}
+button,a.go{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:999px;border:0;background:var(--action);color:var(--on);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+a.go{min-height:44px;margin-top:6px}a.quiet{background:none;border:1px solid var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+`.replace(/\n/g, '');
+
 function invitationsPage(res, invitations, returnTo) {
   const items = invitations.map(({ id, name, roles }) =>
     '<li><form method="post" action="' + invitationPath + '/' + id + '/accept">'
-    + '<p>' + escapeHtml(name) + ' · ' + roles.join(', ') + '</p>'
+    + '<p>' + escapeHtml(name) + '<span>As ' + escapeHtml(roles.join(', ')) + '</span></p>'
     + '<button>Accept invitation</button></form></li>');
-  const content = items.length ? '<ul>' + items.join('') + '</ul>' : '<p>You have no pending invitations.</p>';
+  const content = items.length
+    ? '<p>Accept an invitation to join that academy.</p><ul>' + items.join('') + '</ul>'
+    : '<p>You have no pending invitations. Ask your academy’s admin to invite the email address of the Google account you signed in with.</p>';
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'" });
-  res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    + '<title>Academy invitations</title><main><h1>Academy invitations</h1>' + content
-    + '<a href="' + escapeHtml(returnTo) + '">Continue to Edumentor</a></main></html>');
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" });
+  res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<title>Academy invitations · InsightForge</title><style>' + invitationsStyle + '</style>'
+    + '<main><div class="brand"><span class="mark" aria-hidden="true">IF</span>InsightForge</div>'
+    + '<h1>Academy invitations</h1>' + content
+    + '<a class="go' + (items.length ? ' quiet' : '') + '" href="' + escapeHtml(returnTo) + '">Continue to InsightForge</a></main></html>');
 }
 
 export function createApi(db, sessions = createDevSessions(), { oauth, web, viewer } = {}) {
