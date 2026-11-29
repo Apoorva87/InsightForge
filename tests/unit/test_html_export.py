@@ -54,7 +54,7 @@ def test_write_html_viewer_includes_sections_transcript_and_assets(
 
     html = html_path.read_text(encoding="utf-8")
     notes_html = notes_path.read_text(encoding="utf-8")
-    assert "Transcript Pane" in html
+    assert 'id="transcript-title"' in html
     assert sample_note_section.heading in html
     assert "A concise overview." in html
     assert "../video/source.mp4" in html
@@ -173,3 +173,40 @@ def test_offline_viewer_cannot_be_broken_out_of_by_lesson_text(tmp_path, sample_
     html = html_path.read_text(encoding="utf-8")
     assert "<script>alert(1)" not in html
     assert (tmp_path / "viewer" / "lesson-data.json").is_file()
+
+
+def test_lesson_page_has_room_for_practice_and_follows_the_system_theme():
+    shell = build_hosted_shell()
+    # Practice sits above the transcript in the side column; the graded quiz has its own page.
+    assert shell.index('id="practice"') < shell.index('id="transcript-list"')
+    assert 'id="quiz-page" hidden' in shell and 'id="sections-toggle"' in shell
+    assert "prefers-color-scheme: dark" in shell
+    # Question text is written with textContent, never as HTML.
+    assert "node.textContent = text" in shell
+    # The page never grades: it posts the choices and shows what the server returns.
+    assert 'postJson("/attempts"' in shell and "retry_after" in shell
+    # Links that come from the server must be same-origin paths.
+    assert "samePath(NAV.library_url)" in shell and "samePath(DATA.quiz_base)" in shell
+
+
+def test_offline_viewer_carries_practice_questions_but_no_graded_answers(tmp_path, sample_note_section, sample_transcript, sample_video_metadata):
+    import json
+
+    from insightforge.models.output import FinalOutput
+
+    output = FinalOutput(video_id=sample_video_metadata.video_id, title="T", channel="C", duration_seconds=120.0,
+                         video_url="https://youtu.be/x", executive_summary="", sections=[sample_note_section])
+    question = {"id": "p1", "at_seconds": 10.0, "prompt": "Practice prompt?", "answer": "a", "explanation": "Because.",
+                "choices": [{"id": "a", "text": "Yes"}, {"id": "b", "text": "No"}]}
+    graded = dict(question, id="g1", prompt="Graded prompt?", explanation="Graded secret explanation.")
+    graded.pop("at_seconds")
+    (tmp_path / "quiz.json").write_text(json.dumps(
+        {"schema": "insightforge.quiz/1", "pass_percent": 75, "practice": [question], "graded": [graded]}))
+
+    html_path, _ = write_html_viewer(output=output, metadata=sample_video_metadata, transcript=sample_transcript,
+                                     output_dir=tmp_path, player="youtube")
+
+    html = html_path.read_text(encoding="utf-8")
+    assert "Practice prompt?" in html
+    assert "Graded prompt?" not in html and "Graded secret explanation." not in html
+    assert "quiz" not in json.loads((tmp_path / "viewer" / "lesson-data.json").read_text())

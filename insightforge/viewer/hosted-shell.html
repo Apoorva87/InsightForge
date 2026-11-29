@@ -728,94 +728,271 @@
       .rightpane { order: 3; }
       .main { order: 1; }
     }
+    /* ---- Lesson page: tokens, layout, practice panel, graded quiz. Light and dark follow the system. ---- */
+    :root {
+      color-scheme: light dark;
+      --paper: #FAF9F5; --card: #FFFFFF; --wash: #F0EEE6; --line: #E3DFD3;
+      --ink: #1F1E1D; --ink2: #5E5D59;
+      --clay: #B04A2B; --clay-text: #B04A2B; --on-clay: #FFFFFF; --tint: #F8ECE6;
+      --ok: #2F6B4F; --oktint: #E3F0E8; --stage: #262624;
+      --serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --bg: var(--paper); --panel: var(--card); --panel-2: var(--wash); --muted: var(--ink2);
+      --accent: var(--clay-text); --accent-2: var(--clay-text); --border: var(--line);
+      --shadow: 0 10px 30px rgba(31, 30, 29, 0.10); --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #1F1E1D; --card: #2A2927; --wash: #353431; --line: #45433E;
+        --ink: #F0EEE6; --ink2: #B9B6AA;
+        --clay: #B04A2B; --clay-text: #E8956F; --tint: #45302A;
+        --ok: #86C9A5; --oktint: #223A2E; --stage: #121211;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+    }
+    [hidden] { display: none !important; }
+    body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+    :focus-visible { outline: 3px solid var(--clay-text); outline-offset: 2px; }
+    a { color: var(--clay-text); }
+    [tabindex="-1"]:focus-visible { outline: none; }
+    .section-summary, .annotated-point p, .subsection-card p, .subsection-card h4, .chat-msg, .edu-block { color: var(--ink); }
+    .chat-msg, .chat-form textarea { background: var(--card); border-color: var(--line); color: var(--ink); }
+    .chat-msg.user, .edu-block.formulas, .edu-block.examples, .frame-badge { background: var(--wash); border-color: var(--line); }
+    .frame-badge { color: var(--ink2); }
+    .topbar { height: 56px; display: flex; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--line); }
+    .brand { font: 600 19px var(--serif); }
+    .back-link { font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 8px; background: var(--wash); color: var(--ink); }
+    .topbar-space { flex: 1; }
+    .academy-name { font-size: 13.5px; color: var(--ink2); }
+    .app { grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 56px); gap: 0; padding: 0; }
+    .panel { background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; overflow: visible; }
+    .main { display: block; overflow: auto; padding: 18px 28px 48px; }
+    .lesson-head { margin-bottom: 12px; }
+    .lesson-head .meta { font-size: 13px; }
+    .lesson-head .title { font: 600 26px/1.2 var(--serif); margin: 2px 0 0; }
+    .video-shell, .video-shell.streaming { position: static; padding: 0; border: 0; background: none; border-radius: 0; overflow: visible; resize: none; min-height: 0; max-height: none; height: auto; gap: 10px; }
+    video, .youtube-host { width: 100%; height: auto; min-height: 0; max-height: 64vh; aspect-ratio: 16 / 9; border-radius: 14px; background: var(--stage); border: 0; }
+    .action-row { gap: 8px; }
+    button, .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 0.5rem 0.8rem; }
+    button:hover { border-color: var(--clay-text); color: var(--clay-text); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    button.active-toggle { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .btn-primary, .btn-primary:hover { background: var(--clay); border-color: var(--clay); color: var(--on-clay); font-weight: 600; }
+    .sections-control { position: relative; }
+    .sections-toggle { font-weight: 600; }
+    .sections-toggle::after { content: " \25BE"; }
+    .sections-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(420px, 86vw); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+    .nav-list { padding: 10px; gap: 6px; }
+    .nav-item { background: var(--card); border-color: transparent; border-radius: 10px; padding: 8px 10px; width: 100%; }
+    .nav-item:hover, .nav-item.active { transform: none; border-color: var(--line); background: var(--tint); color: var(--ink); }
+    .nav-item .time, .transcript-line .stamp, .subsection-card .sub-time { color: var(--clay-text); font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 600; }
+    .nav-children { border-left: 1px solid var(--line); }
+    .section-card { margin-top: 18px; padding: 0; border: 0; background: none; box-shadow: none; }
+    .section-card .section-title { font: 600 21px/1.3 var(--serif); margin: 4px 0 8px; }
+    .section-summary, ul.points, .annotated-point p, .subsection-card p { font-family: var(--serif); font-size: 16.5px; line-height: 1.6; }
+    .section-summary, ul.points { max-width: 74ch; }
+    .subsection-card, .thumb, .edu-block, .annotated-point { background: var(--card); border-color: var(--line); }
+    .frame-ocr { background: var(--wash); border-color: var(--line); }
+    .about-lesson { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .about-lesson summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+    .summary-box { max-height: none; background: var(--wash); font-family: var(--serif); font-size: 16px; }
+    .chat-panel { margin-top: 22px; background: var(--card); border-color: var(--line); }
+    .rightpane { background: var(--card); border-left: 1px solid var(--line); overflow: hidden; }
+    .practice { flex: 0 1 auto; max-height: 72%; overflow: auto; padding: 18px 22px 16px; border-bottom: 1px solid var(--line); }
+    .rightpane .practice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; padding: 0; border: 0; background: none; }
+    .practice-head h2, .transcript-head h2 { font: 600 15px var(--sans); }
+    .practice-meta { font-size: 13px; color: var(--ink2); }
+    .practice-note { font-size: 14px; color: var(--ink2); margin: 0 0 10px; }
+    .practice-next { font: 600 17px/1.4 var(--serif); margin: 0 0 10px; }
+    .qchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    .qchip { min-width: 40px; padding: 6px 10px; border-radius: 99px; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+    .qchip.right { background: var(--oktint); border-color: var(--ok); color: var(--ok); }
+    .qchip.wrong { background: var(--tint); border-color: var(--clay-text); color: var(--clay-text); }
+    .q-prompt { font: 600 18px/1.4 var(--serif); margin: 0 0 12px; }
+    .choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 8px; font: 16px/1.45 var(--serif); color: var(--ink); cursor: pointer; }
+    .choice:hover { color: var(--ink); }
+    .choice .letter { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink2); margin-top: 1px; font: 600 12px/19px var(--sans); text-align: center; color: var(--ink2); }
+    .choice.picked { border-color: var(--clay-text); background: var(--tint); }
+    .choice.picked .letter { background: var(--clay); border-color: var(--clay); color: var(--on-clay); }
+    .choice.right { border-color: var(--ok); background: var(--oktint); }
+    .choice.right .letter { background: var(--ok); border-color: var(--ok); color: var(--card); }
+    .choice.wrong { border-color: var(--clay-text); background: var(--tint); }
+    .choice:disabled { opacity: 1; cursor: default; }
+    .choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .choice:has(input:focus-visible) { outline: 3px solid var(--clay-text); outline-offset: 2px; }
+    .feedback { border-radius: 12px; padding: 12px 14px; font-size: 14.5px; margin: 10px 0 0; background: var(--oktint); }
+    .feedback.miss { background: var(--tint); }
+    .feedback b { color: var(--ok); }
+    .feedback.miss b { color: var(--clay-text); }
+    .q-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .q-actions .hint { font-size: 13px; color: var(--ink2); margin-left: auto; }
+    .transcript-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 180px; }
+    .rightpane .transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px 8px; border: 0; background: none; }
+    .transcript-tabs { padding: 0; gap: 6px; }
+    .transcript-tabs button { padding: 5px 10px; font-size: 13px; }
+    .transcript-tabs button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .transcript-list { padding: 0 14px 18px; gap: 2px; }
+    .transcript-line { grid-template-columns: 52px 1fr; gap: 0; border: 0; border-radius: 8px; padding: 6px 8px; background: none; font: 15.5px/1.5 var(--serif); color: var(--ink); }
+    .transcript-line:hover { background: var(--wash); color: var(--ink); }
+    .transcript-line.active { background: var(--tint); box-shadow: none; }
+    .transcript-line .stamp { font-size: 13px; line-height: 1.8; font-weight: 400; color: var(--ink2); }
+    .transcript-line.active .stamp { color: var(--clay-text); font-weight: 600; }
+    .empty { background: var(--wash); border-color: var(--line); color: var(--ink2); }
+    .quiz-page { max-width: 800px; margin: 0 auto; padding: 36px 20px 60px; }
+    .quiz-head { margin-top: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .quiz-head h1 { font: 600 26px/1.2 var(--serif); margin: 2px 0 0; }
+    .quiz-head .meta { font-size: 14px; }
+    .quiz-steps { display: flex; gap: 6px; margin: 14px 0 26px; }
+    .quiz-steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+    .quiz-steps .done { background: var(--clay-text); }
+    .quiz-steps .now { background: var(--ink); }
+    .quiz-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; }
+    .quiz-card fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .quiz-card legend { padding: 0; font: 600 22px/1.35 var(--serif); margin-bottom: 18px; }
+    .quiz-card .n { font-size: 14px; color: var(--ink2); margin: 0 0 6px; }
+    .quiz-card .choice { font-size: 17px; padding: 13px 16px; position: relative; }
+    .quiz-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+    .quiz-foot .hint { font-size: 13.5px; color: var(--ink2); margin-right: auto; }
+    .quiz-rule { margin-top: 16px; font-size: 13.5px; color: var(--ink2); text-align: center; }
+    .result-hero { display: grid; grid-template-columns: 140px 1fr; gap: 26px; align-items: center; }
+    .ring { width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; }
+    .ring > div { width: 110px; height: 110px; border-radius: 50%; background: var(--card); display: grid; place-items: center; text-align: center; font: 600 30px var(--serif); }
+    .ring small { display: block; font: 13px var(--sans); color: var(--ink2); }
+    .pill { display: inline-block; font: 600 12px var(--sans); padding: 3px 9px; border-radius: 99px; background: var(--tint); color: var(--clay-text); }
+    .pill.ok { background: var(--oktint); color: var(--ok); }
+    .result-hero h1 { font: 600 26px/1.2 var(--serif); margin: 6px 0; }
+    .earned { display: flex; gap: 12px; align-items: center; margin-top: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+    .earned .medal { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #F6EBCB; color: #7A5A0A; border: 2px solid #B68A1E; font-size: 18px; }
+    .earned b { display: block; }
+    .result-list { margin-top: 16px; padding: 6px 30px 12px; }
+    .result-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .result-row:last-child { border-bottom: 0; }
+    .mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--sans); color: var(--card); background: var(--ok); }
+    .mark.no { background: var(--clay); color: var(--on-clay); }
+    .result-row p { margin: 0; font: 16px/1.45 var(--serif); }
+    .result-row .ex { font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 4px; }
+    .staff-note { background: var(--wash); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: minmax(0, 1fr) 380px; }
+      .rightpane { grid-column: auto; min-height: 0; }
+    }
+    @media (max-width: 900px) {
+      .app { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0; }
+      .main, .rightpane { display: contents; }
+      .lesson-head { order: 1; padding: 14px 16px 0; margin: 0; }
+      .video-shell, .video-shell.streaming { order: 2; padding: 10px 16px 0; }
+      .practice { order: 3; max-height: none; border-top: 1px solid var(--line); margin-top: 14px; padding: 16px; background: var(--card); }
+      .section-card { order: 4; padding: 0 16px; }
+      .about-lesson { order: 5; margin: 18px 16px 0; }
+      .chat-panel { order: 6; margin: 18px 16px 0; }
+      .transcript-pane { order: 7; margin-top: 20px; border-top: 1px solid var(--line); background: var(--card); max-height: 70vh; }
+      .topbar { padding: 0 16px; gap: 12px; }
+      .back-link { white-space: nowrap; }
+      .academy-name { display: none; }
+      .lesson-head .title { font-size: 21px; }
+      .speed-row { margin-left: 0; }
+      .result-hero { grid-template-columns: 1fr; }
+      .quiz-card { padding: 20px 18px; }
+      .result-list { padding: 4px 18px 10px; }
+      .result-row { grid-template-columns: 28px 1fr; }
+      .result-row > button { grid-column: 2; justify-self: start; }
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside class="panel sidebar">
-      <header>
-        <div class="eyebrow">InsightForge Viewer</div>
-        <h1 class="title" id="lesson-title">Lesson</h1>
+  <header class="topbar">
+    <span class="brand">InsightForge</span>
+    <a class="back-link" id="back-link" href="#" hidden>&larr; Back to lessons</a>
+    <a class="back-link" id="discuss-link" href="#" hidden>Discuss this lesson</a>
+    <span class="topbar-space"></span>
+    <span class="academy-name" id="academy-name"></span>
+  </header>
+  <div class="app" id="lesson-app">
+    <main class="panel main" id="lesson-main">
+      <div class="lesson-head">
         <div class="meta" id="lesson-meta"> · </div>
-        <div class='summary-box' id='summary-box'></div>
-      </header>
-      <div class="sidebar-body">
-        <div class="nav-list" id="nav-list"></div>
-        <section class="chat-panel">
-          <div class="chat-head">
-            <div class="section-head">
-              <span class="chip">AI Chat</span>
-              <span class="meta" id="chat-mode"></span>
-            </div>
-            <div class="chat-head-actions">
-              <button id="chat-popout" type="button" title="Pop out AI chat" aria-label="Pop out AI chat">⤢</button>
-            </div>
-          </div>
-          <div class="chat-log" id="chat-log">
-            <div class="chat-msg">Ask questions about the video. In hosted mode, the chat uses the local model plus the full transcript context.</div>
-          </div>
-          <form class="chat-form" id="chat-form">
-            <textarea id="chat-input" placeholder="Ask a question about this video..."></textarea>
-            <div class="chat-actions">
-              <div class="chat-meta">
-                <label class="chat-options"><input id="chat-web-search" type="checkbox" /> Enable web search</label>
-                <span class="chat-context" id="chat-context-length">Context: 0 chars</span>
-                <button class="chat-reset" id="chat-reset" type="button">Reset</button>
-              </div>
-              <span class="chat-status" id="chat-status">Hosted mode enables transcript-aware local chat.</span>
-              <button id="chat-send" type="submit">Ask</button>
-            </div>
-          </form>
-        </section>
+        <h1 class="title" id="lesson-title">Lesson</h1>
       </div>
-    </aside>
-    <main class="panel main">
-      <header>
-        <div class="eyebrow">Browsable Notes</div>
-        <h2 class="title" id="current-heading">Section</h2>
-        <div class="meta" id="current-meta"></div>
-      </header>
-      <div class="main-body">
-        <section class="video-shell">
-          <video id="source-video" controls preload="metadata"></video>
-          <div class="action-row">
-            <button id="jump-start" type="button">Jump To Section Start</button>
-            <button id="jump-end" type="button">Jump To Section End</button>
-            <button id="toggle-frames" type="button">Show Explanatory Snapshots</button>
-            <button id="open-notes-html" type="button">Open Notes HTML</button>
-            <button id="open-source" type="button">Open Original Video</button>
-            <div class="speed-row" id="speed-row" role="group" aria-label="Playback speed">
-              <span class="speed-label">Speed</span>
+      <section class="video-shell">
+        <video id="source-video" controls preload="metadata"></video>
+        <div class="action-row">
+          <div class="sections-control">
+            <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Sections</button>
+            <div class="sections-pop" id="sections-pop" hidden>
+              <div class="nav-list" id="nav-list"></div>
             </div>
           </div>
-        </section>
-        <section class="section-card">
-          <div class="section-head">
-            <span class="section-meta-text" id="current-time-chip"></span>
+          <button id="jump-start" type="button">Jump To Section Start</button>
+          <button id="jump-end" type="button">Jump To Section End</button>
+          <button id="toggle-frames" type="button">Show Explanatory Snapshots</button>
+          <button id="open-notes-html" type="button">Open Notes HTML</button>
+          <button id="open-source" type="button">Open Original Video</button>
+          <div class="speed-row" id="speed-row" role="group" aria-label="Playback speed">
+            <span class="speed-label">Speed</span>
           </div>
-          <p class="section-summary" id="current-summary"></p>
-          <ul class="points" id="current-points"></ul>
-          <div class="annotated-points" id="current-annotated" hidden></div>
-          <div class="subsections" id="current-subsections"></div>
-          <div class="gallery" id="current-gallery"></div>
-        </section>
-      </div>
-    </main>
-    <aside class="panel rightpane">
-      <header>
-        <div class="eyebrow">Transcript</div>
-        <h3 class="title">Transcript Pane</h3>
-        <div class="meta">Click any line to jump the video there.</div>
-      </header>
-      <div class="rightpane-body">
-        <div class="transcript-tabs">
-          <button id="tab-section" class="active" type="button">Selected Section</button>
-          <button id="tab-full" type="button">Full Transcript</button>
         </div>
+      </section>
+      <section class="section-card" aria-labelledby="current-heading">
+        <div class="section-head">
+          <span class="section-meta-text" id="current-time-chip"></span>
+          <span class="meta" id="current-meta" hidden></span>
+        </div>
+        <h2 class="section-title" id="current-heading">Section</h2>
+        <p class="section-summary" id="current-summary"></p>
+        <ul class="points" id="current-points"></ul>
+        <div class="annotated-points" id="current-annotated" hidden></div>
+        <div class="subsections" id="current-subsections"></div>
+        <div class="gallery" id="current-gallery"></div>
+      </section>
+      <details class='about-lesson'><summary>About this lesson</summary><div class='summary-box' id='summary-box'></div></details>
+      <section class="chat-panel">
+        <div class="chat-head">
+          <div class="section-head">
+            <span class="chip">AI Chat</span>
+            <span class="meta" id="chat-mode"></span>
+          </div>
+          <div class="chat-head-actions">
+            <button id="chat-popout" type="button" title="Pop out AI chat" aria-label="Pop out AI chat">⤢</button>
+          </div>
+        </div>
+        <div class="chat-log" id="chat-log">
+          <div class="chat-msg">Ask questions about the video. In hosted mode, the chat uses the local model plus the full transcript context.</div>
+        </div>
+        <form class="chat-form" id="chat-form">
+          <textarea id="chat-input" placeholder="Ask a question about this video..."></textarea>
+          <div class="chat-actions">
+            <div class="chat-meta">
+              <label class="chat-options"><input id="chat-web-search" type="checkbox" /> Enable web search</label>
+              <span class="chat-context" id="chat-context-length">Context: 0 chars</span>
+              <button class="chat-reset" id="chat-reset" type="button">Reset</button>
+            </div>
+            <span class="chat-status" id="chat-status">Hosted mode enables transcript-aware local chat.</span>
+            <button id="chat-send" type="submit">Ask</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <aside class="panel rightpane" id="lesson-side">
+      <section class="practice" id="practice" aria-labelledby="practice-title" hidden>
+        <header class="practice-head">
+          <h2 id="practice-title">Practice</h2>
+          <span class="practice-meta" id="practice-meta"></span>
+        </header>
+        <div class="practice-body" id="practice-body"></div>
+      </section>
+      <section class="transcript-pane" aria-labelledby="transcript-title">
+        <header class="transcript-head">
+          <h2 id="transcript-title">Transcript</h2>
+          <div class="transcript-tabs">
+            <button id="tab-section" class="active" type="button">Selected Section</button>
+            <button id="tab-full" type="button">Full Transcript</button>
+          </div>
+        </header>
         <div class="transcript-list" id="transcript-list"></div>
-      </div>
+      </section>
     </aside>
   </div>
+  <main class="quiz-page" id="quiz-page" hidden></main>
   <!-- Lightbox overlay -->
   <div class="lightbox-overlay" id="lightbox">
     <button class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
@@ -2012,6 +2189,544 @@
     const initialSection = (flatSections.find(section => section.is_leaf) || flatSections[0]);
     if (initialSection) selectSection(initialSection.id, false);
     updateChatContextLength();
+    // ---- Lesson page: navigation, Sections control, practice questions, graded quiz ----
+    const samePath = (value) => (typeof value === "string" && /^\/(?!\/)/.test(value) && !/[\\\u0000-\u001f]/.test(value)) ? value : null;
+    const NAV = DATA.nav && typeof DATA.nav === "object" ? DATA.nav : {};
+    const libraryUrl = samePath(NAV.library_url);
+    const badgesUrl = samePath(NAV.badges_url);
+    const discussionUrl = samePath(NAV.discussion_url);
+    const lessonApp = document.getElementById("lesson-app");
+    const quizPage = document.getElementById("quiz-page");
+    const backLink = document.getElementById("back-link");
+    if (libraryUrl) {
+      backLink.href = libraryUrl;
+      backLink.hidden = false;
+    }
+    if (discussionUrl) {
+      const discuss = document.getElementById("discuss-link");
+      discuss.href = discussionUrl;
+      discuss.hidden = false;
+    }
+    if (typeof NAV.academy_name === "string") document.getElementById("academy-name").textContent = NAV.academy_name;
+
+    function make(tag, props, ...children) {
+      const node = Object.assign(document.createElement(tag), props || {});
+      for (const child of children) if (child !== null && child !== undefined) node.append(child);
+      return node;
+    }
+    // Question text is plain text; only formulas between dollar signs are rendered.
+    function mathText(node, text) {
+      node.textContent = text ?? "";
+      renderKaTeX(node);
+      return node;
+    }
+
+    const sectionsToggle = document.getElementById("sections-toggle");
+    const sectionsPop = document.getElementById("sections-pop");
+    function setSectionsOpen(open) {
+      sectionsPop.hidden = !open;
+      sectionsToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) (sectionsPop.querySelector(".nav-item.active") || sectionsPop.querySelector(".nav-item"))?.focus();
+    }
+    sectionsToggle.addEventListener("click", () => setSectionsOpen(sectionsPop.hidden));
+    navList.addEventListener("click", (event) => {
+      if (!event.target.closest(".nav-item")) return;
+      setSectionsOpen(false);
+      sectionsToggle.focus();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || sectionsPop.hidden) return;
+      setSectionsOpen(false);
+      sectionsToggle.focus();
+    });
+    document.addEventListener("mousedown", (event) => {
+      if (!sectionsPop.hidden && !event.target.closest(".sections-control")) setSectionsOpen(false);
+    });
+
+    const QUIZ = DATA.quiz && typeof DATA.quiz === "object" ? DATA.quiz : null;
+    const quizBase = samePath(DATA.quiz_base);
+    const validQuestion = (q) => q && typeof q.id === "string" && typeof q.prompt === "string"
+      && Array.isArray(q.choices) && q.choices.length >= 2
+      && q.choices.every((c) => c && typeof c.id === "string" && typeof c.text === "string");
+    const practiceQuestions = (Array.isArray(QUIZ?.practice) ? QUIZ.practice : [])
+      .filter((q) => validQuestion(q) && Number.isFinite(q.at_seconds) && typeof q.answer === "string")
+      .sort((a, b) => a.at_seconds - b.at_seconds);
+    const staffKey = QUIZ?.key && typeof QUIZ.key === "object" ? QUIZ.key : null;
+    const gradedCount = Number.isInteger(QUIZ?.graded_count) && QUIZ.graded_count > 0 && (quizBase || staffKey) ? QUIZ.graded_count : 0;
+    const passPercent = Number.isFinite(QUIZ?.pass_percent) ? QUIZ.pass_percent : 75;
+    const passMark = (total) => Math.ceil((passPercent / 100) * total - 1e-9);
+    // A hosted page names the signed-in learner's own key, so two accounts in one browser never share answers.
+    const hostedStoreKey = typeof QUIZ?.storage_key === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(QUIZ.storage_key) ? QUIZ.storage_key : null;
+    const quizStoreKey = "insightforge.quiz." + (hostedStoreKey || `${DATA.youtube_id || DATA.title || "lesson"}.${QUIZ?.revision ?? 0}`);
+    const practiceEl = document.getElementById("practice");
+    const practiceBody = document.getElementById("practice-body");
+    const practiceMeta = document.getElementById("practice-meta");
+    const LETTERS = "ABCDEFGH";
+
+    function loadStore(storage, key, fallback) {
+      try {
+        const value = JSON.parse(storage.getItem(key));
+        return value && typeof value === "object" ? value : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+    function saveStore(storage, key, value) {
+      try { storage.setItem(key, JSON.stringify(value)); } catch (error) { /* storage unavailable */ }
+    }
+    const practiceState = Object.assign({ answers: {}, skipped: [], watched: [] },
+      loadStore(window.localStorage, quizStoreKey, {}));
+    if (!practiceState.answers || typeof practiceState.answers !== "object") practiceState.answers = {};
+    if (!Array.isArray(practiceState.skipped)) practiceState.skipped = [];
+    const watchedSeconds = new Set(Array.isArray(practiceState.watched) ? practiceState.watched : []);
+    const savePractice = () => saveStore(window.localStorage, quizStoreKey,
+      { answers: practiceState.answers, skipped: practiceState.skipped, watched: [...watchedSeconds] });
+    let activeQuestion = null;
+    let videoEnded = false;
+    let quizBest = QUIZ?.best && typeof QUIZ.best === "object" ? QUIZ.best : null;
+
+    function postJson(path, body) {
+      return fetch(quizBase + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+    function lessonLength() {
+      const fromPlayer = sourceVideo ? sourceVideo.duration : NaN;
+      return Number.isFinite(fromPlayer) && fromPlayer > 0 ? fromPlayer : (Number(DATA.duration_seconds) || 0);
+    }
+    // Watched time only decides when the button appears. The server alone decides a pass.
+    function quizUnlocked() {
+      if (!gradedCount) return false;
+      if (staffKey || quizBest || videoEnded) return true;
+      const length = lessonLength();
+      return length > 0 && watchedSeconds.size >= 0.9 * Math.floor(length);
+    }
+    function openQuizPage() {
+      window.location.hash = "quiz";
+    }
+    function answeredCorrectly(question) {
+      return practiceState.answers[question.id] === question.answer;
+    }
+
+    function renderPracticeIdle(focusFirst = false) {
+      activeQuestion = null;
+      if (!practiceQuestions.length && !gradedCount) {
+        practiceEl.hidden = true;
+        return;
+      }
+      practiceEl.hidden = false;
+      const answered = practiceQuestions.filter((q) => q.id in practiceState.answers).length;
+      practiceMeta.textContent = practiceQuestions.length
+        ? `${answered} of ${practiceQuestions.length} answered, not graded` : "";
+      practiceBody.replaceChildren();
+      if (practiceQuestions.length) {
+        const now = sourceVideo ? (sourceVideo.currentTime || 0) : 0;
+        const next = practiceQuestions.find((q) => !(q.id in practiceState.answers) && q.at_seconds > now);
+        const line = answered === practiceQuestions.length
+          ? "All practice questions answered."
+          : next ? `Next question at ${formatClock(next.at_seconds)}` : "No more questions ahead. Open any below.";
+        practiceBody.append(make("p", { className: "practice-next", textContent: line }));
+        const chips = make("div", { className: "qchips" });
+        chips.setAttribute("role", "group");
+        chips.setAttribute("aria-label", "Practice questions");
+        practiceQuestions.forEach((question, index) => {
+          const done = question.id in practiceState.answers;
+          const right = done && answeredCorrectly(question);
+          const chip = make("button", {
+            type: "button",
+            className: "qchip" + (done ? (right ? " right" : " wrong") : ""),
+            textContent: `${index + 1}${done ? (right ? " ✓" : " ✕") : ""}`,
+          });
+          chip.setAttribute("aria-label", `Question ${index + 1} at ${formatClock(question.at_seconds)}, `
+            + (done ? (right ? "answered correctly" : "answered incorrectly") : "not answered"));
+          chip.addEventListener("click", () => openPracticeQuestion(question, false));
+          chips.append(chip);
+        });
+        practiceBody.append(chips);
+      }
+      if (gradedCount) {
+        if (quizUnlocked()) {
+          const label = staffKey ? "Review the quiz questions"
+            : quizBest?.passed ? "Retake the graded quiz" : "Take the graded quiz";
+          const button = make("button", { type: "button", className: "btn-primary", id: "open-quiz", textContent: label });
+          button.addEventListener("click", openQuizPage);
+          const status = quizBest
+            ? `Best score ${quizBest.score} of ${quizBest.total}${quizBest.passed ? ", passed" : ", not passed yet"}.`
+            : `${gradedCount} questions. Pass with ${passMark(gradedCount)}.`;
+          practiceBody.append(make("div", { className: "q-actions" }, button,
+            make("span", { className: "hint", textContent: status })));
+        } else {
+          practiceBody.append(make("p", { className: "practice-note",
+            textContent: `The graded quiz (${gradedCount} questions) opens when you finish the video.` }));
+        }
+      }
+      if (focusFirst) practiceBody.querySelector("button")?.focus();
+    }
+
+    function openPracticeQuestion(question, resumeAfter) {
+      activeQuestion = question;
+      if (sourceVideo && !sourceVideo.paused) sourceVideo.pause();
+      practiceEl.hidden = false;
+      const index = practiceQuestions.indexOf(question);
+      practiceMeta.textContent = `Question ${index + 1} of ${practiceQuestions.length}, not graded`;
+      const prompt = mathText(make("p", { className: "q-prompt", id: "practice-prompt", tabIndex: -1 }), question.prompt);
+      const list = make("div", { className: "choices" });
+      list.setAttribute("role", "group");
+      list.setAttribute("aria-labelledby", "practice-prompt");
+      const feedbackSlot = make("div");
+      feedbackSlot.setAttribute("aria-live", "polite");
+      const actions = make("div", { className: "q-actions" });
+      const resume = () => {
+        renderPracticeIdle();
+        if (resumeAfter && sourceVideo) sourceVideo.play().catch(() => null);
+        else practiceBody.querySelector("button")?.focus();
+      };
+
+      function showAnswered(picked) {
+        for (const button of list.querySelectorAll(".choice")) {
+          button.disabled = true;
+          if (button.dataset.choice === question.answer) button.classList.add("right");
+          else if (button.dataset.choice === picked) button.classList.add("wrong");
+        }
+        const right = picked === question.answer;
+        const box = make("div", { className: "feedback" + (right ? "" : " miss"), tabIndex: -1 },
+          make("b", { textContent: right ? "Correct. " : "Not quite. " }));
+        box.append(mathText(make("span"), question.explanation || ""));
+        feedbackSlot.replaceChildren(box);
+        actions.replaceChildren();
+        if (sourceVideo && Number.isFinite(question.rewatch_seconds)) {
+          const rewatch = make("button", { type: "button", textContent: `Rewatch ${formatClock(question.rewatch_seconds)}` });
+          rewatch.addEventListener("click", () => {
+            renderPracticeIdle();
+            seekTo(question.rewatch_seconds, true);
+          });
+          actions.append(rewatch);
+        }
+        const go = make("button", { type: "button", className: "btn-primary",
+          textContent: resumeAfter ? "Continue the video" : "Done" });
+        go.addEventListener("click", resume);
+        actions.append(go);
+        go.focus();
+      }
+
+      question.choices.forEach((choice, position) => {
+        const button = make("button", { type: "button", className: "choice" },
+          make("span", { className: "letter", textContent: LETTERS[position] || "" }));
+        button.dataset.choice = choice.id;
+        button.append(mathText(make("span"), choice.text));
+        button.addEventListener("click", () => {
+          if (question.id in practiceState.answers) return;
+          practiceState.answers[question.id] = choice.id;
+          savePractice();
+          if (quizBase) {
+            postJson("/practice", { revision: QUIZ.revision, question_id: question.id, choice_id: choice.id }).catch(() => null);
+          }
+          showAnswered(choice.id);
+        });
+        list.append(button);
+      });
+      practiceBody.replaceChildren(prompt, list, feedbackSlot, actions);
+      if (question.id in practiceState.answers) {
+        showAnswered(practiceState.answers[question.id]);
+      } else {
+        const skip = make("button", { type: "button", textContent: "Skip" });
+        skip.addEventListener("click", () => {
+          if (!practiceState.skipped.includes(question.id)) practiceState.skipped.push(question.id);
+          savePractice();
+          resume();
+        });
+        actions.append(skip);
+        if (resumeAfter) actions.append(make("span", { className: "hint", textContent: "The video paused for this question." }));
+        prompt.focus();
+      }
+    }
+
+    if (sourceVideo && (practiceQuestions.length || gradedCount)) {
+      let lastTick = null;
+      let lastSaved = 0;
+      window.setInterval(() => {
+        const now = sourceVideo.currentTime || 0;
+        const playing = !sourceVideo.paused && !sourceVideo.ended;
+        // A jump of more than a few seconds is a seek, which never opens a question.
+        if (playing && lastTick !== null && now > lastTick && now - lastTick < 3) {
+          for (let second = Math.floor(lastTick); second <= Math.floor(now); second += 1) watchedSeconds.add(second);
+          if (!activeQuestion && quizPage.hidden) {
+            const due = practiceQuestions.find((q) => q.at_seconds > lastTick && q.at_seconds <= now
+              && !(q.id in practiceState.answers) && !practiceState.skipped.includes(q.id));
+            if (due) openPracticeQuestion(due, true);
+          }
+          if (Date.now() - lastSaved > 5000) {
+            lastSaved = Date.now();
+            savePractice();
+            if (!activeQuestion && gradedCount && !document.getElementById("open-quiz") && quizUnlocked()) renderPracticeIdle();
+          }
+        }
+        lastTick = now;
+      }, 250);
+      sourceVideo.addEventListener("ended", () => {
+        videoEnded = true;
+        savePractice();
+        if (!activeQuestion) renderPracticeIdle(Boolean(gradedCount));
+      });
+    }
+    renderPracticeIdle();
+
+    // ---- Graded quiz: its own page (#quiz), with no video and no transcript ----
+    let gradedQuestions = [];
+    let gradedRevision = QUIZ?.revision;
+    let gradedPicks = {};
+    let gradedIndex = 0;
+    const picksKey = quizStoreKey + ".graded";
+
+    function leaveQuizPage(seekSeconds = null) {
+      history.pushState("", "", window.location.pathname + window.location.search);
+      routeQuizPage();
+      if (seekSeconds !== null) seekTo(seekSeconds, true);
+    }
+    function quizHeader(metaText) {
+      const back = make("button", { type: "button", textContent: "← Back to the lesson" });
+      back.addEventListener("click", () => leaveQuizPage());
+      return make("div", null, back, make("div", { className: "quiz-head" },
+        make("div", null,
+          make("div", { className: "meta", textContent: DATA.title || "" }),
+          make("h1", { textContent: "Lesson quiz", tabIndex: -1, id: "quiz-title" })),
+        make("div", { className: "meta", textContent: metaText || "" })));
+    }
+    function quizMessage(text, retry) {
+      const card = make("div", { className: "quiz-card" }, make("p", { textContent: text }));
+      card.setAttribute("role", "alert");
+      if (retry) {
+        const again = make("button", { type: "button", className: "btn-primary", textContent: "Try again" });
+        again.addEventListener("click", retry);
+        card.append(make("div", { className: "quiz-foot" }, again));
+      }
+      quizPage.replaceChildren(quizHeader(""), card);
+    }
+
+    async function startGradedQuiz() {
+      if (staffKey) return renderStaffReview();
+      quizPage.replaceChildren(quizHeader("Loading the questions…"));
+      let info;
+      try {
+        const response = await fetch(quizBase, { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error(String(response.status));
+        info = await response.json();
+      } catch (error) {
+        return quizMessage("The quiz could not be loaded. Check the connection and try again.", startGradedQuiz);
+      }
+      gradedQuestions = (Array.isArray(info.graded) ? info.graded : []).filter(validQuestion);
+      if (!gradedQuestions.length) return quizMessage("This lesson has no graded questions.");
+      if (info.revision !== undefined) gradedRevision = info.revision;
+      if (info.best && typeof info.best === "object") quizBest = info.best;
+      const saved = loadStore(window.sessionStorage, picksKey, {});
+      gradedPicks = {};
+      for (const question of gradedQuestions) {
+        if (question.choices.some((c) => c.id === saved[question.id])) gradedPicks[question.id] = saved[question.id];
+      }
+      const firstOpen = gradedQuestions.findIndex((q) => !(q.id in gradedPicks));
+      gradedIndex = firstOpen === -1 ? gradedQuestions.length - 1 : firstOpen;
+      renderGradedQuestion(true);
+    }
+
+    function renderGradedQuestion(focusTitle = false) {
+      const total = gradedQuestions.length;
+      const question = gradedQuestions[gradedIndex];
+      const steps = make("div", { className: "quiz-steps" });
+      steps.setAttribute("role", "img");
+      steps.setAttribute("aria-label", `Question ${gradedIndex + 1} of ${total}`);
+      gradedQuestions.forEach((q, i) => steps.append(make("i", {
+        className: i === gradedIndex ? "now" : (q.id in gradedPicks ? "done" : "") })));
+      const fieldset = make("fieldset", null, mathText(make("legend", { tabIndex: -1 }), question.prompt));
+      question.choices.forEach((choice, position) => {
+        const input = make("input", { type: "radio", name: "graded-choice", value: choice.id,
+          checked: gradedPicks[question.id] === choice.id });
+        const label = make("label", { className: "choice" + (input.checked ? " picked" : "") }, input,
+          make("span", { className: "letter", textContent: LETTERS[position] || "" }));
+        label.append(mathText(make("span"), choice.text));
+        input.addEventListener("change", () => {
+          gradedPicks[question.id] = choice.id;
+          saveStore(window.sessionStorage, picksKey, gradedPicks);
+          for (const other of fieldset.querySelectorAll(".choice")) other.classList.toggle("picked", other === label);
+          updateFoot();
+        });
+        fieldset.append(label);
+      });
+      const hint = make("span", { className: "hint" });
+      const back = make("button", { type: "button", textContent: "Back", disabled: gradedIndex === 0 });
+      back.addEventListener("click", () => { gradedIndex -= 1; renderGradedQuestion(); });
+      const last = gradedIndex === total - 1;
+      const next = make("button", { type: "button", className: "btn-primary", id: "quiz-next",
+        textContent: last ? "Submit answers" : "Next question" });
+      next.addEventListener("click", () => {
+        if (!last) { gradedIndex += 1; return renderGradedQuestion(); }
+        submitGraded(next, hint);
+      });
+      function updateFoot() {
+        const open = gradedQuestions.filter((q) => !(q.id in gradedPicks)).length;
+        hint.textContent = open ? `${open} still to answer` : "All questions answered.";
+        next.disabled = last ? open > 0 : !(question.id in gradedPicks);
+      }
+      updateFoot();
+      const card = make("div", { className: "quiz-card" },
+        make("p", { className: "n", textContent: `Question ${gradedIndex + 1} of ${total}` }),
+        fieldset, make("div", { className: "quiz-foot" }, hint, back, next));
+      quizPage.replaceChildren(
+        quizHeader(`Graded. Pass with ${passMark(total)} of ${total}.`), steps, card,
+        make("p", { className: "quiz-rule",
+          textContent: "You can retake the quiz as often as you like. Answers and explanations appear once you pass." }));
+      (focusTitle ? document.getElementById("quiz-title") : fieldset.querySelector("legend")).focus();
+    }
+
+    function countdown(button, seconds, label) {
+      let left = Math.max(1, Math.ceil(seconds));
+      button.disabled = true;
+      const show = () => { button.textContent = `${label} in ${left} s`; };
+      show();
+      const timer = window.setInterval(() => {
+        left -= 1;
+        if (left > 0) return show();
+        window.clearInterval(timer);
+        button.disabled = false;
+        button.textContent = label;
+      }, 1000);
+    }
+
+    async function submitGraded(button, hint) {
+      button.disabled = true;
+      hint.textContent = "Checking your answers…";
+      let response;
+      let body = null;
+      try {
+        response = await postJson("/attempts", { revision: gradedRevision, answers: gradedPicks });
+        body = await response.json().catch(() => null);
+      } catch (error) {
+        hint.textContent = "Your answers could not be sent. Check the connection and submit again.";
+        button.disabled = false;
+        return;
+      }
+      if (response.status === 429) {
+        hint.textContent = "You have just taken this quiz. Have another look at the lesson first.";
+        return countdown(button, Number(body?.retry_after) || 60, "Submit answers");
+      }
+      if (!response.ok || !body || !Array.isArray(body.results)) {
+        hint.textContent = response.status === 409
+          ? "This lesson has been updated. Reload the page to take the current quiz."
+          : "Your answers could not be checked. Submit again in a moment.";
+        button.disabled = false;
+        return;
+      }
+      try { window.sessionStorage.removeItem(picksKey); } catch (error) { /* storage unavailable */ }
+      if (body.best && typeof body.best === "object") quizBest = body.best;
+      renderGradedResult(body);
+    }
+
+    function choiceText(question, id) {
+      return question.choices.find((c) => c.id === id)?.text ?? "";
+    }
+
+    function renderGradedResult(result) {
+      const total = Number(result.total) || gradedQuestions.length;
+      const score = Number(result.score) || 0;
+      const passed = result.passed === true;
+      const percent = total ? Math.round((score / total) * 100) : 0;
+      const ring = make("div", { className: "ring" }, make("div", null,
+        make("span", null, `${score} / ${total}`, make("small", { textContent: `${percent}%` }))));
+      ring.style.background = `conic-gradient(var(${passed ? "--ok" : "--clay-text"}) 0 ${percent}%, var(--line) 0)`;
+      const facts = [`Pass mark ${passMark(total)} of ${total}.`];
+      if (Number.isInteger(result.attempt_number)) facts.push(`Attempt ${result.attempt_number}.`);
+      if (quizBest) facts.push(`Best score ${quizBest.score} of ${quizBest.total}.`);
+      const summary = make("div", null,
+        make("span", { className: "pill" + (passed ? " ok" : ""), textContent: passed ? "Passed" : "Not passed yet" }),
+        make("h1", { textContent: passed ? "Lesson complete" : "Keep going", tabIndex: -1, id: "quiz-title" }),
+        make("div", { className: "meta", textContent: facts.join(" ") }));
+      for (const award of Array.isArray(result.awarded) ? result.awarded : []) {
+        if (!award || typeof award.title !== "string") continue;
+        const text = make("div", null, make("b", { textContent: `Badge earned: ${award.title}` }));
+        if (typeof award.criterion === "string") text.append(make("span", { className: "meta", textContent: award.criterion }));
+        const row = make("div", { className: "earned" }, make("div", { className: "medal", textContent: "★" }), text);
+        if (badgesUrl) row.append(make("a", { href: badgesUrl, textContent: "My badges" }));
+        summary.append(row);
+      }
+      const hero = make("div", { className: "quiz-card result-hero" }, ring, summary);
+      const list = make("div", { className: "quiz-card result-list" });
+      const byId = new Map(result.results.map((entry) => [entry?.id, entry]));
+      for (const question of gradedQuestions) {
+        const entry = byId.get(question.id);
+        if (!entry) continue;
+        const text = make("div", null, mathText(make("p"), question.prompt));
+        const lines = [];
+        if (!entry.correct) lines.push(`Your answer: ${choiceText(question, gradedPicks[question.id])}`);
+        if (typeof entry.answer === "string") lines.push(`Correct answer: ${choiceText(question, entry.answer)}`);
+        if (typeof entry.explanation === "string") lines.push(entry.explanation);
+        for (const line of lines) text.append(mathText(make("div", { className: "ex" }), line));
+        const row = make("div", { className: "result-row" },
+          make("span", { className: "mark" + (entry.correct ? "" : " no"), textContent: entry.correct ? "✓" : "✕" }), text);
+        row.querySelector(".mark").setAttribute("aria-label", entry.correct ? "Correct" : "Incorrect");
+        if (!entry.correct && Number.isFinite(entry.rewatch_seconds)) {
+          const rewatch = make("button", { type: "button", textContent: `Rewatch ${formatClock(entry.rewatch_seconds)}` });
+          rewatch.addEventListener("click", () => leaveQuizPage(entry.rewatch_seconds));
+          row.append(rewatch);
+        } else {
+          row.append(make("span"));
+        }
+        list.append(row);
+      }
+      const foot = make("div", { className: "quiz-foot" }, make("span", { className: "hint" }));
+      const retake = make("button", { type: "button", textContent: passed ? "Retake to improve" : "Try again" });
+      retake.addEventListener("click", () => { gradedPicks = {}; gradedIndex = 0; renderGradedQuestion(true); });
+      foot.append(retake);
+      if (discussionUrl) foot.append(make("a", { className: "back-link", href: discussionUrl, textContent: "Discuss this lesson" }));
+      if (libraryUrl) foot.append(make("a", { className: "back-link" + (passed ? " btn-primary" : ""), href: libraryUrl, textContent: "Back to lessons" }));
+      quizPage.replaceChildren(quizHeader(""), hero, list, foot);
+      document.getElementById("quiz-title").focus();
+    }
+
+    // Staff preview: every question with its answer marked. Learner pages never carry the key.
+    function renderStaffReview() {
+      const blocks = [quizHeader("Staff preview"), make("div", { className: "staff-note",
+        textContent: "Only staff see this page. Learners never receive the graded answers before they pass." })];
+      const addGroup = (title, questions, answerOf) => {
+        if (!questions.length) return;
+        const card = make("div", { className: "quiz-card result-list" }, make("h2", { textContent: title }));
+        questions.forEach((question, index) => {
+          const key = answerOf(question) || {};
+          const text = make("div", null, mathText(make("p"), `${index + 1}. ${question.prompt}`));
+          question.choices.forEach((choice, position) => {
+            const line = mathText(make("div", { className: "ex" }), `${LETTERS[position] || ""}. ${choice.text}`);
+            if (choice.id === key.answer) line.prepend(make("span", { className: "pill ok", textContent: "Answer" }), " ");
+            text.append(line);
+          });
+          if (typeof key.explanation === "string") text.append(mathText(make("div", { className: "ex" }), `Explanation: ${key.explanation}`));
+          card.append(make("div", { className: "result-row" }, make("span"), text, make("span")));
+        });
+        blocks.push(card);
+      };
+      addGroup("Practice questions", practiceQuestions, (q) => q);
+      addGroup("Graded questions", (Array.isArray(QUIZ.graded) ? QUIZ.graded : []).filter(validQuestion), (q) => staffKey[q.id]);
+      quizPage.replaceChildren(...blocks);
+      document.getElementById("quiz-title").focus();
+    }
+
+    function routeQuizPage() {
+      const show = window.location.hash === "#quiz" && gradedCount > 0;
+      if (show === !quizPage.hidden) return;
+      quizPage.hidden = !show;
+      lessonApp.hidden = show;
+      if (show) {
+        if (sourceVideo && !sourceVideo.paused) sourceVideo.pause();
+        window.scrollTo(0, 0);
+        startGradedQuiz();
+      } else {
+        quizPage.replaceChildren();
+        renderPracticeIdle();
+      }
+    }
+    window.addEventListener("hashchange", routeQuizPage);
+    window.addEventListener("popstate", routeQuizPage);
+    routeQuizPage();
+
     // The Markdown, sanitiser and formula libraries are deferred, so they load after this
     // script first runs. Render the open section again once they are available.
     document.addEventListener("DOMContentLoaded", () => {

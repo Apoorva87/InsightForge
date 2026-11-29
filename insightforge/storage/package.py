@@ -3,6 +3,7 @@
 A package is the viewer's own data with the video left out: `lesson.json` plus
 the stills the notes reference, stored by content hash under `assets/`. The
 video itself streams from YouTube, so no video, clip or source audio is copied.
+A `quiz.json` in the output folder is checked and travels beside `lesson.json`.
 """
 
 from __future__ import annotations
@@ -12,6 +13,9 @@ import json
 import re
 import zipfile
 from pathlib import Path
+
+from insightforge.storage.quiz import FILENAME as QUIZ_FILENAME
+from insightforge.storage.quiz import QuizError, load_quiz, quiz_problems, section_ids
 
 SCHEMA = "insightforge.lesson/1"
 DATA_FILENAME = "lesson-data.json"
@@ -47,6 +51,18 @@ def load_viewer_data(output_dir: Path) -> dict:
     return json.loads(match.group(1))
 
 
+def lesson_duration(output_dir: Path, data: dict) -> float:
+    """The video's length in seconds, from the run's metadata or, failing that, the transcript."""
+    metadata_path = Path(output_dir) / "metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+    duration = metadata.get("duration_seconds")
+    if not isinstance(duration, (int, float)) or duration <= 0:
+        duration = max((segment["end"] for segment in data.get("transcript", [])), default=0)
+    if duration <= 0:
+        raise PackageError(f"{output_dir} does not record the video's duration.")
+    return float(duration)
+
+
 def build_package(output_dir: Path, out_dir: Path, zip_path: Path | None = None) -> dict:
     """Write `lesson.json` and `assets/` under out_dir, and return the lesson dict.
 
@@ -61,11 +77,7 @@ def build_package(output_dir: Path, out_dir: Path, zip_path: Path | None = None)
     youtube_id = data.get("youtube_id") or metadata.get("video_id") or ""
     if not _YOUTUBE_ID.match(youtube_id):
         raise PackageError(f"{output_dir} does not name a YouTube video ID, so the lesson cannot be streamed.")
-    duration = metadata.get("duration_seconds")
-    if not isinstance(duration, (int, float)) or duration <= 0:
-        duration = max((segment["end"] for segment in data.get("transcript", [])), default=0)
-    if duration <= 0:
-        raise PackageError(f"{output_dir} does not record the video's duration.")
+    duration = lesson_duration(output_dir, data)
 
     assets_dir = out_dir / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -129,10 +141,23 @@ def build_package(output_dir: Path, out_dir: Path, zip_path: Path | None = None)
         "assets": sorted(manifest.values(), key=lambda entry: entry["sha256"]),
     }
     (out_dir / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # The quiz travels as its own file. lesson.json is shown to every learner, so it never holds an answer key.
+    quiz = load_quiz(output_dir)
+    quiz_out = out_dir / QUIZ_FILENAME
+    if quiz is not None:
+        problems = quiz_problems(quiz, float(duration), section_ids(sections))
+        if problems:
+            raise QuizError(problems)
+        quiz_out.write_text(json.dumps(quiz, ensure_ascii=False, indent=2), encoding="utf-8")
+    elif quiz_out.exists():
+        quiz_out.unlink()
     if zip_path is not None:
-        # Only lesson.json and assets/<sha256>.<ext>, so an uploader can check every entry name.
+        # Only lesson.json, quiz.json and assets/<sha256>.<ext>, so an uploader can check every entry name.
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(out_dir / "lesson.json", "lesson.json")
+            if quiz is not None:
+                archive.write(quiz_out, QUIZ_FILENAME)
             for entry in lesson["assets"]:
                 name = f"{entry['sha256']}{_ASSET_SUFFIX[entry['content_type']]}"
                 # Images and MP3 are already compressed.

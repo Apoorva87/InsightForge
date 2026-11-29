@@ -82,10 +82,11 @@ def package(
 ) -> None:
     """Export a processed video as a lesson package: notes, transcript and stills, without the video."""
     from insightforge.storage.package import PackageError, build_package
+    from insightforge.storage.quiz import QuizError, load_quiz
 
     try:
         lesson = build_package(output_dir, out, zip_path=zip_file)
-    except PackageError as exc:
+    except (PackageError, QuizError) as exc:
         err_console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1)
     total = sum(asset["bytes"] for asset in lesson["assets"])
@@ -96,6 +97,35 @@ def package(
         f"{len(lesson['transcript'])} transcript lines, {len(lesson['sections'])} top-level sections, "
         f"{len(lesson['assets'])} assets ({total / 1_000_000:.1f} MB). The video streams from YouTube."
     )
+    packaged_quiz = load_quiz(out)
+    if packaged_quiz:
+        console.print(f"Quiz: {len(packaged_quiz.get('practice', []))} practice and "
+                      f"{len(packaged_quiz.get('graded', []))} graded questions (quiz.json).")
+    else:
+        console.print("No quiz.json in the output folder, so the lesson has no questions. `insightforge quiz` drafts one.")
+
+
+@app.command("quiz")
+def quiz(
+    output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory (processed with --html on)"),
+    model_cli: str = typer.Option("claude", "--model-cli", help="Local model tool that writes the questions: claude or codex"),
+    practice: int = typer.Option(4, "--practice", min=0, max=12, help="Practice questions shown beside the video"),
+    graded: int = typer.Option(8, "--graded", min=0, max=20, help="Graded questions asked after the video"),
+    pass_percent: int = typer.Option(75, "--pass-percent", min=1, max=100, help="Share of graded questions needed to pass"),
+    force: bool = typer.Option(False, "--force", help="Replace an existing quiz.json"),
+) -> None:
+    """Draft practice and graded questions from the transcript with a local model, as quiz.json."""
+    from insightforge.quizgen import QuizGenerationError, generate_quiz, run_model_cli
+    from insightforge.storage.package import PackageError
+
+    try:
+        path, drafted = generate_quiz(output_dir, run_model_cli(model_cli), practice=practice, graded=graded,
+                                      pass_percent=pass_percent, force=force)
+    except (QuizGenerationError, PackageError) as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1)
+    console.print(f"Wrote {path}: {len(drafted['practice'])} practice and {len(drafted['graded'])} graded questions.")
+    console.print("Read every question and answer before uploading. Edit quiz.json by hand, then run `insightforge package`.")
 
 
 @app.command("audio-summary")
