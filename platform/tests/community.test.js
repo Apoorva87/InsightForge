@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { scopedRequest } from '../db/database.js';
+import { migrate, scopedRequest } from '../db/database.js';
 import { Academy, seedFixtures, User } from '../fixtures/data.js';
 import { awardQuizBadges } from '../server/community.js';
 import { createApi, createDevSessions } from '../server/http.js';
-import { openTestDatabase } from './test-database.js';
+import { storeQuiz } from '../server/insightforge-quiz.js';
+import { openTestDatabase, usePostgres } from './test-database.js';
 
 const north = '/api/a/north';
 const topics = north + '/forum/topics';
@@ -148,13 +149,17 @@ test('academy forum enforces moderation, private badge shelves and a concurrent 
   assert.deepEqual(await expect(call('sam', 'GET', badges), 404), unavailable);
 });
 
-test('quiz badge awards respect scoped achievements and the current required course lessons', async (t) => {
-  const db = await openTestDatabase();
+test('quiz badge awards respect scoped achievements and the current required graded lessons', async (t) => {
+  const db = await openTestDatabase({ through: '012-insightforge-community.sql' });
   t.after(() => db.close());
   await seedFixtures(db);
   const { id: academy, course } = Academy.north;
   const learner = User.sam;
-  const lessons = ['first', 'second', 'third', 'fourth', 'fifth', 'optional'];
+  const lessons = ['first', 'second', 'third', 'fourth', 'fifth', 'optional', 'watch-only'];
+  const graded = Array.from({ length: 4 }, (_, index) => ({
+    id: 'q' + index, prompt: 'Question ' + index, choices: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }],
+  }));
+  const key = Object.fromEntries(graded.map(({ id }) => [id, { answer: 'a', explanation: 'Feedback.', rewatch_seconds: 1 }]));
   const { rows: entries } = await db.query(`
     INSERT INTO public.lessons (academy_id, id)
     SELECT $1, value FROM unnest($2::text[]) AS value RETURNING id
@@ -171,7 +176,10 @@ test('quiz badge awards respect scoped achievements and the current required cou
     `, [academy, id, String(index).padStart(64, '0')]);
     await db.query('UPDATE public.lessons SET current_revision = 1 WHERE academy_id = $1 AND id = $2', [academy, id]);
     await db.query('INSERT INTO public.lesson_packages VALUES ($1, $2, 1, \'{}\')', [academy, id]);
-    await db.query('INSERT INTO public.lesson_quizzes VALUES ($1, $2, 1, 75, \'[]\', \'[]\')', [academy, id]);
+    if (id === 'watch-only') continue;
+    await db.query(
+      "INSERT INTO public.lesson_quizzes VALUES ($1, $2, 1, 75, '[]', $3)", [academy, id, JSON.stringify(graded)]);
+    await db.query('INSERT INTO public.lesson_quiz_keys VALUES ($1, $2, 1, $3)', [academy, id, JSON.stringify(key)]);
   }
   await db.query('INSERT INTO public.course_revisions VALUES ($1, $2, 1, clock_timestamp())', [academy, course]);
   await db.query('UPDATE public.courses SET current_revision = 1 WHERE academy_id = $1 AND id = $2', [academy, course]);
@@ -180,6 +188,13 @@ test('quiz badge awards respect scoped achievements and the current required cou
     SELECT $1, $2, 1, item.id, item.position, item.id <> 'optional'
     FROM unnest($3::text[]) WITH ORDINALITY AS item(id, position)
   `, [academy, course, lessons]);
+  // A passing attempt already stored at migration 012 must count after the upgrade.
+  await db.query(`
+    INSERT INTO public.quiz_attempts (academy_id, lesson_id, revision, user_id, attempt_number,
+      answers, correct_ids, score, total, passed)
+    VALUES ($1, 'third', 1, $2, 1, '{}', '{}', 3, 4, true)
+  `, [academy, learner]);
+  await migrate(db, { postgres: usePostgres });
   async function pass(lesson, attempt, score, revision = 1) {
     return scopedRequest(db, learner, async (tx) => {
       await tx.exec('SET LOCAL ROLE service_role');
@@ -187,15 +202,16 @@ test('quiz badge awards respect scoped achievements and the current required cou
         [academy, learner]);
       await tx.query(`
         INSERT INTO public.quiz_attempts (academy_id, lesson_id, revision, user_id, attempt_number,
-          answers, correct_ids, score, total, passed)
-        VALUES ($1, $2, $3, $4, $5, '{}', '{}', $6, 4, true)
+          answers, correct_ids, score, total, passed, graded_digest)
+        SELECT $1, $2, $3, $4, $5, '{}', '{}', $6, 4, true, graded_digest
+        FROM public.lesson_quizzes WHERE (academy_id, lesson_id, revision) = ($1, $2, $3)
       `, [academy, lesson, revision, learner, attempt, score]);
       return awardQuizBadges(tx, academy, learner, lesson, { score, total: 4 });
     });
   }
   assert.deepEqual((await pass('first', 1, 4)).map(({ badge }) => badge), ['first_lesson', 'perfect_score']);
   assert.deepEqual(await pass('first', 2, 4), []);
-  for (const lesson of ['second', 'third']) assert.deepEqual(await pass(lesson, 1, 3), []);
+  assert.deepEqual(await pass('second', 1, 3), []);
   await db.query(`
     INSERT INTO public.lesson_revisions
       (academy_id, lesson_id, revision, digest, title, language, youtube_id, duration_s, summary, published_at, media_epoch)
@@ -204,11 +220,13 @@ test('quiz badge awards respect scoped achievements and the current required cou
   `, [academy]);
   await db.query('UPDATE public.lessons SET current_revision = 2 WHERE academy_id = $1 AND id = \'second\'', [academy]);
   await db.query('INSERT INTO public.lesson_packages VALUES ($1, \'second\', 2, \'{}\')', [academy]);
-  await db.query('INSERT INTO public.lesson_quizzes VALUES ($1, \'second\', 2, 75, \'[]\', \'[]\')', [academy]);
+  await db.transaction(async (tx) => storeQuiz(tx, [academy, 'second', 2], {
+    pass_percent: 70, graded, practice: [], key,
+  }));
   const lastTwo = await Promise.all([pass('fourth', 1, 3), pass('fifth', 1, 3)]);
-  assert.deepEqual(lastTwo.flat().map(({ badge }) => badge), ['five_lessons']);
+  assert.deepEqual(lastTwo.flat(), []);
   assert.deepEqual(await pass('fifth', 2, 3), []);
-  assert.deepEqual((await pass('second', 2, 3, 2)).map(({ badge }) => badge), ['course_complete']);
+  assert.deepEqual((await pass('second', 2, 3, 2)).map(({ badge }) => badge), ['five_lessons', 'course_complete']);
   assert.deepEqual(await pass('second', 3, 3, 2), []);
   const { rows } = await db.query(`
     SELECT badge, scope FROM public.user_badges WHERE academy_id = $1 AND user_id = $2 ORDER BY badge

@@ -23,33 +23,40 @@ async function awardBadge(tx, academy, user, badge, scope = '') {
 export async function awardQuizBadges(tx, academy, user, lesson, { score, total }) {
   const awards = [await awardBadge(tx, academy, user, 'first_lesson')];
   if (score === total) awards.push(await awardBadge(tx, academy, user, 'perfect_score', lesson));
-  const passed = await first(tx, `
-    SELECT count(DISTINCT lesson_id)::int AS lessons FROM public.quiz_attempts
-    WHERE academy_id = $1 AND user_id = $2 AND passed
-  `, [academy, user]);
-  if (passed.lessons >= 5) awards.push(await awardBadge(tx, academy, user, 'five_lessons'));
-  const { rows: courses } = await tx.query(`
-    SELECT c.id FROM public.courses c
-    JOIN public.course_lessons completed
-      ON (completed.academy_id, completed.course_id, completed.course_revision)
-        = (c.academy_id, c.id, c.current_revision)
-    WHERE c.academy_id = $1 AND c.kind = 'course' AND completed.lesson_id = $3 AND completed.required
-      AND edumentor_private.enrolled_in(c.academy_id, c.id, c.current_revision)
-      AND NOT EXISTS (
-        SELECT 1 FROM public.course_lessons cl
-        JOIN public.lessons l ON (l.academy_id, l.id) = (cl.academy_id, cl.lesson_id)
-        WHERE (cl.academy_id, cl.course_id, cl.course_revision) = (c.academy_id, c.id, c.current_revision)
-          AND cl.required
-          AND NOT EXISTS (
-            SELECT 1 FROM public.quiz_attempts q
-            WHERE (q.academy_id, q.lesson_id, q.revision, q.user_id)
-              = (cl.academy_id, cl.lesson_id, l.current_revision, $2)
-              AND q.passed
-          )
+  const completed = await first(tx, `
+    WITH live_quizzes AS (
+      SELECT q.lesson_id, q.graded_digest
+      FROM public.lessons l
+      JOIN public.lesson_quizzes q ON (q.academy_id, q.lesson_id, q.revision)
+        = (l.academy_id, l.id, l.current_revision)
+      WHERE l.academy_id = $1 AND jsonb_array_length(q.graded) > 0
+    ), passed_lessons AS (
+      SELECT q.lesson_id FROM live_quizzes q
+      WHERE EXISTS (
+        SELECT 1 FROM public.quiz_attempts a
+        WHERE (a.academy_id, a.lesson_id, a.user_id, a.graded_digest)
+          = ($1, q.lesson_id, $2, q.graded_digest) AND a.passed
       )
-    ORDER BY c.id
+    )
+    SELECT (SELECT count(*)::int FROM passed_lessons) AS lesson_count, ARRAY(
+      SELECT c.id FROM public.courses c
+      JOIN public.course_lessons completed
+        ON (completed.academy_id, completed.course_id, completed.course_revision)
+          = (c.academy_id, c.id, c.current_revision)
+      WHERE c.academy_id = $1 AND c.kind = 'course' AND completed.lesson_id = $3 AND completed.required
+        AND edumentor_private.enrolled_in(c.academy_id, c.id, c.current_revision)
+        AND NOT EXISTS (
+          SELECT 1 FROM public.course_lessons cl
+          JOIN live_quizzes q ON q.lesson_id = cl.lesson_id
+          LEFT JOIN passed_lessons p ON p.lesson_id = cl.lesson_id
+          WHERE (cl.academy_id, cl.course_id, cl.course_revision) = (c.academy_id, c.id, c.current_revision)
+            AND cl.required AND p.lesson_id IS NULL
+        )
+      ORDER BY c.id
+    ) AS course_ids
   `, [academy, user, lesson]);
-  for (const course of courses) awards.push(await awardBadge(tx, academy, user, 'course_complete', course.id));
+  if (completed.lesson_count >= 5) awards.push(await awardBadge(tx, academy, user, 'five_lessons'));
+  for (const course of completed.course_ids) awards.push(await awardBadge(tx, academy, user, 'course_complete', course));
   return awards.filter(Boolean);
 }
 

@@ -336,7 +336,7 @@ test('graded attempts bind to the live revision, keep answers private, and compl
   assert.deepEqual(draft.quiz, { practice_count: 1, graded_count: 1 });
   assert.equal((await expect(request('owner', 'POST', packages, upload), 200)).revision, 1);
   const corrected = structuredClone(upload);
-  corrected.quiz.graded[0].explanation = 'A revised explanation in the draft.';
+  corrected.quiz.graded[0].answer = 'second-option';
   assert.equal((await expect(request('owner', 'POST', packages, corrected), 201)).revision, 2);
 
   const readPage = async (user, path) => {
@@ -434,6 +434,14 @@ test('graded attempts bind to the live revision, keep answers private, and compl
     assert.deepEqual(await expect(postQuiz('dana', action, body), 404), unavailable);
   }
   assert.equal((await expect(request('sam', 'GET', quizApi), 200)).attempts, 0);
+  assert.equal((await report()).status, 'started');
+  for (const [action] of writes) {
+    for (const payload of [null, [], 'quiz', 42]) {
+      assert.deepEqual(await expect(request('sam', 'POST', quizApi + '/' + action, payload), 422),
+        { error: 'Expected a JSON object.' });
+      assert.deepEqual(await expect(request('dana', 'POST', quizApi + '/' + action, payload), 404), unavailable);
+    }
+  }
 
   const withoutQuiz = await expect(request('owner', 'POST', packages, {
     lesson_id, package: { ...upload.package, title: 'Lesson without a quiz' },
@@ -444,4 +452,72 @@ test('graded attempts bind to the live revision, keep answers private, and compl
   for (const [action, body] of writes) {
     assert.deepEqual(await expect(postQuiz('sam', action, body), 404), unavailable);
   }
+});
+
+test('a new lesson revision preserves grades only for the same graded assessment', async (t) => {
+  const { request, db } = await start(t);
+  const lesson_id = 'quiz-continuity';
+  const lessonApi = api + '/lessons/' + lesson_id;
+  const quizApi = lessonApi + '/quiz';
+  const question = {
+    section_id: 'Start', choices: [{ id: 'a', text: 'First' }, { id: 'b', text: 'Second' }],
+    answer: 'a', explanation: 'Feedback.', rewatch_seconds: 1,
+  };
+  const upload = { lesson_id, package: fixture(), quiz: {
+    schema: 'insightforge.quiz/1', pass_percent: 75,
+    graded: [
+      { ...question, id: 'g1', prompt: 'Question one?' },
+      { ...structuredClone(question), id: 'g2', prompt: 'Question two?' },
+    ],
+    practice: [{ ...question, id: 'p1', prompt: 'Practice question?', at_seconds: 1 }],
+  } };
+  async function publish(value, revision) {
+    const receipt = await expect(request('owner', 'POST', packages, value), 201);
+    assert.equal(receipt.revision, revision);
+    if (revision === 1) await expect(request('owner', 'PUT', asset(hash), png, 'image/png'), 204);
+    await expect(request('owner', 'POST', lessonApi + '/revisions/' + revision + '/publish'), 200);
+  }
+  await publish(upload, 1);
+  const { group } = await grantSam(request, lesson_id);
+  await expect(request('sam', 'POST', quizApi + '/attempts', { revision: 1, answers: { g1: 'a', g2: 'a' } }), 200);
+  const readBadges = () => expect(request('sam', 'GET', api + '/badges'), 200);
+  const earned = await readBadges();
+
+  async function assertBest(revision, passed) {
+    const best = passed ? { score: 2, total: 2, passed: true } : null;
+    const attempts = Number(passed);
+    const quizInfo = await expect(request('sam', 'GET', quizApi), 200);
+    assert.deepEqual({ revision: quizInfo.revision, best: quizInfo.best, attempts: quizInfo.attempts },
+      { revision, best, attempts });
+    const [card] = await expect(request('sam', 'GET', packages), 200);
+    assert.deepEqual(card.quiz, { graded_count: 2, pass_percent: quizInfo.pass_percent, best, attempts });
+    const report = await expect(request('owner', 'GET', api + '/reports/learners/' + User.sam), 200);
+    const item = report.courses.find(({ slug }) => slug === 'insightforge').lessons[0];
+    assert.equal(item.status === 'completed', passed);
+    assert.deepEqual(item.quiz, { best_score: best?.score ?? null, total: 2, passed, attempts,
+      passed_attempt: passed ? 1 : null });
+    const groupReport = await expect(request('owner', 'GET', api + '/reports/groups/' + group.id), 200);
+    assert.equal(groupReport.courses[0].lessons[0].quiz.passed, attempts);
+  }
+
+  const revised = structuredClone(upload);
+  revised.package.executive_summary = 'Corrected notes.';
+  await publish(revised, 2);
+  await assertBest(2, true);
+  revised.quiz.graded.reverse();
+  revised.quiz.graded[0].choices.reverse();
+  revised.quiz.graded[0].explanation = 'Corrected feedback.';
+  revised.quiz.graded[0].rewatch_seconds = 6;
+  revised.quiz.graded[0].section_id = 'End';
+  revised.quiz.practice[0].prompt = 'Revised practice question?';
+  await publish(revised, 3);
+  await assertBest(3, true);
+  revised.quiz.pass_percent = 90;
+  await publish(revised, 4);
+  await assertBest(4, false);
+  assert.deepEqual(await readBadges(), earned);
+
+  const asSam = (sql) => scopedRequest(db, User.sam, (tx) => tx.query(sql));
+  await assert.rejects(asSam('SELECT salt FROM edumentor_private.quiz_digest_salt'), { code: '42501' });
+  await assert.rejects(asSam("SELECT edumentor_private.graded_quiz_digest('00000000-0000-0000-0000-000000000000', '', 75, '[]', '{}')"), { code: '42501' });
 });

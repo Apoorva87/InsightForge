@@ -325,8 +325,8 @@ async function reportCourses(tx, academy, learnerIds, groupId = null) {
       SELECT score, correct_ids, count(*) OVER ()::integer AS attempts,
         min(attempt_number) FILTER (WHERE passed) OVER () AS passed_attempt
       FROM public.quiz_attempts a
-      WHERE (a.academy_id, a.lesson_id, a.revision, a.user_id) =
-        (q.academy_id, q.lesson_id, q.revision, target.user_id)
+      WHERE (a.academy_id, a.lesson_id, a.graded_digest, a.user_id) =
+        (q.academy_id, q.lesson_id, q.graded_digest, target.user_id)
       ORDER BY score DESC, attempt_number LIMIT 1
     ) best ON true
     WHERE $3::uuid IS NULL OR c.everyone OR EXISTS (

@@ -105,22 +105,24 @@ async function bodyBytes(req, byteLimit) {
   return Buffer.concat(chunks, bytes);
 }
 
-async function jsonDocument(req, byteLimit) {
+async function jsonDocument(req, byteLimit, allowNonObject = false) {
   if (requestType(req) !== 'application/json') {
     throw new RequestError(415, { error: 'Expected application/json.' });
   }
   const raw = await bodyBytes(req, byteLimit);
   try {
     const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Expected a JSON object.');
+    if (!allowNonObject && (!body || typeof body !== 'object' || Array.isArray(body))) {
+      throw new Error('Expected a JSON object.');
+    }
     return { body, bytes: raw.length };
   } catch {
     throw new RequestError(400, { error: 'Expected a UTF-8 JSON object.' });
   }
 }
 
-async function jsonBody(req, byteLimit = 4096) {
-  return (await jsonDocument(req, byteLimit)).body;
+async function jsonBody(req, byteLimit = 4096, allowNonObject = false) {
+  return (await jsonDocument(req, byteLimit, allowNonObject)).body;
 }
 
 // Buffer without holding a DB connection. Defer any error until after the route checks permissions.
@@ -351,14 +353,15 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
         }
         const [lesson, revisions, revisionText, action] = tail;
         if (stableId.test(lesson ?? '') && revisions === 'quiz') {
+          const readQuizBody = () => bufferedBody(req, 128 * 1024, (req, limit) => jsonBody(req, limit, true));
           if (method === 'GET' && tail.length === 2) {
             return reply(res, 200, await readQuiz(db, user, academy, lesson));
           }
           if (method === 'POST' && tail.length === 3 && revisionText === 'attempts') {
-            return reply(res, 200, await submitQuiz(db, user, academy, lesson, await readBody(), awardQuizBadges));
+            return reply(res, 200, await submitQuiz(db, user, academy, lesson, await readQuizBody(), awardQuizBadges));
           }
           if (method === 'POST' && tail.length === 3 && revisionText === 'practice') {
-            await recordPractice(db, user, academy, lesson, await readBody());
+            await recordPractice(db, user, academy, lesson, await readQuizBody());
             return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
           }
         }
