@@ -181,6 +181,13 @@ export function checkPackage(raw: unknown, jsonBytes = 0): PackageCheck {
   }
   if (typeof raw.title !== 'string' || !raw.title.trim()) fail('/title', 'The lesson has no title.');
   if (raw.player !== 'youtube') fail('/player', 'The lesson must play from YouTube.');
+  if ('content_mode' in raw && raw.content_mode !== 'transcript' && raw.content_mode !== 'study_guide') {
+    fail('/content_mode', 'Choose transcript or study_guide.');
+  }
+  if ('documentation_url' in raw && (typeof raw.documentation_url !== 'string' ||
+      raw.documentation_url.length > 2000 || !/^https:\/\/[a-zA-Z0-9.-]+(?:[/?#][^\s\\<>"']*)?$/.test(raw.documentation_url))) {
+    fail('/documentation_url', 'Use an HTTPS documentation link.');
+  }
   if (typeof raw.youtube_id !== 'string' || !YOUTUBE_ID.test(raw.youtube_id)) fail('/youtube_id', 'The YouTube video ID must be 11 letters, digits, hyphens or underscores.');
   if (raw.video_path !== null && raw.video_path !== undefined) fail('/video_path', 'The package points at a video file. Lessons stream from YouTube; export the package again.');
   const duration = isNum(raw.duration_seconds) && raw.duration_seconds > 0 ? raw.duration_seconds : null;

@@ -568,8 +568,11 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     const libraryUrl = samePath(NAV.library_url);
     const badgesUrl = samePath(NAV.badges_url);
     const discussionUrl = samePath(NAV.discussion_url);
-    if (DATA.transcript?.length && DATA.transcript.every(cue => /^Study note — /.test(cue.text))) {
+    if (DATA.content_mode === "study_guide" || (DATA.transcript?.length && DATA.transcript.every(cue => /^Study note — /.test(cue.text)))) {
       document.getElementById("transcript-title").textContent = "Study notes";
+      const search = document.getElementById("transcript-search");
+      search.placeholder = "Search study notes  ( / )";
+      search.setAttribute("aria-label", "Search study notes");
       document.getElementById("tab-full").textContent = "All notes";
       document.getElementById("tab-full").parentElement.setAttribute("aria-label", "Study note views");
     }
@@ -2477,18 +2480,35 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     if (summaryBox && !DATA.executive_summary) summaryBox.hidden = true;
     if (summaryBox && DATA.executive_summary) {{
       const overview = DATA.executive_summary.replace(/\\*\\*/g, "");
-      // Preserve plain-text summaries while making the academy's bundled license files accessible.
-      const licenseLinks = /(https:\\/\\/insightforge\\.apoorvakarnik\\.top\\/if-viewer\\/static\\/licenses\\/[a-z0-9_-]+\\.txt)\\b/g;
-      overview.split(licenseLinks).forEach((part, index) => {{
+      // Preserve plain-text summaries while making the academy’s bundled licenses and worksheets accessible.
+      const academyFiles = /(https:\\/\\/insightforge\\.apoorvakarnik\\.top\\/if-viewer\\/static\\/(?:licenses|labs)\\/[a-z0-9_-]+\\.txt)\\b/g;
+      overview.split(academyFiles).forEach((part, index) => {{
         if (index % 2 === 0) {{
           summaryBox.append(document.createTextNode(part));
         }} else {{
           const link = document.createElement("a");
           link.href = part;
-          link.textContent = "Read the full license";
+          link.textContent = part.includes("/static/labs/") ? "Open the student starter kit" : "Read the full license";
           summaryBox.append(link);
         }}
       }});
+    }}
+
+    if (summaryBox && DATA.documentation_url) {{
+      try {{
+        const url = new URL(DATA.documentation_url);
+        if (url.protocol === "https:" && !url.username && !url.password) {{
+          const docs = document.createElement("a");
+          docs.href = url.href;
+          docs.textContent = "Official documentation";
+          docs.target = "_blank";
+          docs.rel = "noopener noreferrer";
+          const paragraph = document.createElement("p");
+          paragraph.append(docs);
+          summaryBox.hidden = false;
+          summaryBox.append(paragraph);
+        }}
+      }} catch {{ /* An offline export may have an invalid link. */ }}
     }}
 
     buttonConfigs.forEach(({{ element, icon, label, title }}) => {{
@@ -3081,7 +3101,8 @@ def _build_html(data: dict, hosted: bool = False) -> str:
         button.className = "transcript-line";
         button.dataset.start = String(line.start);
         button.dataset.end = String(line.end);
-        button.innerHTML = `<span class="stamp">${{escapeHtml(line.timestamp)}}</span><span>${{escapeHtml(line.text)}}</span>`;
+        const displayText = DATA.content_mode === "study_guide" ? line.text.replace(/^Study note — /, "") : line.text;
+        button.innerHTML = `<span class="stamp">${{escapeHtml(line.timestamp)}}</span><span>${{escapeHtml(displayText)}}</span>`;
         button.addEventListener("click", () => seekTo(line.start, Boolean(sourceVideo && !sourceVideo.paused)));
         transcriptList.appendChild(button);
       }});

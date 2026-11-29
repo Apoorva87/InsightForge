@@ -70,6 +70,13 @@ export function validatePackage(body, jsonBytes) {
   const title = string(source.title, '/title', { max: 200, required: true });
   const channel = string(source.channel ?? '', '/channel', { max: 200 });
   const summary = string(source.executive_summary, '/executive_summary');
+  if (Object.hasOwn(source, 'content_mode') && !['transcript', 'study_guide'].includes(source.content_mode)) {
+    issue('/content_mode', 'Choose transcript or study_guide.');
+  }
+  if (Object.hasOwn(source, 'documentation_url') && (typeof source.documentation_url !== 'string' ||
+      source.documentation_url.length > 2000 || !/^https:\/\/[a-zA-Z0-9.-]+(?:[/?#][^\s\\<>"']*)?$/.test(source.documentation_url))) {
+    issue('/documentation_url', 'Use an HTTPS documentation link.');
+  }
   const language = source.language ?? 'en';
   if (typeof language !== 'string' || language.length > 40 || !languageTag.test(language)) {
     issue('/language', 'Expected a language tag.');
@@ -237,6 +244,8 @@ export function validatePackage(body, jsonBytes) {
     schema: source.schema, player: 'youtube', youtube_id: id, video_url: 'https://www.youtube.com/watch?v=' + id,
     title, channel, language, duration_seconds: duration, executive_summary: summary,
     video_path: null, notes_html_path: null, audio_summary: audio, chat: { enabled: false }, quiz: null,
+    ...(source.content_mode !== undefined && { content_mode: source.content_mode }),
+    ...(source.documentation_url !== undefined && { documentation_url: source.documentation_url }),
     sections, transcript, assets,
   };
   const cues = [...transcript].sort((a, b) => a.start - b.start).map(({ start, end, text }, index) => ({

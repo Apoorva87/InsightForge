@@ -1,0 +1,49 @@
+BUILDING WITH GENERATIVE AI TOOLS
+Student starter kit
+
+Your brief
+Build a small assistant for Claybird Studio, a fictional pottery shop. It should answer handbook questions with evidence and prepare a product visual for review. Work locally with the fixtures below or use tools you already have access to. A paper prototype can demonstrate every acceptance check. Use synthetic data throughout.
+
+1. Give a coding agent a bounded task
+Start a scratch project. Ask the agent to write a lookup for an entry ID and one test. Review its plan and changed lines. Prove an existing ID returns its record and an unknown ID produces no match. Record one suggestion you changed or declined.
+
+2. Load these handbook records
+Save the following two lines as handbook.jsonl:
+
+{"id":"H1","topic":"returns","text":"Demo pottery returns are accepted within 14 calendar days."}
+{"id":"H2","topic":"support","text":"The demo support desk is open Monday through Friday, 09:00–17:00 UTC."}
+
+Keep the IDs when chunking or indexing. Try relational rows, documents, or vector search. Pick one for your implementation and use the database module to explain a tradeoff. To work on paper, look up each test question manually and record the record IDs you would retrieve.
+
+3. Set aside a small evaluation set
+Use these four question/expectation pairs. Write one new paraphrase without changing the facts.
+
+Q1  How long do I have to return a demo pot?    Expected: 14 calendar days. Source H1.
+Q2  Is the support desk staffed on Sunday?      Expected: No. Source H2.
+Q3  What time does the support desk close?      Expected: 17:00 UTC on weekdays. Source H2.
+Q4  Do you ship to Canada?                      Expected: Insufficient information. Neither record establishes a shipping policy.
+
+4. Connect a tool or hand off a task
+For an MCP exercise, sketch or implement lookup_handbook(query) with a structured result such as {"source_id":"H1","text":"..."}. Show a match and a miss. For A2A, describe a translator's skill in an Agent Card, then record a task ID, one intermediate state and a returned artifact. Label the interface you chose and explain why it suits the job.
+
+5. Put a person in charge of a simulated write
+A proposed action is {"action":"publish_product_card","product":"demo cup","recipient":"training board"}. Use a mock destination or a paper log. An approval should produce one simulated write. A denial should produce zero. Capture both decisions. Keep all external messages and publications simulated.
+
+6. Make a visual for the same project
+Brief: a single unbranded matte-teal ceramic cup on a cream tabletop, soft side light, no people or text. Use an image you created or have permission to use. Change one visual variable across two iterations and explain which result better fits the brief. For a video, try a gentle camera move while preserving cup shape and handle position. A two-frame hand-drawn storyboard and shot notes are the offline alternative.
+
+7. Compare two versions
+Use the same evaluation questions for both versions. For a live run, record the tool sequence, source IDs, latency and any available cost; keep credentials and private data out of traces. In an offline simulation, record the same logical steps and mark timing and cost “not measured.” Do not invent measurements.
+
+Worksheet columns
+case_id | version | retrieved IDs | answer or abstention | citation correct | review outcome | latency or not measured | notes
+
+Passing checklist
+[ ] A small code change or reviewed pseudocode passes a match and a miss.
+[ ] An answer cites the correct handbook record and the unsupported shipping question gets an abstention.
+[ ] A read-only tool exchange or agent handoff includes a request and observable result.
+[ ] The approval branch produces one simulated write and the denial branch produces none.
+[ ] An original or permissioned still, clip, or offline storyboard meets a written brief and records one revision.
+[ ] Two versions are compared on the same cases. Identify one observed regression or tradeoff and explain which version you would release.
+
+Submit a short report with your evidence table, example trace, approval/denial log, and the visual or storyboard. Label simulated work explicitly.

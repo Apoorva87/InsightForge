@@ -176,6 +176,13 @@ def lesson_findings(source: object, json_bytes: int = 0, lesson_id: object = _MI
     channel = source.get("channel")
     text("" if channel is None else channel, "/channel", MAX_TITLE)
     text(get(source, "executive_summary"), "/executive_summary")
+    if source.get("content_mode", "transcript") not in ("transcript", "study_guide"):
+        issue("lesson.content_mode", "/content_mode", "Choose transcript or study_guide.")
+    if "documentation_url" in source:
+        url = source["documentation_url"]
+        if (not isinstance(url, str) or len(url) > 2000
+                or not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?:[/?#][^\s\\<>\"']*)?", url)):
+            issue("lesson.documentation_url", "/documentation_url", "Use an HTTPS documentation link.")
     language = source.get("language")
     language = "en" if language is None else language
     if not isinstance(language, str) or len(language) > 40 or not _LANGUAGE.match(language):
@@ -468,9 +475,10 @@ def quality_findings(lesson: dict, quiz: object, facts: dict) -> list[dict]:
     def flag(code: str, path: str, message: str) -> None:
         found.append(_finding(code, path, message))
 
-    # The transcript rolls: real lines, in order, one at a time.
+    # Transcript mode requires spoken lines. Both modes share timing and quiz-evidence checks.
+    guide = lesson.get("content_mode") == "study_guide"
     for index, cue in enumerate(transcript):
-        if isinstance(cue.get("text"), str) and _PLACEHOLDER_CUE.match(cue["text"]):
+        if not guide and isinstance(cue.get("text"), str) and _PLACEHOLDER_CUE.match(cue["text"]):
             flag("quality.placeholder_transcript", f"/transcript/{index}/text",
                  "This is a study note, not a line spoken in the video.")
             break

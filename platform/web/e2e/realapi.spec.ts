@@ -356,3 +356,26 @@ test('community moderation, and badges after a real pass', async ({ browser }) =
     expect((await (await owner.request.get('/api/a/north/badges')).json()).badges).toEqual([]);
   }
 });
+
+test('study guides show official documentation, timed notes and the student lab', async ({ browser }) => {
+  const author = await as(browser, 'owner');
+  const base = test.info().project.use.baseURL!;
+  const demo = JSON.parse(readFileSync(new URL('./fixtures/if-lesson/lesson.json', import.meta.url), 'utf8'));
+  demo.content_mode = 'study_guide';
+  demo.documentation_url = 'https://example.org/docs';
+  demo.executive_summary = 'Lab https://insightforge.apoorvakarnik.top/if-viewer/static/labs/genai-tools.txt';
+  const response = await author.request.post('/api/a/north/packages', {
+    headers: { Origin: base }, data: { lesson_id: 'timed-study-guide', package: demo },
+  });
+  expect(response.status()).toBe(201);
+  await author.goto('/a/north/lessons/timed-study-guide/view?revision=1');
+  await expect(author.getByRole('heading', { name: 'Study notes' })).toBeVisible();
+  await expect(author.getByRole('button', { name: 'All notes' })).toBeVisible();
+  await expect(author.getByRole('searchbox', { name: 'Search study notes' })).toBeVisible();
+  await expect(author.getByRole('link', { name: 'Official documentation' })).toHaveAttribute('href', demo.documentation_url);
+  await expect(author.getByRole('link', { name: 'Open the student starter kit' })).toHaveAttribute('href', /\/static\/labs\/genai-tools\.txt$/);
+  const lab = await author.request.get('/if-viewer/static/labs/genai-tools.txt');
+  expect(lab.status()).toBe(200);
+  expect(await lab.text()).toContain('Passing checklist');
+  await author.context().close();
+});

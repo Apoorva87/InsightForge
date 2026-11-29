@@ -519,6 +519,9 @@ def build_lesson(work: Path, out: Optional[Path] = None, zip_path: Optional[Path
         "transcript": [_cue_out(cue) for cue in cues],
         "assets": sorted(manifest.values(), key=lambda entry: entry["sha256"]),
     }
+    for name in ("content_mode", "documentation_url"):
+        if name in source:
+            lesson[name] = source[name]
     quiz = assemble_quiz(draft, outline, source, section_ids)
     (out / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "quiz.json").write_text(json.dumps(quiz, ensure_ascii=False, indent=2), encoding="utf-8")

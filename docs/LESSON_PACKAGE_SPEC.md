@@ -35,6 +35,8 @@ UTF-8 JSON, one object. "Text" means a well-formed Unicode string with no NUL ch
 
 | Field | Type and rule |
 | --- | --- |
+| `content_mode` | Optional. Defaults to `transcript`. Use `study_guide` for original timed instructional notes. Both modes use the same cue timing, coverage and quiz checks. |
+| `documentation_url` | Optional HTTPS link to the lesson's official documentation. |
 | `schema` | `"insightforge.lesson/1"` |
 | `title` | Text, not blank, at most 200 |
 | `channel` | Text, at most 200. May be absent or null |
@@ -187,7 +189,7 @@ The site accepts a package that fails these, but the lesson would teach badly. T
 | `quality.section_transcript_empty` | Every leaf section has transcript cues |
 | `quality.section_transcript_mismatch` | Every leaf-section cue appears in the full transcript and starts inside its section |
 | `quality.cue_order`, `quality.cue_overlap` | Cues are sorted by start and do not overlap |
-| `quality.placeholder_transcript` | No cue is a "Study note" standing in for speech |
+| `quality.placeholder_transcript` | In transcript mode, no cue is a "Study note" standing in for speech |
 
 ### Warnings
 

@@ -135,6 +135,17 @@ test('package validation collects problems and preserves nested section overlaps
   });
 });
 
+test('lesson packages preserve declared study notes and validate supporting links', () => {
+  const input = { ...fixture(), content_mode: 'study_guide', documentation_url: 'https://example.org/guide' };
+  const { document } = validatePackage(input, 1000);
+  assert.equal(document.content_mode, 'study_guide');
+  assert.equal(document.documentation_url, input.documentation_url);
+  for (const invalid of [{ content_mode: 'summary' }, { documentation_url: 'javascript:alert(1)' },
+    { documentation_url: 'https://user@private.invalid/guide' }]) {
+    assert.throws(() => validatePackage({ ...input, ...invalid }, 1000));
+  }
+});
+
 test('InsightForge package staging, publication, revisions and protected assets agree with RLS', async (t) => {
   const { request, db } = await start(t);
   const upload = (user, payload) => request(user, 'POST', packages, payload);

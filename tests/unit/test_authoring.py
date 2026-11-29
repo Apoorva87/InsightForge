@@ -73,6 +73,17 @@ def test_a_complete_work_folder_builds_a_zip_that_passes_the_strict_check(tmp_pa
     assert sum(len(section["transcript"]) for section in lesson["sections"]) == len(lesson["transcript"]) == 120
 
 
+def test_study_guide_marks_original_notes_and_preserves_official_documentation(tmp_path):
+    source = make_source()
+    source.update(content_mode="study_guide", documentation_url="https://example.org/docs")
+    for cue in source["cues"]:
+        cue["text"] = "Study note — " + cue["text"]
+    built = build_lesson(write_work(tmp_path, source=source), zip_path=tmp_path / "guide.zip")
+    assert check_package(built["zip"], strict=True)["ok"]
+    assert built["lesson"]["content_mode"] == "study_guide"
+    assert built["lesson"]["documentation_url"] == source["documentation_url"]
+
+
 def test_practice_questions_are_asked_after_their_evidence_inside_their_section(tmp_path):
     built = build_lesson(write_work(tmp_path), zip_path=tmp_path / 'lesson.zip')
     sections = {section["id"]: section for section in built["lesson"]["sections"]}
