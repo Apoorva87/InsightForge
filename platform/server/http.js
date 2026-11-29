@@ -11,6 +11,10 @@ import {
 } from './community.js';
 import { listPackages, readPackageAsset, stagePackage, storePackageAsset, viewPackage } from './insightforge.js';
 import { readQuiz, recordPractice, submitQuiz } from './insightforge-quiz.js';
+import {
+  bearerToken, claimStudioJob, createStudioLesson, createWorkerKey, deleteStudioLesson, finishStudioJob, listStudio,
+  queueStudioJob, readStudioBuild, readStudioLesson, revokeWorkerKey, saveStudioLesson, studioBodyLimit, studioResultLimit,
+} from './studio.js';
 import { assetHash, packageAssetLimit, packageByteLimit } from './insightforge-package.js';
 import { loadViewerShell, renderViewer, serveViewerStatic, viewerStaticBase } from './insightforge-viewer.js';
 import { User } from '../fixtures/data.js';
@@ -249,6 +253,18 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
         if (wantsHtml(req)) return res.writeHead(303, { Location: identity.returnTo ?? '/', 'Cache-Control': 'no-store' }).end();
         return reply(res, 200, result);
       }
+      // The Studio worker signs in with a key, not a session. It reaches only its own academy's queue.
+      if (path === '/api/studio-worker/claim' && method === 'POST') {
+        const job = await claimStudioJob(db, bearerToken(req));
+        return job ? reply(res, 200, job) : res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+      }
+      if (parts.length === 6 && path.startsWith('/api/studio-worker/jobs/') && parts[5] === 'result'
+        && uuid.test(parts[4]) && method === 'POST') {
+        const token = bearerToken(req);
+        if (!token) throw unavailable();
+        await finishStudioJob(db, token, parts[4], await bufferedBody(req, studioResultLimit));
+        return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+      }
       const user = sessions.user(req);
       if (!user) throw unavailable();
       if (path === '/api/academies' && method === 'GET') {
@@ -279,6 +295,38 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
             'Content-Security-Policy': "default-src 'none'", 'Vary': 'Cookie',
             'Cache-Control': 'private, max-age=3600' });
           return res.end(Buffer.from(asset.bytes));
+        }
+      }
+      if (resource === 'studio') {
+        const [kind, id, action] = tail;
+        const studioBody = () => bufferedBody(req, studioBodyLimit);
+        const done = () => res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+        if (!tail.length && method === 'GET') return reply(res, 200, await listStudio(db, user, academy));
+        if (kind === 'lessons' && tail.length === 1 && method === 'POST') {
+          return reply(res, 201, await createStudioLesson(db, user, academy, await readBody()));
+        }
+        if (kind === 'lessons' && uuid.test(id ?? '')) {
+          if (tail.length === 2 && method === 'GET') return reply(res, 200, await readStudioLesson(db, user, academy, id));
+          if (tail.length === 2 && method === 'PUT') {
+            return reply(res, 200, await saveStudioLesson(db, user, academy, id, await studioBody()));
+          }
+          if (tail.length === 2 && method === 'DELETE') {
+            await deleteStudioLesson(db, user, academy, id);
+            return done();
+          }
+          if (tail.length === 3 && action === 'built' && method === 'GET') {
+            return reply(res, 200, await readStudioBuild(db, user, academy, id));
+          }
+          if (tail.length === 3 && ['draft', 'revise', 'build'].includes(action) && method === 'POST') {
+            return reply(res, 202, await queueStudioJob(db, user, academy, id, action, await readBody()));
+          }
+        }
+        if (kind === 'keys' && tail.length === 1 && method === 'POST') {
+          return reply(res, 201, await createWorkerKey(db, user, academy, await readBody()));
+        }
+        if (kind === 'keys' && tail.length === 2 && uuid.test(id) && method === 'DELETE') {
+          await revokeWorkerKey(db, user, academy, id);
+          return done();
         }
       }
       if (resource === 'members') {

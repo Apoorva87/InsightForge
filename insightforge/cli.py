@@ -277,6 +277,40 @@ def lesson_review(
         _fail(exc.problems)
 
 
+@app.command("studio-worker")
+def studio_worker(
+    site: str = typer.Option("http://127.0.0.1:4178", "--site", help="The academy site's address"),
+    token_file: Path = typer.Option(Path("~/.insightforge/studio-worker.key"), "--token-file",
+                                    help="File holding the worker key created in Studio"),
+    model_cli: str = typer.Option("claude", "--model-cli", help="Local model tool that writes the drafts: claude or codex"),
+    once: bool = typer.Option(False, "--once", help="Handle at most one waiting job, then exit"),
+) -> None:
+    """Draft, revise and build Lesson Studio jobs for the academy site, using a model tool on this machine."""
+    import os
+
+    from insightforge.quizgen import QuizGenerationError, run_model_cli
+    from insightforge.studio_worker import StudioClient, WorkerError, run_worker
+
+    token = os.environ.get("INSIGHTFORGE_STUDIO_KEY", "").strip()
+    path = token_file.expanduser()
+    if not token and path.is_file():
+        token = path.read_text(encoding="utf-8").strip()
+    if not token:
+        _fail([f"No worker key. Create one on the site's Studio page and save it in {path} "
+               "(or set INSIGHTFORGE_STUDIO_KEY)."])
+    try:
+        runner = run_model_cli(model_cli, timeout=900)
+    except QuizGenerationError as exc:
+        _fail([str(exc)])
+    typer.echo(f"Watching {site} for Studio jobs, writing with `{model_cli}`. Press Ctrl-C to stop.")
+    try:
+        run_worker(StudioClient(site, token), runner, once=once, log=typer.echo)
+    except WorkerError as exc:
+        _fail([str(exc)])
+    except KeyboardInterrupt:
+        typer.echo("Stopped.")
+
+
 @app.command("audio-summary")
 def audio_summary(
     output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory"),
