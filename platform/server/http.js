@@ -177,7 +177,7 @@ function reply(res, status, body) {
 const invitationPath = '/api/auth/invitations';
 const escapeHtml = (value) =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const wantsHtml = (req) => req.headers.accept?.includes('text/html');
+export const wantsHtml = (req) => req.headers.accept?.includes('text/html');
 
 function invitationsPage(res, invitations, returnTo) {
   const items = invitations.map(({ id, name, roles }) =>

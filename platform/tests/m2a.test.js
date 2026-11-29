@@ -73,6 +73,46 @@ test('local OpenID Connect signs in through the callback and rejects reused or m
   assert.equal((await get(wrong, { Cookie: otherCookie })).status, 404);
 });
 
+test('OpenID Connect redirects browser callback failures and keeps JSON 404 responses for API callers', async (t) => {
+  const { get } = await start(t, { localOAuth: true });
+  const html = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+  async function assertRedirect(path, status, cookie) {
+    const response = await get(path, { ...html, ...(cookie && { Cookie: cookie }) });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/?sign_in=' + status);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.match(response.headers.get('set-cookie'), /edumentor_oauth=; .*Max-Age=0/);
+    assert.equal(response.headers.getSetCookie().length, 1);
+    assert.equal(await response.text(), '');
+  }
+  const login = await get('/api/auth/sign-in?return_to=/a/north');
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const chooser = new URL(login.headers.get('location'));
+  const cancellation = new URLSearchParams({
+    error: 'access_denied', state: chooser.searchParams.get('state'), error_description: 'Provider detail',
+  });
+  await assertRedirect('/api/auth/callback?' + cancellation, 'cancelled', cookie);
+
+  chooser.searchParams.set('identity', 'sam');
+  const accepted = await get(chooser);
+  await assertRedirect(accepted.headers.get('location'), 'failed', cookie);
+  await assertRedirect('/api/auth/callback?error=server_error', 'failed');
+  await assertRedirect('/api/auth/callback', 'failed');
+
+  const nextLogin = await get('/api/auth/sign-in');
+  const nextCookie = nextLogin.headers.get('set-cookie').split(';')[0];
+  await assertRedirect('/api/auth/callback?code=ignored&state=wrong', 'failed', nextCookie);
+
+  for (const path of ['/api/auth/callback?' + cancellation, '/api/auth/callback?error=server_error', '/api/auth/callback']) {
+    const response = await get(path, { Accept: 'application/json' });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { error: 'Unavailable' });
+  }
+});
+
 test('an academy educator uploads caption assets, previews them and can safely retry', async (t) => {
   const { post, get, signIn, db } = await start(t);
   const [dana, sam, pat] = await Promise.all(['dana', 'sam', 'pat'].map(signIn));
