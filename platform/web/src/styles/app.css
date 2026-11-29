@@ -811,3 +811,10 @@ button.em-studio-line-text:hover { background: var(--em-mark); box-shadow: inset
 .em-auth-switch a { font-weight: 600; }
 .em-auth-foot { font-size: var(--em-fs-meta); color: var(--em-ink-2); padding-top: 14px; border-top: 1px solid var(--em-line); text-wrap: pretty; }
 @media (max-width: 480px) { .em-auth-card { padding: 28px 22px 22px; border-radius: 16px; } }
+
+.em-study-links { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--em-line); }
+.em-study-links li { border-bottom: 1px solid var(--em-line); }
+.em-study-links a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 14px 4px; font-weight: 600; }
+.em-study-links small { white-space: nowrap; color: var(--em-ink-2); font-weight: 400; }
+.em-study-lessons { list-style: decimal; padding-inline-start: 2rem; }
+.em-study-lessons li::marker { color: var(--em-ink-2); font-variant-numeric: tabular-nums; }

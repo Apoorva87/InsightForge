@@ -28,7 +28,10 @@ export function LessonLibrary() {
       {membership && canAuthor(membership.roles) && <StaffBand academy={academy} name={membership.name} roles={membership.roles} />}
       <div className="em-library-head">
         <h1 className="em-page-title">Your lessons</h1>
-        <Link className="em-library-badges" to={`/a/${encodeURIComponent(academy)}/badges`}>My badges</Link>
+        <nav className="em-actions" aria-label="Library">
+          <Link className="em-library-badges" to={`/a/${encodeURIComponent(academy)}/collections`}>Courses and playlists</Link>
+          <Link className="em-library-badges" to={`/a/${encodeURIComponent(academy)}/badges`}>My badges</Link>
+        </nav>
       </div>
       {library.status === 'error' && (
         <p role="alert">Couldn’t load your lessons. Reload the page to try again.</p>
