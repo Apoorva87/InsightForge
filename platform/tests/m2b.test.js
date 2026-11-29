@@ -111,7 +111,7 @@ test('authoring, scoped grants, corrections and group rollups agree through the 
   assert.equal(report.learner_count, 2);
   assert.equal(report.courses.length, 1);
   assert.deepEqual(report.courses[0].lessons, [{
-    lesson_id: asset.lesson_id, title: asset.title, completed: 1, started: 0, not_started: 1,
+    lesson_id: asset.lesson_id, title: asset.title, completed: 1, started: 0, not_started: 1, quiz: null,
   }]);
   assert.equal(report.courses[0].learners_completed, 1);
   assert.deepEqual(report.learners.map((person) => person.courses), [

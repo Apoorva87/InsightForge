@@ -5,6 +5,7 @@ import {
 } from './academy-staff.js';
 import { acceptInvitation, inviteMember, pendingInvitations } from './identity.js';
 import { listPackages, readPackageAsset, stagePackage, storePackageAsset, viewPackage } from './insightforge.js';
+import { readQuiz, recordPractice, submitQuiz } from './insightforge-quiz.js';
 import { assetHash, packageAssetLimit, packageByteLimit } from './insightforge-package.js';
 import { loadViewerShell, renderViewer, serveViewerStatic, viewerStaticBase } from './insightforge-viewer.js';
 import { User } from '../fixtures/data.js';
@@ -303,6 +304,18 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
           return reply(res, result.status, result.body);
         }
         const [lesson, revisions, revisionText, action] = tail;
+        if (stableId.test(lesson ?? '') && revisions === 'quiz') {
+          if (method === 'GET' && tail.length === 2) {
+            return reply(res, 200, await readQuiz(db, user, academy, lesson));
+          }
+          if (method === 'POST' && tail.length === 3 && revisionText === 'attempts') {
+            return reply(res, 200, await submitQuiz(db, user, academy, lesson, await readBody()));
+          }
+          if (method === 'POST' && tail.length === 3 && revisionText === 'practice') {
+            await recordPractice(db, user, academy, lesson, await readBody());
+            return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+          }
+        }
         const revision = Number(revisionText);
         if (stableId.test(lesson ?? '') && revisions === 'revisions'
           && /^[1-9][0-9]*$/.test(revisionText) && positiveRevision(revision)) {

@@ -1,13 +1,14 @@
 import { scopedRequest } from '../db/database.js';
 import { canonicalJson, sha256 } from './bundles.js';
 import { validatePackage } from './insightforge-package.js';
+import { ownQuizSummary, storeQuiz, viewerQuiz } from './insightforge-quiz.js';
 import { academyId, conflict, first, lockLesson, RequestError, staffRequest, storeBundle, unavailable } from './library.js';
 
 export function stagePackage(db, user, slug, readUpload) {
   return staffRequest(db, user, slug, ['admin'], async (tx, academy) => {
     const { body, bytes } = readUpload();
     const parsed = validatePackage(body, bytes);
-    const { manifest, uploadDigest, document, assets, warnings, cues, chapters } = parsed;
+    const { manifest, uploadDigest, document, assets, warnings, cues, chapters, quiz } = parsed;
     const lesson = manifest.lesson_id;
     await lockLesson(tx, academy, lesson);
     const existing = await first(tx, `
@@ -29,6 +30,7 @@ export function stagePackage(db, user, slug, readUpload) {
         INSERT INTO public.lesson_packages (academy_id, lesson_id, revision, document)
         VALUES ($1, $2, $3, $4)
       `, [academy, lesson, revision, JSON.stringify(document)]);
+      if (quiz) await storeQuiz(tx, [academy, lesson, revision], quiz);
       const rows = JSON.stringify(assets);
       await tx.query(`
         INSERT INTO public.package_assets (academy_id, sha256, content_type, size_bytes)
@@ -60,6 +62,7 @@ export function stagePackage(db, user, slug, readUpload) {
       lesson_id: lesson, revision, missing_assets: rows.map((row) => row.sha256), warnings,
       cue_count: cues.length, section_count: chapters.length,
       still_count: assets.filter((asset) => asset.role === 'still').length,
+      quiz: quiz ? { practice_count: quiz.practice.length, graded_count: quiz.graded.length } : null,
     } };
   });
 }
@@ -127,15 +130,23 @@ const livePackages = `
   FROM public.lesson_packages p
   JOIN public.lessons l ON (l.academy_id, l.id, l.current_revision) = (p.academy_id, p.lesson_id, p.revision)
   JOIN public.lesson_revisions r ON (r.academy_id, r.lesson_id, r.revision) = (p.academy_id, p.lesson_id, p.revision)
-  WHERE p.academy_id = $1 AND r.published_at IS NOT NULL
 `;
+
+const liveFilter = 'WHERE p.academy_id = $1 AND r.published_at IS NOT NULL';
 
 export function listPackages(db, user, slug) {
   return scopedRequest(db, user, async (tx) => {
     const academy = await academyId(tx, slug);
     const { rows } = await tx.query(`
-      SELECT p.lesson_id, p.revision, r.title, r.youtube_id, r.duration_s, p.document->>'channel' AS channel
-      ${livePackages} ORDER BY r.title, p.lesson_id
+      SELECT p.lesson_id, p.revision, r.title, r.youtube_id, r.duration_s, p.document->>'channel' AS channel,
+        CASE WHEN q.revision IS NOT NULL THEN jsonb_build_object(
+          'graded_count', jsonb_array_length(q.graded), 'pass_percent', q.pass_percent,
+          'best', result.best, 'attempts', COALESCE(result.attempts, 0)
+        ) END AS quiz
+      ${livePackages}
+      LEFT JOIN public.lesson_quizzes q ON (q.academy_id, q.lesson_id, q.revision) =
+        (p.academy_id, p.lesson_id, p.revision)
+      ${ownQuizSummary} ${liveFilter} ORDER BY r.title, p.lesson_id
     `, [academy]);
     return rows;
   });
@@ -145,13 +156,20 @@ export function viewPackage(db, user, slug, lesson, revision) {
   return scopedRequest(db, user, async (tx) => {
     const academy = await academyId(tx, slug);
     const result = revision === undefined
-      ? await first(tx, `SELECT p.document ${livePackages} AND p.lesson_id = $2`, [academy, lesson])
+      ? await first(tx, `SELECT p.document, p.revision ${livePackages} ${liveFilter} AND p.lesson_id = $2`, [academy, lesson])
       : await first(tx, `
-          SELECT document FROM public.lesson_packages
+          SELECT document, revision FROM public.lesson_packages
           WHERE (academy_id, lesson_id, revision) = ($1, $2, $3)
             AND academy_id IN (SELECT edumentor_private.author_academies())
         `, [academy, lesson, revision]);
     if (!result) throw unavailable();
-    return result.document;
+    const { name: academy_name } = await first(tx, 'SELECT name FROM public.academies WHERE id = $1', [academy]);
+    const library_url = '/a/' + slug;
+    const quiz = await viewerQuiz(tx, [academy, lesson, result.revision], revision !== undefined);
+    if (quiz) quiz.storage_key = sha256(canonicalJson([user, academy, lesson, result.revision, revision !== undefined]));
+    return { ...result.document, quiz,
+      quiz_base: quiz && revision === undefined ? '/api/a/' + slug + '/lessons/' + lesson + '/quiz' : null,
+      nav: { library_url, badges_url: library_url + '/badges', academy_name },
+    };
   });
 }

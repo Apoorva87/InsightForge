@@ -73,13 +73,13 @@ test('migration applies from empty and rerun is a no-op; catalog fails and recov
   t.after(() => db.close());
   assert.equal(await migrate(db, { postgres: usePostgres }), false);
   const baseline = await verifyCatalog(db);
-  assert.equal(baseline.length, 23);
+  assert.equal(baseline.length, 27);
   await addCanary(db);
   await assert.rejects(verifyCatalog(db), /catalog_canary missing authenticated policy/);
   t.diagnostic('Detected intentionally unprotected catalog_canary');
   await db.exec('DROP TABLE public.catalog_canary');
   assert.deepEqual(await verifyCatalog(db), baseline);
-  t.diagnostic('Catalog recovered after removing canary, 23 scoped tables');
+  t.diagnostic('Catalog recovered after removing canary, 27 scoped tables');
 });
 
 test('development sign-in requires opt-in, loopback host and same-origin requests', async (t) => {
@@ -255,8 +255,8 @@ test('Phase A publication, API isolation, progress and revocation', async (t) =>
   assert.deepEqual(await request(undefined, 'GET', northDrafts), unavailable);
   t.diagnostic(`${draftListChecks} draft-list checks across the same identities and academies`);
   const matrixChecks = await checkMatrix(request, await verifyCatalog(db));
-  assert.equal(matrixChecks, 736);
-  t.diagnostic(`${matrixChecks} HTTP CRUD checks across 4 identities, 2 academies and all 23 relations`);
+  assert.equal(matrixChecks, 864);
+  t.diagnostic(`${matrixChecks} HTTP CRUD checks across 4 identities, 2 academies and all 27 relations`);
 
   // A published correction reaches Sam and preserves progress on the same video.
   const newer = patchManifest(north, (m) => { m.revision = 2; m.title += ' revised'; });

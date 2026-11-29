@@ -1,5 +1,6 @@
 import { canonicalJson, sha256, stableId } from './bundles.js';
 import { RequestError } from './library.js';
+import { validateQuiz } from './insightforge-quiz-package.js';
 
 export const packageByteLimit = 60 * 1024 * 1024;
 export const packageAssetLimit = 5 * 1024 * 1024;
@@ -231,7 +232,8 @@ export function validatePackage(body, jsonBytes) {
     id: 'chapter-' + (index + 1), heading,
     first_cue_id: (cues.find(({ end_s }) => end_s > start) ?? cues.at(-1)).id,
   }));
-  const uploadDigest = sha256(canonicalJson({ lessonId, document }));
+  const quiz = Object.hasOwn(body, 'package') && body.quiz != null ? validateQuiz(body.quiz, duration, sectionIds) : null;
+  const uploadDigest = sha256(canonicalJson(quiz ? { lessonId, document, quiz } : { lessonId, document }));
   const manifest = { lesson_id: lessonId, title, youtube_id: id, duration_s: duration, language };
-  return { manifest, uploadDigest, document, cues, chapters, summary, warnings, assets };
+  return { manifest, uploadDigest, document, cues, chapters, summary, warnings, assets, quiz };
 }
