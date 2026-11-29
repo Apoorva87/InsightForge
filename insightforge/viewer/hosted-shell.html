@@ -797,8 +797,8 @@
     .about-lesson summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     .summary-box { max-height: none; background: var(--wash); font-family: var(--serif); font-size: 16px; }
     .chat-panel { margin-top: 22px; background: var(--card); border-color: var(--line); }
-    .rightpane { background: var(--card); border-left: 1px solid var(--line); overflow: hidden; }
-    .practice { flex: 0 1 auto; max-height: 72%; overflow: auto; padding: 18px 22px 16px; border-bottom: 1px solid var(--line); }
+    .rightpane { background: var(--paper); border-left: 1px solid var(--line); overflow: hidden; }
+    .practice { box-sizing: border-box; flex: 0 0 50%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 22px 16px; border-bottom: 1px solid var(--line); }
     .rightpane .practice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; padding: 0; border: 0; background: none; }
     .practice-head h2, .transcript-head h2 { font: 600 15px var(--sans); }
     .practice-meta { font-size: 13px; color: var(--ink2); }
@@ -826,7 +826,7 @@
     .feedback.miss b { color: var(--clay-text); }
     .q-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     .q-actions .hint { font-size: 13px; color: var(--ink2); margin-left: auto; }
-    .transcript-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 180px; }
+    .transcript-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
     .rightpane .transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px 8px; border: 0; background: none; }
     .transcript-tabs { padding: 0; gap: 6px; }
     .transcript-tabs button { padding: 5px 10px; font-size: 13px; }
@@ -878,14 +878,14 @@
     }
     @media (max-width: 900px) {
       .app { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0; }
-      .main, .rightpane { display: contents; }
+      .main { display: contents; }
+      .rightpane { order: 3; height: calc(100vh - 56px); height: calc(100dvh - 56px); margin-top: 14px; border: 0; border-top: 1px solid var(--line); }
       .lesson-head { order: 1; padding: 14px 16px 0; margin: 0; }
       .video-shell, .video-shell.streaming { order: 2; padding: 10px 16px 0; }
-      .practice { order: 3; max-height: none; border-top: 1px solid var(--line); margin-top: 14px; padding: 16px; background: var(--card); }
+      .practice { padding: 16px; }
       .section-card { order: 4; padding: 0 16px; }
       .about-lesson { order: 5; margin: 18px 16px 0; }
       .chat-panel { order: 6; margin: 18px 16px 0; }
-      .transcript-pane { order: 7; margin-top: 20px; border-top: 1px solid var(--line); background: var(--card); max-height: 70vh; }
       .topbar { padding: 0 16px; gap: 12px; }
       .back-link { white-space: nowrap; }
       .academy-name { display: none; }
@@ -1739,7 +1739,7 @@
         button.dataset.start = String(line.start);
         button.dataset.end = String(line.end);
         button.innerHTML = `<span class="stamp">${escapeHtml(line.timestamp)}</span><span>${escapeHtml(line.text)}</span>`;
-        button.addEventListener("click", () => seekTo(line.start, false));
+        button.addEventListener("click", () => seekTo(line.start, Boolean(sourceVideo && !sourceVideo.paused)));
         transcriptList.appendChild(button);
       });
       syncTranscriptHighlight();
