@@ -6,7 +6,7 @@ import * as oidc from 'openid-client';
 import {
   ensureIdentityMode, googleIssuer, normalizeEmail, pendingInvitations, resolveIdentity, seedFixtureIdentities,
 } from './identity.js';
-import { localRequest } from './http.js';
+import { localRequest, wantsHtml } from './http.js';
 import { unavailable } from './library.js';
 import { createLocalIdp } from './local-idp.js';
 
@@ -101,7 +101,14 @@ export async function configureOAuth(db, env, { fixtures = false, localLaunch = 
         const entry = pending.get(key);
         pending.delete(key);
         res.setHeader('Set-Cookie', `${cookieName}=; Path=${callbackPath}; HttpOnly; SameSite=Lax; Max-Age=0`);
-        if (!entry || entry.expires <= Date.now()) throw unavailable();
+        function failCallback() {
+          if (!wantsHtml(req)) throw unavailable();
+          const status = url.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'failed';
+          res.writeHead(303, { Location: '/?sign_in=' + status, 'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer' }).end();
+          return true;
+        }
+        if (url.searchParams.has('error') || !entry || entry.expires <= Date.now()) return failCallback();
         let claims;
         try {
           const tokens = await oidc.authorizationCodeGrant(client, url, {
@@ -109,16 +116,22 @@ export async function configureOAuth(db, env, { fixtures = false, localLaunch = 
           });
           claims = tokens.claims();
         } catch {
-          throw unavailable();
+          return failCallback();
         }
         const email = normalizeEmail(claims?.email);
         if (!claims?.sub || !email || claims.email_verified !== true || (local && !email.endsWith('@edumentor.test'))) {
-          throw unavailable();
+          return failCallback();
         }
-        const user = await resolveIdentity(db, metadata.issuer, claims.sub, claims.name, email);
-        const identity = { user, issuer: metadata.issuer, email, returnTo: entry.returnTo };
-        const invitations = await pendingInvitations(db, identity);
-        sessions.issueOAuth(req, res, identity);
+        let invitations;
+        try {
+          const user = await resolveIdentity(db, metadata.issuer, claims.sub, claims.name, email);
+          const identity = { user, issuer: metadata.issuer, email, returnTo: entry.returnTo };
+          invitations = await pendingInvitations(db, identity);
+          sessions.issueOAuth(req, res, identity);
+        } catch (error) {
+          console.error('OAuth callback could not resolve a local session', error.code ?? error.name);
+          return failCallback();
+        }
         res.writeHead(303, { Location: invitations.length ? '/api/auth/invitations' : entry.returnTo,
           'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }).end();
         return true;
