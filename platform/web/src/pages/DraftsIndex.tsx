@@ -4,7 +4,6 @@ import { keys, paths } from '../api/client';
 import type { DraftIndex } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
-import { useCrumbs } from '../app/AcademyShell';
 import { UnavailablePage } from './UnavailablePage';
 
 /** /a/:academy/admin/drafts: every lesson revision in the academy, newest first (admins and publishers). */
@@ -12,7 +11,6 @@ export function DraftsIndex() {
   const { academy = '' } = useParams();
   const { scope } = useApp();
   const index = useScopedQuery<DraftIndex>(scope, keys.drafts(academy), paths.drafts(academy));
-  useCrumbs({ lesson: 'Drafts' });
   useEffect(() => {
     document.title = 'Drafts · InsightForge';
   }, []);

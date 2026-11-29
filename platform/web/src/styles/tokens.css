@@ -1,77 +1,81 @@
-/* Academy design tokens: "pen and highlighter".
-   A cool white page, blue-black ink, pen blue for anything you can act on, and one highlighter yellow that
-   marks where you are: the transcript line being spoken, the watched part of the time ruler, the current step.
+/* Academy design tokens: "flight deck", drawn the way Apple draws.
+   A cool page, blue-black ink, one ion blue for anything you can act on or that marks where you are, and amber
+   for checkpoints and warnings. Type is the system face (San Francisco on Apple devices). Surfaces are quiet,
+   bars are translucent, controls are capsules and corners are continuous and generous.
    The site and the InsightForge lesson viewer (insightforge/storage/html_export.py, _LEARN_CSS) share these
-   values, so they read as one product. Light and dark follow the device's prefers-color-scheme.
+   values, so they read as one product.
+   Light or dark follows the device unless the person picks one in the account menu; that choice is stored as
+   localStorage "if-appearance" and applied as data-theme on <html> (src/lib/appearance.ts; the viewer reads the
+   same key).
    Ratios are WCAG 2.2 relative-luminance contrast; text pairs are >= 4.5:1, non-text marks >= 3:1.
    Token names are unchanged from earlier milestones so components keep their meaning. */
 :root {
   color-scheme: light dark;
 
   /* surfaces */
-  --em-paper: #F4F6FA;        /* page: cool white */
+  --em-paper: #F2F4F8;        /* page */
   --em-panel: #FFFFFF;        /* cards, menus, inputs */
-  --em-rail: #E8ECF4;         /* wash: hover, selected nav, pills */
-  --em-line: #D3DAE6;         /* hairlines, card borders */
-  --em-stage: #0B1020;        /* video stage and thumbnails */
-  --em-stage-raised: #18203A;
+  --em-rail: #E7ECF6;         /* wash: hover, selected nav, segmented tracks */
+  --em-line: #D3DAE8;         /* hairlines, card borders */
+  --em-stage: #0A0F1C;        /* video stage and thumbnails */
+  --em-stage-raised: #131C31;
 
   /* text */
-  --em-ink: #0F1730;          /* 16.4:1 on paper, 14.9:1 on action tint, 13.6:1 on the highlighter */
-  --em-ink-2: #4B5672;        /* 6.8:1 on paper, 7.3:1 on panel, 6.2:1 on rail */
-  --em-on-stage: #E9EDF8;     /* 16:1 on stage */
-  --em-on-stage-2: #A7B1CC;   /* 8.8:1 on stage */
+  --em-ink: #0B1326;          /* 17:1 on paper */
+  --em-ink-2: #4A5878;        /* 6.6:1 on paper, 7.2:1 on panel, 6.0:1 on rail */
+  --em-on-stage: #F2F5FC;
+  --em-on-stage-2: #9AA8C7;   /* 7.9:1 on stage */
 
-  /* action: pen blue */
-  --em-action: #2340D0;       /* text, links: 7.1:1 on paper, 7.7:1 on panel, 6.5:1 on rail */
-  --em-action-fill: #2340D0;  /* fills under text: buttons, filled badges */
-  --em-on-action: #FFFFFF;    /* 7.7:1 on the fill */
-  --em-action-tint: #E6EBFF;  /* selected row, pill; action on it 6.5:1 */
+  /* action: ion blue */
+  --em-action: #1B45E0;       /* text, links: 6.6:1 on paper, 7.2:1 on panel */
+  --em-action-fill: #1B45E0;  /* fills under text: buttons, filled badges */
+  --em-on-action: #FFFFFF;    /* 7.2:1 on the fill */
+  --em-action-tint: #E3EAFF;  /* selected row, pill; action on it 5.9:1 */
 
-  /* highlighter: "you are here" */
-  --em-mark: #FFE066;         /* ink on it 13.6:1 */
-  --em-mark-edge: #B58B00;    /* 3.1:1 on paper: the bar beside a highlighted line */
+  /* "you are here": the line being spoken, the current step */
+  --em-mark: #DCE5FF;         /* ink on it 14:1 */
+  --em-mark-edge: #1B45E0;    /* the bar beside the current line */
 
   /* correct / passed */
-  --em-ok: #1B6A48;           /* 6.1:1 on paper */
-  --em-on-ok: #FFFFFF;        /* 6.6:1 on ok */
-  --em-ok-tint: #DCF1E5;      /* ok on it 5.5:1 */
+  --em-ok: #1B6A48;           /* 6.0:1 on paper */
+  --em-on-ok: #FFFFFF;
+  --em-ok-tint: #DCF1E5;
 
   /* time ruler and margin (lesson page) */
-  --em-track: #2B3555;        /* unwatched track on stage (decorative base) */
-  --em-watched-stage: #FFD84A;/* watched on stage: highlighter, 13.7:1 on stage */
-  --em-watched-paper: #2340D0;/* watched margin on paper; 7.1:1 */
-  --em-unwatched-paper: #B9C2D4; /* 1px hairline; shape, not colour, marks it unwatched */
+  --em-track: #2A3757;        /* unwatched track on stage */
+  --em-watched-stage: #7AA2FF;/* watched on stage; 7.6:1 on stage */
+  --em-watched-paper: #1B45E0;
+  --em-unwatched-paper: #B9C2D4;
   --em-playhead: #FFFFFF;
 
-  /* review / warnings */
-  --em-amber: #855608;        /* 5.8:1 on paper */
-  --em-amber-tint: #F8E9C6;   /* amber text on it 5.2:1 */
-  --em-amber-stage: #FFD84A;
+  /* checkpoints, review, warnings: amber */
+  --em-amber: #8A4B00;        /* 6.3:1 on paper */
+  --em-amber-tint: #F8E9C6;   /* amber text on it 5.4:1 */
+  --em-amber-stage: #FFC457;
 
   /* focus */
-  --em-focus: #2340D0;        /* 3px ring: 7.1:1 on paper, 6.5:1 on action tint */
-  --em-focus-stage: #FFD84A;  /* 3px ring on the stage; 13.7:1 */
+  --em-focus: #1B45E0;
+  --em-focus-stage: #FFC457;
 
   /* per-academy mark */
-  --em-academy: #0F1730;
-  --em-on-academy: #FFE066;   /* 13.6:1 */
+  --em-academy: #1B45E0;
+  --em-on-academy: #FFFFFF;
 
-  --em-shadow: color-mix(in srgb, #0F1730 14%, transparent);
+  --em-shadow: color-mix(in srgb, #142350 14%, transparent);
 
-  /* type: Bricolage Grotesque for titles, Atkinson Hyperlegible Next for everything read or pressed.
-     --em-serif keeps its old name and now means "the display face". */
-  --em-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  /* type: the system face for everything. --em-serif and --em-display keep their old names and mean "titles". */
+  --em-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --em-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
   --em-serif: var(--em-display);
-  --em-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --em-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --em-fs-meta: 12.5px;   /* timestamps, ruler labels */
   --em-fs-ui: 13.5px;     /* controls, kickers */
   --em-fs-body: 14.5px;   /* transcript cues */
   --em-fs-read: 15px;     /* notes, page body */
-  --em-fs-q: 17px;        /* question prompts, key idea (serif) */
-  --em-fs-h3: 18px;       /* chapter headings in transcript (serif) */
-  --em-fs-h2: 22px;       /* panel titles (serif) */
-  --em-fs-h1: 30px;       /* page titles (serif) */
+  --em-fs-q: 17px;        /* question prompts, key idea */
+  --em-fs-h3: 18px;       /* chapter headings in transcript */
+  --em-fs-h2: 22px;       /* panel titles */
+  --em-fs-h1: 34px;       /* page titles: Apple's large title */
 
   /* layout at 1280 x 800 */
   --em-topbar-h: 52px;        /* kept from M1: 8 transcript lines stay visible at 1280 x 800 */
@@ -80,57 +84,104 @@
   --em-side-w: 380px;         /* right column; 400px at >= 1440 */
   --em-video-w: 640px;        /* minimum; 16:9 => 360px tall */
   --em-cue-min-h: 27px;
-  --em-radius-s: 4px;         /* video, ruler */
-  --em-radius-m: 10px;        /* buttons, inputs */
-  --em-radius-l: 12px;        /* choice cards, rows */
-  --em-radius-card: 16px;     /* cards */
+  --em-radius-s: 6px;         /* video, ruler, segments inside a control */
+  --em-radius-m: 8px;         /* inputs, menu rows, nav items */
+  --em-radius-l: 12px;        /* cards, menus, choice rows */
+  --em-radius-card: 12px;     /* cards */
+  --em-radius-pill: 999px;    /* buttons */
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
-/* Dark: the same roles, measured the same way. */
+/* Dark: the same roles, measured the same way. Written twice: once for a device set to dark with no choice
+   made, once for a person who chose dark. Keep the two blocks identical. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --em-paper: #0D1222;
-    --em-panel: #151B30;
-    --em-rail: #1E2643;
-    --em-line: #2F3A5C;
-    --em-stage: #070A14;
-    --em-stage-raised: #151B30;
+  :root:not([data-theme="light"]) {
+    --em-paper: #0A0F1C;
+    --em-panel: #131C31;
+    --em-rail: #1B2742;
+    --em-line: #2A3757;
+    --em-stage: #060912;
+    --em-stage-raised: #131C31;
 
-    --em-ink: #E9EDF8;        /* 15.9:1 on paper, 10.9:1 on action tint, 8.5:1 on the highlighter */
-    --em-ink-2: #A7B1CC;      /* 8.7:1 on paper, 8.0:1 on panel, 6.9:1 on rail */
-    --em-on-stage: #E9EDF8;
-    --em-on-stage-2: #A7B1CC;
+    --em-ink: #F2F5FC;        /* 17:1 on paper */
+    --em-ink-2: #9AA8C7;      /* 7.9:1 on paper, 6.9:1 on panel, 6.0:1 on rail */
+    --em-on-stage: #F2F5FC;
+    --em-on-stage-2: #9AA8C7;
 
-    --em-action: #A3B4FF;     /* 9.3:1 on paper, 8.6:1 on panel, 7.4:1 on rail */
-    --em-action-fill: #3550E0;/* fill edge 3.0:1 against the page */
-    --em-on-action: #FFFFFF;  /* 6.2:1 on the fill */
-    --em-action-tint: #222E63;/* action on it 6.4:1 */
+    --em-action: #7AA2FF;     /* 7.6:1 on paper, 6.6:1 on panel */
+    --em-action-fill: #7AA2FF;
+    --em-on-action: #071022;  /* 7.5:1 on the fill */
+    --em-action-tint: #1B2A52;/* action on it 5.4:1 */
 
-    --em-mark: #4A4312;       /* a highlighter stroke seen on a dark page */
-    --em-mark-edge: #FFD84A;
+    --em-mark: #1F2C52;
+    --em-mark-edge: #7AA2FF;
 
-    --em-ok: #7FD1A6;         /* 10.3:1 on paper */
-    --em-on-ok: #0D1222;
-    --em-ok-tint: #16382B;    /* ok on it 7.1:1 */
+    --em-ok: #7FD1A6;
+    --em-on-ok: #0A0F1C;
+    --em-ok-tint: #16382B;
 
-    --em-track: #2B3555;
-    --em-watched-stage: #FFD84A;
-    --em-watched-paper: #A3B4FF;
+    --em-track: #2A3757;
+    --em-watched-stage: #7AA2FF;
+    --em-watched-paper: #7AA2FF;
     --em-unwatched-paper: #4A5578;
     --em-playhead: #FFFFFF;
 
-    --em-amber: #E8BC62;      /* 10.5:1 on paper */
-    --em-amber-tint: #3A3018; /* amber on it 7.3:1 */
-    --em-amber-stage: #FFD84A;
+    --em-amber: #FFC457;      /* 11:1 on paper */
+    --em-amber-tint: #3A3018;
+    --em-amber-stage: #FFC457;
 
-    --em-focus: #A3B4FF;
-    --em-focus-stage: #FFD84A;
+    --em-focus: #7AA2FF;
+    --em-focus-stage: #FFC457;
 
-    --em-academy: #FFD84A;
-    --em-on-academy: #0D1222;
+    --em-academy: #7AA2FF;
+    --em-on-academy: #071022;
 
     --em-shadow: color-mix(in srgb, #000000 50%, transparent);
   }
+}
+:root[data-theme="dark"] {
+  --em-paper: #0A0F1C;
+  --em-panel: #131C31;
+  --em-rail: #1B2742;
+  --em-line: #2A3757;
+  --em-stage: #060912;
+  --em-stage-raised: #131C31;
+
+  --em-ink: #F2F5FC;        /* 17:1 on paper */
+  --em-ink-2: #9AA8C7;      /* 7.9:1 on paper, 6.9:1 on panel, 6.0:1 on rail */
+  --em-on-stage: #F2F5FC;
+  --em-on-stage-2: #9AA8C7;
+
+  --em-action: #7AA2FF;     /* 7.6:1 on paper, 6.6:1 on panel */
+  --em-action-fill: #7AA2FF;
+  --em-on-action: #071022;  /* 7.5:1 on the fill */
+  --em-action-tint: #1B2A52;/* action on it 5.4:1 */
+
+  --em-mark: #1F2C52;
+  --em-mark-edge: #7AA2FF;
+
+  --em-ok: #7FD1A6;
+  --em-on-ok: #0A0F1C;
+  --em-ok-tint: #16382B;
+
+  --em-track: #2A3757;
+  --em-watched-stage: #7AA2FF;
+  --em-watched-paper: #7AA2FF;
+  --em-unwatched-paper: #4A5578;
+  --em-playhead: #FFFFFF;
+
+  --em-amber: #FFC457;      /* 11:1 on paper */
+  --em-amber-tint: #3A3018;
+  --em-amber-stage: #FFC457;
+
+  --em-focus: #7AA2FF;
+  --em-focus-stage: #FFC457;
+
+  --em-academy: #7AA2FF;
+  --em-on-academy: #071022;
+
+  --em-shadow: color-mix(in srgb, #000000 50%, transparent);
 }
 
 :focus-visible { outline: 3px solid var(--em-focus); outline-offset: 2px; }

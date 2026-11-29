@@ -134,6 +134,36 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   await expect.poll(() => [...stills]).toEqual([200]);
   await expect(sam.locator('[id*="chat" i], [class*="chat" i]')).toHaveCount(0);
   await sam.screenshot({ path: shot('if-viewer-1280') });
+  // The lesson page carries the site's toolbar: for a learner that is Learn and Community, on every page.
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community']);
+  // Under the video: the section playing now, and the next one a press away.
+  const now = sam.locator('#now-title');
+  const firstSection = await now.textContent();
+  await expect(sam.locator('#next-section')).toContainText('Next section');
+  const nextTitle = await sam.locator('#next-title').textContent();
+  await sam.locator('#next-section').click();
+  await expect(now).toHaveText(nextTitle!);
+  // Sections open when the mouse reaches the left edge of the window.
+  await sam.mouse.move(600, 400);
+  await sam.mouse.move(2, 400);
+  await expect(sam.locator('#sections-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await sam.mouse.move(700, 300);
+  await expect(sam.locator('#sections-toggle')).toHaveAttribute('aria-expanded', 'false');
+  // The written summary is closed until asked for; each of its headings moves the video to that section.
+  const summary = sam.getByRole('button', { name: /^Written summary/ });
+  await expect(summary).toHaveAttribute('aria-expanded', 'false');
+  await expect(sam.locator('#summary-drawer')).toBeHidden();
+  await summary.click();
+  await expect(summary).toHaveAttribute('aria-expanded', 'true');
+  await sam.locator('#summary-all .sum-heading').first().click();
+  await expect(now).toHaveText(firstSection!);
+  // A chosen appearance applies at once and is remembered for the site as well.
+  await sam.getByRole('button', { name: 'Account' }).click();
+  await sam.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Dark', exact: true }).click();
+  await expect(sam.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await sam.evaluate(() => localStorage.getItem('if-appearance'))).toBe('dark');
+  await sam.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Auto', exact: true }).click();
+  await expect(sam.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   const origin = new URL(test.info().project.use.baseURL!).origin;
   expect(requests.filter((u) => u.startsWith(origin) && /\.(mp4|webm|m4v)(\?|$)/.test(u))).toEqual([]);
   expect(requests.filter((u) => u.includes('cdn.jsdelivr.net'))).toEqual([]);

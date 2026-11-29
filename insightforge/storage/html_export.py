@@ -194,27 +194,43 @@ def _font_faces(base: str, hosted: bool) -> str:
 _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded quiz. Light and dark follow the system. ---- */
     :root {
       color-scheme: light dark;
-      /* Pen and highlighter: the same values as the academy site (platform/web/src/styles/tokens.css). */
-      --paper: #F4F6FA; --card: #FFFFFF; --wash: #E8ECF4; --line: #D3DAE6;
-      --ink: #0F1730; --ink2: #4B5672;
-      --pen: #2340D0; --pen-text: #2340D0; --on-pen: #FFFFFF; --tint: #E6EBFF;
-      --mark: #FFE066; --mark-edge: #B58B00;
-      --ok: #1B6A48; --oktint: #DCF1E5; --miss: #B42318; --misstint: #FDECEA; --stage: #0B1020;
-      --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-      --sans: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      /* Flight deck, drawn the way Apple draws: the same values as the academy site
+         (platform/web/src/styles/tokens.css). Light or dark follows the device unless the person chose one in
+         the account menu; the choice is localStorage "if-appearance", applied as data-theme on <html>. */
+      --paper: #F2F4F8; --card: #FFFFFF; --wash: #E7ECF6; --line: #D3DAE8;
+      --ink: #0B1326; --ink2: #4A5878;
+      --pen: #1B45E0; --pen-text: #1B45E0; --on-pen: #FFFFFF; --tint: #E3EAFF;
+      --mark: #DCE5FF; --mark-edge: #1B45E0; --amber: #8A4B00;
+      --ok: #1B6A48; --oktint: #DCF1E5; --miss: #B42318; --misstint: #FDECEA; --stage: #0A0F1C;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
       --bg: var(--paper); --panel: var(--card); --panel-2: var(--wash); --muted: var(--ink2);
       --accent: var(--pen-text); --accent-2: var(--pen-text); --border: var(--line);
-      --shadow: 0 1px 2px rgba(15, 23, 48, 0.08), 0 14px 34px rgba(15, 23, 48, 0.12); --radius: 14px;
+      --shadow: 0 1px 2px rgba(20, 35, 80, 0.08), 0 20px 48px rgba(20, 35, 80, 0.14); --radius: 12px;
+      /* The toolbar and the summary bar grow with the window, like everything else in the first view. */
+      --bar: clamp(46px, 3.6vw, 76px); --sumbar: clamp(42px, 3.3vw, 70px);
     }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    /* Dark, written twice: a device set to dark with no choice made, and a person who chose dark. Keep both the same. */
     @media (prefers-color-scheme: dark) {
-      :root {
-        --paper: #0D1222; --card: #151B30; --wash: #1E2643; --line: #2F3A5C;
-        --ink: #E9EDF8; --ink2: #A7B1CC;
-        --pen: #3550E0; --pen-text: #A3B4FF; --tint: #222E63;
-        --mark: #4A4312; --mark-edge: #FFD84A;
-        --ok: #7FD1A6; --oktint: #16382B; --miss: #FF9B8F; --misstint: #3D1A17; --stage: #070A14;
-        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px rgba(0, 0, 0, 0.5);
+      :root:not([data-theme="light"]) {
+        --paper: #0A0F1C; --card: #131C31; --wash: #1B2742; --line: #2A3757;
+        --ink: #F2F5FC; --ink2: #9AA8C7;
+        --pen: #7AA2FF; --pen-text: #7AA2FF; --on-pen: #071022; --tint: #1B2A52;
+        --mark: #1F2C52; --mark-edge: #7AA2FF; --amber: #FFC457;
+        --ok: #7FD1A6; --oktint: #16382B; --miss: #FF9B8F; --misstint: #3D1A17; --stage: #060912;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px rgba(0, 0, 0, 0.5);
       }
+    }
+    :root[data-theme="dark"] {
+      --paper: #0A0F1C; --card: #131C31; --wash: #1B2742; --line: #2A3757;
+      --ink: #F2F5FC; --ink2: #9AA8C7;
+      --pen: #7AA2FF; --pen-text: #7AA2FF; --on-pen: #071022; --tint: #1B2A52;
+      --mark: #1F2C52; --mark-edge: #7AA2FF; --amber: #FFC457;
+      --ok: #7FD1A6; --oktint: #16382B; --miss: #FF9B8F; --misstint: #3D1A17; --stage: #060912;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px rgba(0, 0, 0, 0.5);
     }
     [hidden] { display: none !important; }
     body { background: var(--paper); color: var(--ink); font: 15.5px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
@@ -226,12 +242,9 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .chat-msg, .chat-form textarea { background: var(--card); border-color: var(--line); color: var(--ink); }
     .chat-msg.user, .edu-block.formulas, .edu-block.examples, .frame-badge { background: var(--wash); border-color: var(--line); }
     .frame-badge { color: var(--ink2); }
-    .topbar { height: 56px; display: flex; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--paper); }
-    .brand { font: 800 19px var(--display); letter-spacing: -0.03em; padding: 0 3px; background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 78% / 100% 9px; }
     .back-link { font-size: 14px; font-weight: 650; text-decoration: none; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
     .back-link:hover { border-color: var(--pen-text); color: var(--pen-text); }
     .topbar-space { flex: 1; }
-    .academy-name { font-size: 13.5px; color: var(--ink2); }
     .app { grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 56px); gap: 0; padding: 0; }
     .panel { background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; overflow: visible; }
     .main { display: block; overflow: auto; padding: 18px 28px 48px; }
@@ -251,7 +264,6 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .annotated-point figcaption, .thumb figcaption { font-size: 14px; line-height: 1.45; color: var(--ink2); }
     .edu-label, .frame-badge, .eyebrow { text-transform: none; letter-spacing: 0; font: 650 13px var(--sans); color: var(--ink2); }
     .edu-block.code, .edu-block pre, .lightbox-ocr, .frame-ocr { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
-    @media (min-width: 901px) { .main { padding-left: 52px; } }
     .icon-button .glyph { font-size: 15px; line-height: 1; }
     .icon-button[data-tooltip]:hover::after, .icon-button[data-tooltip]:focus-visible::after { background: var(--ink); color: var(--paper); box-shadow: var(--shadow); }
     button:hover { border-color: var(--pen-text); color: var(--pen-text); }
@@ -361,30 +373,160 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .result-row p { margin: 0; font: 16px/1.45 var(--sans); }
     .result-row .ex { font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 4px; }
     .staff-note { background: var(--wash); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
-    @media (max-width: 1180px) {
-      .app { grid-template-columns: minmax(0, 1fr) 380px; }
-      .rightpane { grid-column: auto; min-height: 0; }
-    }
     @media (max-width: 900px) {
-      .app { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0; }
-      .main { display: contents; }
-      .rightpane { order: 3; height: calc(100vh - 56px); height: calc(100dvh - 56px); margin-top: 14px; border: 0; border-top: 1px solid var(--line); }
-      .lesson-head { order: 1; padding: 14px 16px 0; margin: 0; }
-      .video-shell, .video-shell.streaming { order: 2; padding: 10px 16px 0; }
-      .practice { padding: 16px; }
-      .section-card { order: 4; padding: 0 16px; }
-      .about-lesson { order: 5; margin: 18px 16px 0; }
-      .chat-panel { order: 6; margin: 18px 16px 0; }
-      .topbar { padding: 0 16px; gap: 12px; }
-      .back-link { white-space: nowrap; }
-      .academy-name { display: none; }
-      .lesson-head .title { font-size: 21px; }
       .speed-row { margin-left: 0; }
       .result-hero { grid-template-columns: 1fr; }
       .quiz-card { padding: 20px 18px; }
       .result-list { padding: 4px 18px 10px; }
       .result-row { grid-template-columns: 28px 1fr; }
       .result-row > button { grid-column: 2; justify-self: start; }
+    }
+    /* ---- The first view is one fixed composition: toolbar, video, transcript, and the summary bar at the very
+       bottom. Its parts keep their proportions at any window size, and type grows with the window. Below 900px the
+       proportions are dropped: video on top, everything else stacked under it. ---- */
+    html { scroll-padding-top: var(--bar); }
+    body { font-size: clamp(13px, 1.08vw, 21px); line-height: 1.5; letter-spacing: -0.01em; }
+    .topbar { position: sticky; top: 0; z-index: 40; height: var(--bar); box-sizing: border-box; display: flex; align-items: center; gap: 0.9em; padding: 0 1.2em 0 0.8em; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 72%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
+    .tb-academy { display: flex; align-items: center; gap: 0.6em; padding: 0.25em 0.4em; border-radius: 8px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+    a.tb-academy[href]:hover { background: var(--wash); }
+    .tb-mark { width: 2.4em; height: 2.4em; border-radius: 0.6em; background: var(--pen); color: var(--on-pen); display: grid; place-items: center; font: 700 0.8em var(--display); flex: none; }
+    .tb-academy-text { display: grid; line-height: 1.2; }
+    .tb-academy-text b { font: 600 1em var(--display); }
+    .tb-academy-text span { font-size: 0.82em; color: var(--ink2); }
+    .tb-academy-text span:empty { display: none; }
+    .tb-nav { display: flex; gap: 2px; margin-left: 0.4em; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .tb-nav::-webkit-scrollbar { display: none; }
+    .tb-account { flex: none; }
+    button.sections-open { display: none; }
+    .tb-nav a { padding: 0.4em 0.75em; border-radius: 8px; color: var(--ink2); text-decoration: none; font-size: 0.93em; white-space: nowrap; }
+    .tb-nav a:hover { background: var(--wash); color: var(--ink); }
+    .tb-nav a[aria-current="page"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+    .tb-account { position: relative; }
+    button.tb-avatar { width: 2.15em; height: 2.15em; min-width: 32px; min-height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: grid; place-items: center; padding: 0; }
+    .tb-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 15em; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .tb-menu a, .tb-menu > button { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: 36px; padding: 8px 10px; border: 0; background: none; border-radius: 8px; color: var(--ink); text-decoration: none; font: inherit; font-size: 0.87em; text-align: left; }
+    .tb-menu a:hover, .tb-menu > button:hover { background: var(--wash); color: var(--ink); }
+    .tb-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 10px; font-size: 0.87em; white-space: nowrap; }
+    .tb-rule { height: 1px; margin: 5px 4px; background: var(--line); }
+    .tb-note { padding: 6px 10px 8px; color: var(--ink2); font-size: 0.82em; max-width: 16em; }
+    /* A few exclusive choices on one track: Appearance, playback speed, transcript views. */
+    .seg, .speed-row, .transcript-tabs { display: inline-flex; align-items: center; padding: 2px; gap: 0; border-radius: 8px; background: var(--wash); }
+    .seg button, .speed-row button, .transcript-tabs button { min-height: 28px; padding: 0 0.75em; border: 0; border-radius: 6px; background: transparent; color: var(--ink2); font-size: 0.87em; font-weight: 500; }
+    .seg button:hover, .speed-row button:hover, .transcript-tabs button:hover { color: var(--ink); }
+    .seg button[aria-pressed="true"], .speed-row button.active-toggle, .transcript-tabs button.active { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 35, 80, 0.16); border: 0; }
+    .speed-row .speed-label { padding: 0 0.6em 0 0.5em; font-size: 0.87em; color: var(--ink2); }
+    button, .chip, .back-link { border-radius: 999px; }
+    .choice, .nav-item, .transcript-line { border-radius: 10px; }
+    .btn-primary, .btn-primary:hover { font-weight: 600; }
+    .back-link { font-weight: 600; font-size: 0.9em; padding: 0.45em 0.95em; white-space: nowrap; }
+
+    .app { display: grid; grid-template-columns: 72fr 28fr; height: auto; min-height: calc(100vh - var(--bar)); gap: 0; padding: 0; align-items: start; }
+    .main { display: block; overflow: visible; padding: 0; min-width: 0; }
+    .first-view { height: calc(100vh - var(--bar) - var(--sumbar)); min-height: 430px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.7em; padding: 1em 1.6em 0.9em 3.2em; }
+    .lesson-head { flex: none; margin: 0; display: flex; align-items: flex-end; gap: 1em; }
+    .lesson-head-text { flex: 1 1 auto; min-width: 0; }
+    .lesson-head .meta { font-size: 0.84em; }
+    .lesson-head .title { font: 700 1.55em/1.2 var(--display); letter-spacing: -0.02em; margin: 0.1em 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .video-shell, .video-shell.streaming { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 0.6em; }
+    video, .youtube-host { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; height: auto; max-height: none; aspect-ratio: 16 / 9; align-self: center; border-radius: 0.9em; box-shadow: none; border: 1px solid var(--line); }
+    .action-row { flex: none; }
+    .icon-button { height: 2.3em; min-height: 30px; padding: 0 0.8em; font-size: 0.87em; }
+    .now-next { flex: none; display: grid; grid-template-columns: 2fr auto 1fr; gap: 1.2em; align-items: center; }
+    .now { min-width: 0; display: grid; gap: 0.1em; }
+    .now-label { font-size: 0.8em; font-weight: 600; color: var(--pen-text); }
+    .next-section .now-label { color: var(--ink2); }
+    .now-title { font: 700 1.15em/1.25 var(--display); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-brief { color: var(--ink2); font-size: 0.95em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .now-rule { width: 1px; height: 50%; min-height: 2.2em; background: var(--line); }
+    .now-next:has(.next-section[hidden]) .now-rule { display: none; }
+    button.next-section { min-width: 0; min-height: 3.4em; display: flex; align-items: center; gap: 0.8em; padding: 0.4em 0.7em; border: 0; border-radius: 0.7em; background: transparent; color: var(--ink); text-align: left; }
+    button.next-section:hover { background: var(--wash); color: var(--ink); }
+    .next-section svg { flex: none; color: var(--pen-text); }
+    .next-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.1em; }
+    .next-text b { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+    button.summary-toggle { width: 100%; height: var(--sumbar); box-sizing: border-box; display: flex; align-items: center; gap: 0.8em; padding: 0 1.6em 0 3.2em; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--card); color: var(--ink); text-align: left; }
+    button.summary-toggle:hover { color: var(--ink); background: var(--wash); }
+    .summary-hint { flex: 1 1 auto; min-width: 0; color: var(--ink2); font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary-action { color: var(--pen-text); font-weight: 600; }
+    .summary-drawer { background: var(--card); border-top: 1px solid var(--line); padding: 1.6em 1.6em 4em 3.2em; }
+    .summary-drawer > * { max-width: 46em; }
+    .summary-box { max-height: none; background: none; border: 0; padding: 0; font-family: var(--sans); font-size: 1.12em; line-height: 1.5; color: var(--ink); margin-bottom: 1.6em; white-space: pre-line; }
+    .summary-all { display: grid; gap: 1.8em; }
+    .sum-section { display: grid; gap: 0.6em; }
+    .sum-section.sub { margin-left: 1.4em; }
+    button.sum-heading { justify-self: start; display: flex; align-items: baseline; gap: 0.7em; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; }
+    button.sum-heading:hover { color: var(--pen-text); }
+    .sum-heading .sum-time { font: 500 0.85em var(--mono); color: var(--pen-text); }
+    .sum-heading .sum-title { font: 700 1.3em/1.25 var(--display); letter-spacing: -0.02em; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.2em; }
+    .sum-section.sub .sum-title { font-size: 1.1em; }
+    .sum-section.current .sum-title { text-decoration-color: var(--pen-text); }
+    .sum-body, .sum-points { font-size: 1.02em; line-height: 1.6; color: var(--ink); margin: 0; }
+    .sum-points { padding-left: 1.2em; display: grid; gap: 0.25em; }
+    .sum-block { padding: 0.8em 1em; border-radius: 0.7em; background: var(--wash); border: 1px solid var(--line); display: grid; gap: 0.35em; overflow-x: auto; }
+    .sum-block-label { font-size: 0.8em; font-weight: 600; color: var(--ink2); }
+    .sum-block pre { margin: 0; font: 0.9em/1.5 var(--mono); white-space: pre-wrap; }
+    .detail-title { font: 600 0.9em var(--sans); color: var(--ink2); margin: 2.4em 0 0; padding-top: 1.2em; border-top: 1px solid var(--line); }
+    .section-card { margin-top: 0.6em; }
+    .section-card .section-title { font-size: 1.3em; }
+    .section-summary, ul.points, .annotated-point p, .subsection-card p { font-size: 1.02em; }
+    .chat-panel { margin: 1.4em 1.6em 2em 3.2em; }
+
+    .rightpane { grid-column: auto; position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; }
+    /* Practice takes the room its question needs, up to half the column; the transcript has the rest. */
+    .practice { flex: 0 1 auto; max-height: 50%; padding: 1.1em 1.3em 1em; }
+    .practice-head h2, .transcript-head h2 { font-size: 1em; }
+    .practice-meta, .practice-note, .transcript-count { font-size: 0.85em; }
+    .practice-next { font: 600 1.1em/1.35 var(--display); }
+    .qchip { font-size: 0.87em; }
+    .q-prompt { font: 600 1.1em/1.4 var(--sans); }
+    .choice { font-size: 1em; }
+    .feedback { font-size: 0.93em; }
+    .rightpane .transcript-head { padding: 0.8em 1.3em 0.6em; }
+    .transcript-search input { font-size: 0.9em; padding: 0.5em 0.8em; border-radius: 8px; }
+    .transcript-list { padding: 0 0.8em 1.2em; }
+    .transcript-line { grid-template-columns: 3.5em 1fr; font-size: 1em; }
+    .transcript-line .stamp { font: 400 0.82em/1.9 var(--mono); }
+    .transcript-line.active .stamp { color: var(--pen-text); font-weight: 600; }
+    .nav-item .time { font-family: var(--mono); font-weight: 500; font-size: 0.82em; }
+
+    /* Sections: hidden until the mouse reaches the left edge. The tab is the way in by touch and keyboard. */
+    .sections-control { position: fixed; z-index: 30; left: 0; top: var(--bar); bottom: 0; width: 0; display: block; pointer-events: none; }
+    .sections-control > * { pointer-events: auto; }
+    .sections-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; }
+    button.sections-toggle { position: absolute; left: 0; top: 34%; writing-mode: vertical-rl; padding: 1em 0.45em; border-radius: 0 0.7em 0.7em 0; border-left: 0; font-size: 0.85em; font-weight: 600; color: var(--ink2); }
+    .sections-pop { position: absolute; left: 0; top: 0.7em; bottom: 0.7em; width: min(23em, 86vw); max-height: none; box-sizing: border-box; overflow: auto; background: var(--card); border: 1px solid var(--line); border-left: 0; border-radius: 0 0.9em 0.9em 0; box-shadow: var(--shadow); }
+    .nav-list { padding: 0.7em; gap: 2px; }
+    .nav-item { background: none; border: 0; padding: 0.6em 0.7em; }
+
+    @media (max-width: 900px) {
+      body { font-size: 16px; }
+      :root { --bar: 52px; --sumbar: 52px; }
+      .topbar { padding: 0 12px 0 8px; gap: 8px; }
+      button.sections-toggle, .sections-edge { display: none; }
+      button.sections-open { display: inline-flex; align-items: center; height: 2.3em; min-height: 30px; padding: 0 0.8em; font-size: 0.87em; font-weight: 600; }
+      .sections-pop { top: 8px; bottom: 8px; }
+      .tb-academy-text span { display: none; }
+      .app { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+      .main { display: contents; }
+      .first-view { order: 1; height: auto; min-height: 0; padding: 0 16px 14px; gap: 12px; }
+      .video-shell, .video-shell.streaming { order: -1; flex: none; margin: 0 -16px; gap: 10px; }
+      video, .youtube-host { flex: none; width: 100%; align-self: stretch; border-radius: 0; border-width: 0 0 1px; }
+      .action-row { padding: 0 16px; }
+      .lesson-head { flex-wrap: wrap; }
+      .lesson-head .title { white-space: normal; font-size: 1.3em; }
+      .now-next { grid-template-columns: 1fr; gap: 8px; }
+      .now-rule { display: none; }
+      button.next-section { margin: 0 -11px; }
+      .rightpane { order: 2; position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+      .practice { flex: none; padding: 16px; }
+      .practice { max-height: none; }
+      .transcript-pane { flex: none; height: 70vh; }
+      button.summary-toggle { order: 3; padding: 0 16px; }
+      .summary-hint { display: none; }
+      .summary-action { margin-left: auto; }
+      .summary-drawer { order: 4; padding: 18px 16px 48px; }
+      .chat-panel { order: 5; margin: 18px 16px; }
     }
 """
 
@@ -452,17 +594,11 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         seekTo(Math.max(0, (sourceVideo.currentTime || 0) + step), !sourceVideo.paused);
       }
     });
-    const backLink = document.getElementById("back-link");
-    if (libraryUrl) {
-      backLink.href = libraryUrl;
-      backLink.hidden = false;
-    }
     if (discussionUrl) {
       const discuss = document.getElementById("discuss-link");
       discuss.href = discussionUrl;
       discuss.hidden = false;
     }
-    if (typeof NAV.academy_name === "string") document.getElementById("academy-name").textContent = NAV.academy_name;
 
     function make(tag, props, ...children) {
       const node = Object.assign(document.createElement(tag), props || {});
@@ -475,6 +611,197 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       renderKaTeX(node);
       return node;
     }
+
+    // ---- Toolbar: the same bar as the academy site. What it offers depends only on the person's roles, never on
+    // the page, so it looks the same here as everywhere else. ----
+    const ROLE_ORDER = ["admin", "publisher", "educator", "learner"];
+    const roles = (Array.isArray(NAV.roles) ? NAV.roles : []).filter(role => ROLE_ORDER.includes(role))
+      .sort((a, b) => ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b));
+    const hasRole = (...wanted) => roles.some(role => wanted.includes(role));
+    const APPEARANCE_KEY = "if-appearance";
+    function storedAppearance() {
+      try {
+        const value = localStorage.getItem(APPEARANCE_KEY);
+        return value === "light" || value === "dark" ? value : "auto";
+      } catch (error) {
+        return "auto";
+      }
+    }
+    function chooseAppearance(choice) {
+      try {
+        if (choice === "auto") localStorage.removeItem(APPEARANCE_KEY); else localStorage.setItem(APPEARANCE_KEY, choice);
+      } catch (error) { /* the choice still applies to this page */ }
+      if (choice === "auto") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", choice);
+    }
+    (function buildToolbar() {
+      const academyName = typeof NAV.academy_name === "string" && NAV.academy_name.trim() ? NAV.academy_name.trim() : "";
+      if (academyName) {
+        document.getElementById("academy-name").textContent = academyName;
+        document.getElementById("tb-mark").textContent = academyName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join("");
+      }
+      if (roles.length) {
+        const words = roles.join(", ");
+        document.getElementById("tb-role").textContent = words.charAt(0).toUpperCase() + words.slice(1);
+      }
+      if (libraryUrl) {
+        document.getElementById("tb-academy").href = libraryUrl;
+        const nav = document.getElementById("tb-nav");
+        const links = [
+          ["Learn", libraryUrl, true],
+          ["Community", libraryUrl + "/community", true],
+          ["Lessons", libraryUrl + "/manage", hasRole("admin", "publisher", "educator")],
+          ["Members", libraryUrl + "/members", hasRole("admin")],
+          ["Progress", libraryUrl + "/reports", hasRole("admin", "educator")],
+        ];
+        for (const [label, href, shown] of links) if (shown) nav.append(make("a", { href, textContent: label }));
+        nav.firstElementChild.setAttribute("aria-current", "page"); // a lesson is part of Learn
+      }
+      const menu = document.getElementById("tb-menu");
+      const button = document.getElementById("tb-account");
+      if (badgesUrl) menu.append(make("a", { href: badgesUrl, textContent: "My badges" }));
+      if (libraryUrl && hasRole("admin", "publisher")) menu.append(make("a", { href: libraryUrl + "/admin/drafts", textContent: "Drafts" }));
+      const segment = make("span", { className: "seg" });
+      const paint = () => {
+        const now = storedAppearance();
+        for (const option of segment.children) option.setAttribute("aria-pressed", option.dataset.choice === now ? "true" : "false");
+      };
+      for (const [choice, label] of [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]]) {
+        const option = make("button", { type: "button", textContent: label });
+        option.dataset.choice = choice;
+        option.addEventListener("click", () => { chooseAppearance(choice); paint(); });
+        segment.append(option);
+      }
+      paint();
+      const row = make("div", { className: "tb-row" }, make("span", { textContent: "Appearance" }), segment);
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", "Appearance");
+      menu.append(row);
+      if (libraryUrl) {
+        const note = make("div", { className: "tb-note", hidden: true, textContent: "Couldn't sign out. You're still signed in; try again." });
+        note.setAttribute("role", "alert");
+        const signOut = make("button", { type: "button", textContent: "Sign out" });
+        signOut.addEventListener("click", async () => {
+          note.hidden = true;
+          try {
+            const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", headers: { Accept: "application/json" } });
+            if (!response.ok) throw new Error("sign-out failed");
+            location.assign("/");
+          } catch (error) {
+            note.hidden = false;
+          }
+        });
+        menu.append(make("div", { className: "tb-rule" }), signOut, note);
+      }
+      const setOpen = (open) => {
+        menu.hidden = !open;
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      button.addEventListener("click", () => setOpen(menu.hidden));
+      document.addEventListener("mousedown", (event) => {
+        if (!menu.hidden && !event.target.closest(".tb-account")) setOpen(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menu.hidden) return;
+        setOpen(false);
+        button.focus();
+      });
+    })();
+
+    // ---- Under the video: the section playing now, and the next one, one press away. ----
+    // Called from selectSection(), which first runs before the constants above exist, so this uses none of them.
+    function leafSections() {
+      return flatSections.filter(section => !(section.subsections && section.subsections.length))
+        .sort((a, b) => a.start - b.start);
+    }
+    function firstSentence(text) {
+      const plain = String(text || "").replace(/\$\$?/g, "").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
+      const end = plain.search(/[.!?](\s|$)/);
+      return end > 30 ? plain.slice(0, end + 1) : plain.slice(0, 220);
+    }
+    function showNowAndNext(section) {
+      const nextButton = document.getElementById("next-section");
+      if (!nextButton) return;
+      document.getElementById("now-title").textContent = section.heading || "";
+      document.getElementById("now-brief").textContent = firstSentence(section.summary);
+      const next = leafSections().find(other => other.id !== section.id && other.start > section.start + 0.5
+        && !(section.subsections || []).some(child => child.id === other.id && other.start <= section.start + 0.5));
+      nextButton.hidden = !next;
+      nextButton.dataset.sectionId = next ? next.id : "";
+      if (next) {
+        document.getElementById("next-label").textContent = "Next section, " + next.timestamp;
+        document.getElementById("next-title").textContent = next.heading || "";
+      }
+      for (const block of document.querySelectorAll(".sum-section")) {
+        block.classList.toggle("current", block.dataset.sectionId === section.id);
+      }
+    }
+    document.getElementById("next-section").addEventListener("click", (event) => {
+      const id = event.currentTarget.dataset.sectionId;
+      if (id) selectSection(id, true);
+    });
+
+    // ---- Written summary: the whole lesson in words, at the very bottom, closed until asked for. Each heading
+    // moves the video to that section. Built on first opening, when the Markdown and formula libraries are ready. ----
+    const summaryToggle = document.getElementById("summary-toggle");
+    const summaryDrawer = document.getElementById("summary-drawer");
+    function summaryBlock(label, items, code) {
+      const block = make("div", { className: "sum-block" }, make("span", { className: "sum-block-label", textContent: label }));
+      for (const item of items) {
+        if (code) block.append(make("pre", { textContent: item }));
+        else block.append(mathText(make("div", {}), item));
+      }
+      return block;
+    }
+    function summarySection(section, sub) {
+      const block = make("article", { className: sub ? "sum-section sub" : "sum-section" });
+      block.dataset.sectionId = section.id;
+      const heading = make("button", { type: "button", className: "sum-heading", title: "Move the video to this section" },
+        make("span", { className: "sum-time", textContent: section.timestamp || "" }),
+        make("span", { className: "sum-title", textContent: section.heading || "" }));
+      heading.addEventListener("click", () => {
+        selectSection(section.id, true);
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+      block.append(heading);
+      if (section.summary) {
+        const body = make("div", { className: "sum-body" });
+        body.innerHTML = renderMarkdown(section.summary);
+        renderKaTeX(body);
+        block.append(body);
+      }
+      const points = (section.key_points || []).filter(Boolean);
+      if (points.length) {
+        const list = make("ul", { className: "sum-points" });
+        for (const point of points) list.append(mathText(make("li", {}), point));
+        block.append(list);
+      }
+      const formulas = (section.formulas || []).filter(Boolean);
+      if (formulas.length) block.append(summaryBlock(formulas.length === 1 ? "Formula" : "Formulas", formulas, false));
+      const examples = (section.examples || []).filter(Boolean);
+      if (examples.length) block.append(summaryBlock(examples.length === 1 ? "Example" : "Examples", examples, false));
+      const code = (section.code_snippets || []).filter(Boolean);
+      if (code.length) block.append(summaryBlock("Code", code, true));
+      return block;
+    }
+    function buildSummary() {
+      const all = document.getElementById("summary-all");
+      if (all.childElementCount) return;
+      const walk = (section, depth) => {
+        all.append(summarySection(section, depth > 0));
+        for (const child of section.subsections || []) walk(child, depth + 1);
+      };
+      for (const section of DATA.sections || []) walk(section, 0);
+      if (currentSection) showNowAndNext(currentSection);
+    }
+    function setSummaryOpen(open) {
+      if (open) buildSummary();
+      summaryDrawer.hidden = !open;
+      summaryToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      document.getElementById("summary-action").textContent = open ? "Hide" : "Show";
+      if (open) summaryDrawer.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+    summaryToggle.addEventListener("click", () => setSummaryOpen(summaryDrawer.hidden));
 
     const sectionsToggle = document.getElementById("sections-toggle");
     const sectionsPop = document.getElementById("sections-pop");
@@ -489,6 +816,12 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     });
     sectionsRail.addEventListener("pointerleave", () => {
       if (!sectionsPop.contains(document.activeElement)) setSectionsOpen(false);
+    });
+    // On a phone the tab would sit on top of the page, so a button under the video opens the panel instead.
+    document.getElementById("sections-open").addEventListener("click", () => setSectionsOpen(true, true));
+    // Reaching the left edge of the window anywhere opens the panel; the tab is there for touch and keyboard.
+    document.getElementById("sections-edge").addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") setSectionsOpen(true);
     });
     sectionsToggle.addEventListener("click", event => setSectionsOpen(
       event.detail && matchMedia("(hover: hover)").matches ? true : sectionsPop.hidden, true
@@ -1016,6 +1349,7 @@ def _build_html(data: dict, hosted: bool = False) -> str:
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{_escape_html(data["title"])} - InsightForge Viewer</title>
+  <script{nonce}>try {{ var a = localStorage.getItem("if-appearance"); if (a === "light" || a === "dark") document.documentElement.setAttribute("data-theme", a); }} catch (e) {{}}</script>
   {head_assets}
   <style>
 {font_faces}    :root {{
@@ -1740,27 +2074,40 @@ def _build_html(data: dict, hosted: bool = False) -> str:
 </head>
 <body>
   <header class="topbar">
-    <span class="brand">InsightForge</span>
-    <a class="back-link" id="back-link" href="#" hidden>&larr; Back to lessons</a>
-    <a class="back-link" id="discuss-link" href="#" hidden>Discuss this lesson</a>
+    <a class="tb-academy" id="tb-academy">
+      <span class="tb-mark" id="tb-mark" aria-hidden="true">IF</span>
+      <span class="tb-academy-text"><b id="academy-name">InsightForge</b><span id="tb-role"></span></span>
+    </a>
+    <nav class="tb-nav" id="tb-nav" aria-label="Academy"></nav>
     <span class="topbar-space"></span>
-    <span class="academy-name" id="academy-name"></span>
+    <div class="tb-account">
+      <button class="tb-avatar" id="tb-account" type="button" aria-label="Account" aria-expanded="false" aria-controls="tb-menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M2.5 14c.8-2.8 3-4 5.5-4s4.7 1.2 5.5 4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
+      <div class="tb-menu" id="tb-menu" hidden></div>
+    </div>
   </header>
   <div class="app" id="lesson-app">
         <nav class="sections-control" aria-label="Lesson sections">
+          <span class="sections-edge" id="sections-edge" aria-hidden="true"></span>
           <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Sections</button>
           <div class="sections-pop" id="sections-pop" hidden>
             <div class="nav-list" id="nav-list"></div>
           </div>
         </nav>
     <main class="panel main" id="lesson-main">
+     <div class="first-view" id="first-view">
       <div class="lesson-head">
-        <div class="meta" id="lesson-meta">{_escape_html(data["channel"])} · {_escape_html(data["duration"])}</div>
-        <h1 class="title" id="lesson-title">{_escape_html(data["title"])}</h1>
+        <div class="lesson-head-text">
+          <div class="meta" id="lesson-meta">{_escape_html(data["channel"])} · {_escape_html(data["duration"])}</div>
+          <h1 class="title" id="lesson-title">{_escape_html(data["title"])}</h1>
+        </div>
+        <a class="back-link" id="discuss-link" href="#" hidden>Discuss this lesson</a>
       </div>
       <section class="video-shell">
         <video id="source-video" controls preload="metadata"></video>
         <div class="action-row">
+          <button id="sections-open" class="sections-open" type="button" aria-controls="sections-pop">Sections</button>
           <button id="jump-start" type="button">Jump To Section Start</button>
           <button id="jump-end" type="button">Jump To Section End</button>
           <button id="toggle-frames" type="button">Show Explanatory Snapshots</button>
@@ -1771,6 +2118,28 @@ def _build_html(data: dict, hosted: bool = False) -> str:
           </div>
         </div>
       </section>
+      <div class="now-next" id="now-next">
+        <div class="now">
+          <span class="now-label">Now playing</span>
+          <b class="now-title" id="now-title"></b>
+          <span class="now-brief" id="now-brief"></span>
+        </div>
+        <span class="now-rule" aria-hidden="true"></span>
+        <button class="next-section" id="next-section" type="button" hidden>
+          <span class="next-text"><span class="now-label" id="next-label">Next section</span><b id="next-title"></b></span>
+          <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
+     </div>
+      <button class="summary-toggle" id="summary-toggle" type="button" aria-expanded="false" aria-controls="summary-drawer">
+        <b>Written summary</b>
+        <span class="summary-hint">The whole lesson in words, section by section, with its formulas and key ideas</span>
+        <span class="summary-action" id="summary-action">Show</span>
+      </button>
+     <div class="summary-drawer" id="summary-drawer" hidden>
+      {"<div class='summary-box' id='summary-box'></div>" if data.get("executive_summary") else ""}
+      <div class="summary-all" id="summary-all"></div>
+      <h2 class="detail-title">The section playing now, with its pictures</h2>
       <section class="section-card" aria-labelledby="current-heading">
         <div class="section-head">
           <span class="section-meta-text" id="current-time-chip"></span>
@@ -1783,7 +2152,7 @@ def _build_html(data: dict, hosted: bool = False) -> str:
         <div class="subsections" id="current-subsections"></div>
         <div class="gallery" id="current-gallery"></div>
       </section>
-      {"<details class='about-lesson'><summary>About this lesson</summary><div class='summary-box' id='summary-box'></div></details>" if data.get("executive_summary") else ""}
+     </div>
       <section class="chat-panel">
         <div class="chat-head">
           <div class="section-head">
@@ -2336,6 +2705,7 @@ def _build_html(data: dict, hosted: bool = False) -> str:
       // The full transcript does not depend on the section, so keep it and its scroll position.
       if (transcriptMode !== "full" || !transcriptList.querySelector(".transcript-line")) renderTranscript();
       if (shouldSeek) seekTo(currentSection.start, false);
+      showNowAndNext(currentSection);
     }}
 
     function renderEducationalArtifacts(section) {{

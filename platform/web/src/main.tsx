@@ -5,11 +5,11 @@ import { AcademyScope } from './api/client';
 import { App } from './app/App';
 import { AppProvider } from './app/AppContext';
 import { factoryFromLocation } from './player/createPlayer';
-import '@fontsource-variable/bricolage-grotesque/wght.css';
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
-import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+import { applyAppearance, storedAppearance } from './lib/appearance';
 import './styles/tokens.css';
 import './styles/app.css';
+
+applyAppearance(storedAppearance());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

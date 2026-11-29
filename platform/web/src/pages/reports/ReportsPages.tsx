@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { keys, paths } from '../../api/client';
 import type { GroupQuizReport, GroupReport, LearnerQuizReport, LearnerReport, LessonStatus, ReportsIndex } from '../../api/types';
 import { useScopedQuery, type QueryState } from '../../api/useScopedQuery';
-import { useCrumbs } from '../../app/AcademyShell';
 import { useApp } from '../../app/AppContext';
 import { outOf } from '../../lib/authoring';
 import { UnavailablePage } from '../UnavailablePage';
@@ -40,7 +39,6 @@ export function ReportsIndexPage() {
   const { academy, scope, base } = useReportsBase();
   const index = useScopedQuery<ReportsIndex>(scope, keys.reports(academy), paths.reports(academy));
   const [filter, setFilter] = useState('');
-  useCrumbs({});
   useEffect(() => {
     document.title = 'Progress · InsightForge';
   }, []);
@@ -90,7 +88,6 @@ export function LearnerReportPage() {
   const { id = '' } = useParams();
   const { academy, scope, base } = useReportsBase();
   const report = useScopedQuery<LearnerReport>(scope, keys.learnerReport(academy, id), paths.learnerReport(academy, id));
-  useCrumbs({ course: 'Progress', lesson: report.data?.learner.display_name });
   const blocked = gate(report, base);
   if (blocked || !report.data) return blocked;
   const { learner, courses } = report.data;
@@ -130,7 +127,6 @@ export function GroupReportPage() {
   const { id = '' } = useParams();
   const { academy, scope, base } = useReportsBase();
   const report = useScopedQuery<GroupReport>(scope, keys.groupReport(academy, id), paths.groupReport(academy, id));
-  useCrumbs({ course: 'Progress', lesson: report.data?.group.name });
   const blocked = gate(report, base);
   if (blocked || !report.data) return blocked;
   const { group, learner_count: count, courses, learners } = report.data;

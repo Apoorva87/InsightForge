@@ -4,7 +4,6 @@ import { keys, paths, problemOf, StaleResponseError, write } from '../api/client
 import type { AuthoringIndex, Draft, Lesson, LessonPublishReceipt } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
-import { useCrumbs } from '../app/AcademyShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LessonWorkspace } from '../components/LessonWorkspace';
 import { publishConsequence, reachesCopy, whereUsed } from '../lib/authoring';
@@ -32,7 +31,6 @@ export function DraftPreview() {
   const [failure, setFailure] = useState<string[] | null>(null);
   const [status, setStatus] = useState('');
 
-  useCrumbs({ course: 'Drafts', lesson: draft.data?.title });
   useEffect(() => {
     if (draft.data) document.title = `Draft: ${draft.data.title} · ${academyName}`;
   }, [draft.data, academyName]);

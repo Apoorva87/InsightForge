@@ -164,6 +164,10 @@ export function viewPackage(db, user, slug, lesson, revision) {
         `, [academy, lesson, revision]);
     if (!result) throw unavailable();
     const { name: academy_name } = await first(tx, 'SELECT name FROM public.academies WHERE id = $1', [academy]);
+    // The viewer draws the same toolbar as the site, which depends only on the person's roles here.
+    const membership = await first(tx, `
+      SELECT roles FROM public.memberships WHERE academy_id = $1 AND user_id = $2 AND status = 'active'
+    `, [academy, user]);
     const library_url = '/a/' + slug;
     const discussion = await first(tx, `
       SELECT id FROM public.forum_topics WHERE academy_id = $1 AND lesson_id = $2
@@ -173,7 +177,7 @@ export function viewPackage(db, user, slug, lesson, revision) {
     if (quiz) quiz.storage_key = sha256(canonicalJson([user, academy, lesson, result.revision, revision !== undefined]));
     return { ...result.document, quiz,
       quiz_base: quiz && revision === undefined ? '/api/a/' + slug + '/lessons/' + lesson + '/quiz' : null,
-      nav: { library_url, badges_url: library_url + '/badges', academy_name,
+      nav: { library_url, badges_url: library_url + '/badges', academy_name, roles: membership?.roles ?? [],
         discussion_url: discussion ? library_url + '/community/' + discussion.id : null },
     };
   });

@@ -197,7 +197,7 @@ test.describe('layout and contrast', () => {
         currentChapter: weight('.em-ruler-chapters [data-current]'), otherChapter: weight('.em-ruler-chapters span:not([data-current])'),
       };
     });
-    expect(styles).toEqual({ watched: '3px', unwatched: '1px', activeWeight: '550', otherWeight: '400', currentChapter: '600', otherChapter: '400' });
+    expect(styles).toEqual({ watched: '3px', unwatched: '1px', activeWeight: '600', otherWeight: '400', currentChapter: '600', otherChapter: '400' });
     await expect(page.getByText('Now playing', { exact: true })).toBeVisible();
     await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
     await page.screenshot({ path: shot('lesson-greyscale-1280') });

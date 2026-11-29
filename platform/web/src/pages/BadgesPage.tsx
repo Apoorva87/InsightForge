@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { keys, paths } from '../api/client';
 import type { Badge, LibraryItem } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
-import { useCrumbs } from '../app/AcademyShell';
 import { useApp } from '../app/AppContext';
 import { BADGES, longDate, markOf } from '../lib/community';
 import { UnavailablePage } from './UnavailablePage';
@@ -19,7 +18,6 @@ export function BadgesPage() {
   const academyName = session.status === 'ok' ? session.academies.find((a) => a.slug === slug)?.name : undefined;
   const badges = useScopedQuery<{ badges: Badge[] }>(scope, keys.badges(slug), paths.badges(slug));
   const library = useScopedQuery<LibraryItem[]>(scope, keys.library(slug), paths.packages(slug));
-  useCrumbs({});
   useEffect(() => {
     document.title = `My badges · ${academyName ?? 'InsightForge'}`;
   }, [academyName]);

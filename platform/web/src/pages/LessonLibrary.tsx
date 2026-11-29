@@ -4,7 +4,6 @@ import { keys, paths } from '../api/client';
 import type { LibraryItem, LibraryQuiz } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
-import { useCrumbs } from '../app/AcademyShell';
 import { canAuthor, canReport, isAdmin, roleLabel } from '../lib/roles';
 import { formatClock } from '../lib/time';
 import { UnavailablePage } from './UnavailablePage';
@@ -19,7 +18,6 @@ export function LessonLibrary() {
   const membership = session.status === 'ok' ? session.academies.find((a) => a.slug === academy) : undefined;
   const academyName = membership?.name;
   const library = useScopedQuery<LibraryItem[]>(scope, keys.library(academy), paths.packages(academy));
-  useCrumbs({});
   useEffect(() => {
     document.title = `Your lessons · ${academyName ?? 'InsightForge'}`;
   }, [academyName]);

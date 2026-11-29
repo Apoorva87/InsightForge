@@ -4,7 +4,6 @@ import { keys, paths, putProgress } from '../api/client';
 import type { CollectionKind, Course, Lesson, ProgressEvent } from '../api/types';
 import { useScopedQuery, type QueryState } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
-import { useCrumbs } from '../app/AcademyShell';
 import { LessonWorkspace } from '../components/LessonWorkspace';
 import type { PanelState } from '../components/SidePanel';
 import { UnavailablePage } from './UnavailablePage';
@@ -35,7 +34,6 @@ export function LessonPage({ kind = 'course' }: { kind?: CollectionKind }) {
   const requested = search.get('panel') as PanelState | null;
   const panelState = requested && PANEL_STATES.includes(requested) ? requested : 'notes';
 
-  useCrumbs({ course: course?.title, lesson: lesson?.title });
   useEffect(() => {
     if (lesson) document.title = `${lesson.title} · ${academyName}`;
   }, [lesson, academyName]);

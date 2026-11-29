@@ -4,12 +4,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { canAuthor, canReport, isAdmin, roleLabel } from '../lib/roles';
 import { settleProgressWrites, signOut } from '../api/client';
 import type { Academy } from '../api/types';
+import { APPEARANCES, chooseAppearance, storedAppearance, type Appearance } from '../lib/appearance';
 import { useApp } from './AppContext';
-
-export interface Crumbs {
-  course?: string;
-  lesson?: string;
-}
 
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
@@ -51,13 +47,21 @@ function Disclosure({ label, buttonClass, buttonContent, children }: {
 
 /**
  * Top bar: the academy and the caller's role there (a switcher only with two or more memberships), the academy's
- * navigation for that role, the breadcrumb, account. Every role comes from the server's GET /api/academies, per
- * academy (M3 slice 2), so switching academies changes what's offered.
+ * navigation for that role, account. Every role comes from the server's GET /api/academies, per academy (M3
+ * slice 2), so switching academies changes what's offered.
+ *
+ * The bar is the same on every page for a role: nothing in it depends on which page is open. A page's own title
+ * and trail belong in the page. The lesson viewer draws the same bar (insightforge/storage/html_export.py).
  */
-export function TopBar({ academy, academies, crumbs }: { academy: Academy | null; academies: Academy[]; crumbs: Crumbs }) {
+export function TopBar({ academy, academies }: { academy: Academy | null; academies: Academy[] }) {
   const { scope, fetchImpl, refreshSession } = useApp();
   const navigate = useNavigate();
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [appearance, setAppearance] = useState<Appearance>(storedAppearance);
+  const pickAppearance = (choice: Appearance) => {
+    chooseAppearance(choice);
+    setAppearance(choice);
+  };
   const endSession = async () => {
     setSignOutFailed(false);
     // Leave any open lesson first, synchronously: its workspace queues the last progress write as it unmounts,
@@ -122,13 +126,6 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
           {canReport(academy.roles) && <NavLink to={`${base}/reports`}>Progress</NavLink>}
         </nav>
       )}
-      {(crumbs.course || crumbs.lesson) && (
-        <nav className="em-crumbs" aria-label="Breadcrumb">
-          {crumbs.course && <span>{crumbs.course}</span>}
-          {crumbs.course && crumbs.lesson && <span className="em-crumb-sep" aria-hidden="true">/</span>}
-          {crumbs.lesson && <strong aria-current="page">{crumbs.lesson}</strong>}
-        </nav>
-      )}
       <span className="em-spacer" />
       <Disclosure label="Account" buttonClass="em-avatar" buttonContent={
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M2.5 14c.8-2.8 3-4 5.5-4s4.7 1.2 5.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
@@ -142,6 +139,16 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
             {import.meta.env.DEV && (
               <li><Link className="em-menu-item" to="/dev/sign-in">Switch fixture identity</Link></li>
             )}
+            <li className="em-menu-row" role="group" aria-label="Appearance">
+              <span>Appearance</span>
+              <span className="em-segmented">
+                {APPEARANCES.map((option) => (
+                  <button key={option.id} type="button" aria-pressed={appearance === option.id}
+                    onClick={() => pickAppearance(option.id)}>{option.label}</button>
+                ))}
+              </span>
+            </li>
+            <li className="em-menu-rule" role="separator" />
             <li><button type="button" className="em-menu-item" onClick={endSession}>Sign out</button></li>
             {signOutFailed && <li className="em-menu-note" role="alert">Couldn't sign out. You're still signed in; try again.</li>}
           </ul>

@@ -162,19 +162,19 @@ test('library and upload follow the device appearance, switching without a reloa
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/a/north');
   await expect(page.getByText('Quiz not passed · best 5 of 8')).toBeVisible();
-  expect(await bodyBackground()).toBe('rgb(244, 246, 250)');
+  expect(await bodyBackground()).toBe('rgb(242, 244, 248)');
   const checks = ['.em-page-title', '.em-library-title', '.em-library-meta', '.em-pill[data-tone="clay"]'];
   for (const selector of checks) expect(await contrast(selector), `${selector} in light`).toBeGreaterThanOrEqual(4.5);
 
   // Switch without reloading, as the device would.
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await bodyBackground()).toBe('rgb(13, 18, 34)');
+  expect(await bodyBackground()).toBe('rgb(10, 15, 28)');
   for (const selector of checks) expect(await contrast(selector), `${selector} in dark`).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('link', { name: new RegExp(TITLE) }).focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor);
-  expect(ring).toBe('rgb(163, 180, 255)'); // --em-focus in dark: 9.3:1 on the page
+  expect(ring).toBe('rgb(122, 162, 255)'); // --em-focus in dark: 7.6:1 on the page
   await page.screenshot({ path: shot('if-library-dark-1280') });
 
   await page.goto('/a/north/manage/packages/new?player=fake');
@@ -188,5 +188,5 @@ test('library and upload follow the device appearance, switching without a reloa
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: shot('if-upload-check-dark-1280'), fullPage: true });
   await page.emulateMedia({ colorScheme: 'light' });
-  expect(await bodyBackground()).toBe('rgb(244, 246, 250)');
+  expect(await bodyBackground()).toBe('rgb(242, 244, 248)');
 });

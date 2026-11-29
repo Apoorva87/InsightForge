@@ -153,7 +153,7 @@ def test_hosted_shell_loads_nothing_from_a_cdn_and_carries_no_lesson():
     assert shell.count("__LESSON_JSON__") == 1
     assert '<script type="application/json" id="lesson-data" nonce="__CSP_NONCE__">__LESSON_JSON__</script>' in shell
     # Every script tag carries the nonce marker, and libraries come from the static base.
-    assert shell.count("<script") == shell.count('nonce="__CSP_NONCE__"') == 6
+    assert shell.count("<script") == shell.count('nonce="__CSP_NONCE__"') == 7  # the seventh applies a chosen light or dark before first paint
     for name in ("katex/katex.min.js", "katex/auto-render.min.js", "marked.min.js", "purify.min.js", "katex/katex.min.css"):
         assert f"__STATIC_BASE__/{name}" in shell
         assert (Path(__file__).resolve().parents[2] / "insightforge" / "viewer" / "static" / name).is_file()
@@ -210,3 +210,18 @@ def test_offline_viewer_carries_practice_questions_but_no_graded_answers(tmp_pat
     assert "Practice prompt?" in html
     assert "Graded prompt?" not in html and "Graded secret explanation." not in html
     assert "quiz" not in json.loads((tmp_path / "viewer" / "lesson-data.json").read_text())
+
+
+def test_lesson_page_has_the_site_toolbar_the_edge_sections_and_a_closed_summary():
+    shell = build_hosted_shell()
+    # The toolbar is built from the person's roles, the same as the site's, and offers the Appearance choice.
+    assert 'id="tb-nav"' in shell and "NAV.roles" in shell and '"if-appearance"' in shell
+    assert ':root[data-theme="dark"]' in shell and ':root:not([data-theme="light"])' in shell
+    # Sections open from the left edge; the tab and, on a phone, a button are the other ways in.
+    assert 'id="sections-edge"' in shell and 'id="sections-toggle"' in shell and 'id="sections-open"' in shell
+    # Under the video: now playing and the next section. At the very bottom: the written summary, closed.
+    assert shell.index('id="source-video"') < shell.index('id="now-next"') < shell.index('id="summary-toggle"')
+    assert 'id="summary-toggle" type="button" aria-expanded="false"' in shell
+    assert 'id="summary-drawer" hidden' in shell
+    # The first view fills the window and its type grows with it.
+    assert "calc(100vh - var(--bar) - var(--sumbar))" in shell and "clamp(13px, 1.08vw, 21px)" in shell

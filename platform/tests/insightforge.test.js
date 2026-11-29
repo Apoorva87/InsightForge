@@ -349,6 +349,7 @@ test('graded attempts bind to the live revision, keep answers private, and compl
   assert.equal(preview.quiz.key.g1.explanation, secretExplanation);
   assert.equal(preview.quiz_base, null);
   assert.equal(preview.nav.library_url, '/a/north');
+  assert.ok(preview.nav.roles.length > 0, 'the viewer learns the roles its toolbar depends on');
   await expect(request('owner', 'PUT', asset(hash), png, 'image/png'), 204);
   await expect(request('owner', 'POST', lessonApi + '/revisions/1/publish'), 200);
   const { course, group } = await grantSam(request, lesson_id);

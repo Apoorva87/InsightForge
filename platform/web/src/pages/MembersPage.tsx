@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, keys, paths, problemOf, StaleResponseError, write } from '../api/client';
 import type { Invitation, Member, MembersIndex } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
-import { useCrumbs } from '../app/AcademyShell';
 import { useApp } from '../app/AppContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { joinNames } from '../lib/authoring';
@@ -51,7 +50,6 @@ export function MembersPage() {
   const [failure, setFailure] = useState<string[] | null>(null);
   const [rowError, setRowError] = useState('');
   const formId = useId();
-  useCrumbs({});
 
   useEffect(() => {
     document.title = `Members · ${academy?.name ?? 'InsightForge'}`;

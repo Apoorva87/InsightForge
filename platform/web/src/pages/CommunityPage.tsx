@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, keys, paths, problemOf, StaleResponseError, write, type AcademyScope } from '../api/client';
 import type { AuthoringIndex, ForumPost, ForumTopic, ForumTopicPage, LibraryItem, TopicStatus } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
-import { useCrumbs } from '../app/AcademyShell';
 import { useApp } from '../app/AppContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { excerpt, length, MAX_POST, MAX_REASON, MAX_TITLE, when } from '../lib/community';
@@ -27,7 +26,6 @@ export function CommunityPage({ mode = 'topic' }: { mode?: 'topic' | 'new' }) {
   const [token, setToken] = useState(0);
   const topics = useScopedQuery<{ topics: ForumTopic[] }>(scope, keys.forumTopics(slug), paths.forumTopics(slug), token);
   const [kept, setKept] = useState<{ slug: string; topics: ForumTopic[] } | null>(null);
-  useCrumbs({});
   useEffect(() => {
     document.title = `Community · ${academy?.name ?? 'InsightForge'}`;
   }, [academy?.name]);
