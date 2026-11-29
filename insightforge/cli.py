@@ -74,6 +74,27 @@ def process(
     console.print(f"Metadata: [cyan]{result.metadata_path}[/cyan]")
 
 
+@app.command("package")
+def package(
+    output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory (processed with --html on)"),
+    out: Path = typer.Option(..., "--out", help="Directory to write lesson.json and assets/ into"),
+) -> None:
+    """Export a processed video as a lesson package: notes, transcript and stills, without the video."""
+    from insightforge.storage.package import PackageError, build_package
+
+    try:
+        lesson = build_package(output_dir, out)
+    except PackageError as exc:
+        err_console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1)
+    total = sum(asset["bytes"] for asset in lesson["assets"])
+    console.print(f"Wrote {out / 'lesson.json'}")
+    console.print(
+        f"{len(lesson['transcript'])} transcript lines, {len(lesson['sections'])} top-level sections, "
+        f"{len(lesson['assets'])} assets ({total / 1_000_000:.1f} MB). The video streams from YouTube."
+    )
+
+
 @app.command("audio-summary")
 def audio_summary(
     output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory"),

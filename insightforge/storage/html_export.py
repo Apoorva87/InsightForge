@@ -52,6 +52,9 @@ def write_html_viewer(
         # Section clips are cut from the downloaded file, which a streamed lesson does not ship.
         _drop_clip_paths(data["sections"])
 
+    # Saved so `insightforge package` can export the lesson without parsing the page.
+    (viewer_dir / "lesson-data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
     html = _build_html(data)
     html_path.write_text(html, encoding="utf-8")
     notes_html = _build_notes_html(data)
