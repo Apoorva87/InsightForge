@@ -221,7 +221,12 @@ def test_lesson_page_has_the_site_toolbar_the_edge_sections_and_a_closed_summary
     assert 'id="sections-edge"' in shell and 'id="sections-toggle"' in shell and 'id="sections-open"' in shell
     # Under the video: now playing and the next section. At the very bottom: the written summary, closed.
     assert shell.index('id="source-video"') < shell.index('id="now-next"') < shell.index('id="summary-toggle"')
-    assert 'id="summary-toggle" type="button" aria-expanded="false"' in shell
-    assert 'id="summary-drawer" hidden' in shell
+    # The summary has its own scrolling window; it can be hidden, or laid out at full length.
+    assert 'id="summary-toggle" type="button" aria-expanded="true"' in shell and 'id="summary-expand"' in shell
+    # The video is a share of the view that the bar under it resizes.
+    assert 'id="video-resize" role="separator"' in shell and "var(--video-ratio, 0.46)" in shell
     # The first view fills the window and its type grows with it.
-    assert "calc(100vh - var(--bar) - var(--sumbar))" in shell and "clamp(13px, 1.08vw, 21px)" in shell
+    assert "height: calc(100vh - var(--bar))" in shell and "clamp(13px, 1.08vw, 21px)" in shell
+    # A question the video waits on dims everything else; Community sits by the account button.
+    assert 'classList.toggle("asking", Boolean(resumeAfter))' in shell and "body.asking .practice" in shell
+    assert shell.index('id="tb-community"') < shell.index('id="tb-account"')

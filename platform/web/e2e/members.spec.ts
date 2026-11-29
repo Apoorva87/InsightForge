@@ -53,14 +53,14 @@ test('a person with different roles in two academies is offered only what each r
   await signIn(page, 'dana'); // an educator in North, a learner in West
   await page.goto('/a/north');
   const nav = page.getByRole('navigation', { name: 'Academy' });
-  await expect(nav.getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Progress']);
+  await expect(nav.getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
   await expect(page.getByRole('region', { name: 'Build courses and playlists' })).toBeVisible();
   await page.getByRole('button', { name: 'North Academy, Educator. Switch academy' }).click();
   await expect(page.getByRole('list', { name: 'Your academies' }).getByRole('button', { name: 'West Academy, Learner' })).toBeVisible();
   await page.screenshot({ path: shot('academy-switcher-1280') });
   await page.getByRole('list', { name: 'Your academies' }).getByRole('button', { name: /West Academy/ }).click();
   await expect(page.getByRole('button', { name: 'West Academy, Learner. Switch academy' })).toBeVisible();
-  await expect(nav.getByRole('link')).toHaveText(['Learn', 'Community']);
+  await expect(nav.getByRole('link')).toHaveText(['Learn']);
   await expect(page.getByRole('region', { name: /Build courses|Publish a lesson/ })).toHaveCount(0);
   // Typing a staff address in West gets the same page as anything else she can't open.
   await page.goto('/a/west/members');

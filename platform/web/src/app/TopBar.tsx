@@ -120,13 +120,21 @@ export function TopBar({ academy, academies }: { academy: Academy | null; academ
       {academy && (
         <nav className="em-site-nav" aria-label="Academy">
           <NavLink to={base} end>Learn</NavLink>
-          <NavLink to={`${base}/community`}>Community</NavLink>
           {canAuthor(academy.roles) && <NavLink to={`${base}/manage`}>Lessons</NavLink>}
           {isAdmin(academy.roles) && <NavLink to={`${base}/members`}>Members</NavLink>}
           {canReport(academy.roles) && <NavLink to={`${base}/reports`}>Progress</NavLink>}
         </nav>
       )}
       <span className="em-spacer" />
+      {academy && (
+        <NavLink className="em-topbar-link" to={`${base}/community`}>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M2.5 4.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7l-3 2.5V10.5a2 2 0 0 1-1.500-2z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M14 6.500h.500a1.500 1.500 0 0 1 1.500 1.500v3.500a1.500 1.500 0 0 1-1.500 1.500v2l-2.500-2H9.500" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
+          <span>Community</span>
+        </NavLink>
+      )}
       <Disclosure label="Account" buttonClass="em-avatar" buttonContent={
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M2.5 14c.8-2.8 3-4 5.5-4s4.7 1.2 5.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       }>

@@ -422,12 +422,22 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
 
     .app { display: grid; grid-template-columns: 72fr 28fr; height: auto; min-height: calc(100vh - var(--bar)); gap: 0; padding: 0; align-items: start; }
     .main { display: block; overflow: visible; padding: 0; min-width: 0; }
-    .first-view { height: calc(100vh - var(--bar) - var(--sumbar)); min-height: 430px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.7em; padding: 1em 1.6em 0.9em 3.2em; }
+    .first-view { height: calc(100vh - var(--bar)); min-height: 470px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.7em; padding: 1em 1.6em 0 3.2em; }
     .lesson-head { flex: none; margin: 0; display: flex; align-items: flex-end; gap: 1em; }
     .lesson-head-text { flex: 1 1 auto; min-width: 0; }
     .lesson-head .meta { font-size: 0.84em; }
     .lesson-head .title { font: 700 1.55em/1.2 var(--display); letter-spacing: -0.02em; margin: 0.1em 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .video-shell, .video-shell.streaming { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 0.6em; }
+    /* The video takes a share of the view (46% unless the person dragged the bar), leaving the summary its window. */
+    .video-shell, .video-shell.streaming { flex: 0 0 calc(var(--video-ratio, 0.46) * 100%); min-height: 0; display: flex; flex-direction: column; gap: 0.6em; }
+    .first-view.summary-closed .video-shell { flex: 1 1 0; }
+    .first-view.summary-full { height: auto; }
+    .first-view.summary-full .video-shell { flex: none; height: calc((100vh - var(--bar)) * var(--video-ratio, 0.46)); }
+    .video-resize { flex: none; height: 14px; margin: -0.3em 0 -0.45em; cursor: row-resize; display: grid; place-items: center; touch-action: none; }
+    .video-resize::before { content: ""; width: 44px; height: 4px; border-radius: 999px; background: var(--line); transition: background-color 120ms, width 120ms; }
+    .video-resize:hover::before, .video-resize:focus-visible::before, .first-view.resizing .video-resize::before { background: var(--pen-text); width: 64px; }
+    .first-view.summary-closed .video-resize, .first-view.summary-full .video-resize { display: none; }
+    .first-view.resizing { user-select: none; }
+    .first-view.resizing iframe { pointer-events: none; }
     video, .youtube-host { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; height: auto; max-height: none; aspect-ratio: 16 / 9; align-self: center; border-radius: 0.9em; box-shadow: none; border: 1px solid var(--line); }
     .action-row { flex: none; }
     .icon-button { height: 2.3em; min-height: 30px; padding: 0 0.8em; font-size: 0.87em; }
@@ -445,11 +455,17 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .next-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.1em; }
     .next-text b { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
-    button.summary-toggle { width: 100%; height: var(--sumbar); box-sizing: border-box; display: flex; align-items: center; gap: 0.8em; padding: 0 1.6em 0 3.2em; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--card); color: var(--ink); text-align: left; }
-    button.summary-toggle:hover { color: var(--ink); background: var(--wash); }
+    .summary-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0 -1.6em 0 -3.2em; border-top: 1px solid var(--line); background: var(--card); }
+    .first-view.summary-closed .summary-panel, .first-view.summary-full .summary-panel { flex: none; }
+    .summary-head { flex: none; height: var(--sumbar); box-sizing: border-box; display: flex; align-items: center; gap: 0.8em; padding: 0 1.6em 0 3.2em; }
+    .summary-panel:not(:has(.summary-drawer[hidden])) .summary-head { border-bottom: 1px solid var(--line); }
+    button.summary-toggle { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 0.8em; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
+    button.summary-toggle:hover { color: var(--ink); }
     .summary-hint { flex: 1 1 auto; min-width: 0; color: var(--ink2); font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .summary-action { color: var(--pen-text); font-weight: 600; }
-    .summary-drawer { background: var(--card); border-top: 1px solid var(--line); padding: 1.6em 1.6em 4em 3.2em; }
+    button.summary-expand { flex: none; height: 2.3em; min-height: 30px; padding: 0 0.9em; font-size: 0.87em; font-weight: 600; }
+    .summary-drawer { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.3em 1.6em 2.5em 3.2em; }
+    .first-view.summary-full .summary-drawer { flex: none; overflow: visible; padding-bottom: 4em; }
     .summary-drawer > * { max-width: 46em; }
     .summary-box { max-height: none; background: none; border: 0; padding: 0; font-family: var(--sans); font-size: 1.12em; line-height: 1.5; color: var(--ink); margin-bottom: 1.6em; white-space: pre-line; }
     .summary-all { display: grid; gap: 1.8em; }
@@ -471,6 +487,12 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .section-card .section-title { font-size: 1.3em; }
     .section-summary, ul.points, .annotated-point p, .subsection-card p { font-size: 1.02em; }
     .chat-panel { margin: 1.4em 1.6em 2em 3.2em; }
+    /* A practice question the video is waiting on: everything else steps back and the question steps forward. */
+    .first-view, .transcript-pane, .topbar, .sections-control { transition: opacity 180ms; }
+    body.asking .first-view, body.asking .transcript-pane, body.asking .topbar, body.asking .sections-control { opacity: 0.28; }
+    body.asking .practice { flex: 0 1 auto; max-height: 82%; margin: 0.7em; border: 0; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 2px var(--pen-text), var(--shadow); }
+    .tb-community { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.4em 0.8em; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-size: 0.9em; font-weight: 600; white-space: nowrap; flex: none; }
+    .tb-community:hover { border-color: var(--pen-text); color: var(--pen-text); }
 
     .rightpane { grid-column: auto; position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; }
     /* Practice takes the room its question needs, up to half the column; the transcript has the rest. */
@@ -509,23 +531,27 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
       .tb-academy-text span { display: none; }
       .app { display: flex; flex-direction: column; min-height: 0; padding: 0; }
       .main { display: contents; }
-      .first-view { order: 1; height: auto; min-height: 0; padding: 0 16px 14px; gap: 12px; }
-      .video-shell, .video-shell.streaming { order: -1; flex: none; margin: 0 -16px; gap: 10px; }
+      .first-view, .first-view.summary-full { display: contents; }
+      .video-shell, .video-shell.streaming, .first-view.summary-closed .video-shell, .first-view.summary-full .video-shell { order: 0; flex: none; height: auto; gap: 10px; }
       video, .youtube-host { flex: none; width: 100%; align-self: stretch; border-radius: 0; border-width: 0 0 1px; }
       .action-row { padding: 0 16px; }
-      .lesson-head { flex-wrap: wrap; }
+      .lesson-head { order: 1; flex-wrap: wrap; padding: 14px 16px 0; }
       .lesson-head .title { white-space: normal; font-size: 1.3em; }
-      .now-next { grid-template-columns: 1fr; gap: 8px; }
-      .now-rule { display: none; }
+      .now-next { order: 2; grid-template-columns: 1fr; gap: 8px; padding: 12px 16px 14px; }
+      .now-rule, .video-resize, button.summary-expand { display: none; }
       button.next-section { margin: 0 -11px; }
-      .rightpane { order: 2; position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+      .tb-community span { display: none; }
+      .tb-community { padding: 0.5em; }
+      .rightpane { order: 3; position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
       .practice { flex: none; padding: 16px; }
       .practice { max-height: none; }
       .transcript-pane { flex: none; height: 70vh; }
-      button.summary-toggle { order: 3; padding: 0 16px; }
+      .summary-panel { order: 4; flex: none; margin: 0; }
+      .summary-head { padding: 0 16px; }
       .summary-hint { display: none; }
       .summary-action { margin-left: auto; }
-      .summary-drawer { order: 4; padding: 18px 16px 48px; }
+      .summary-drawer { flex: none; overflow: visible; padding: 18px 16px 48px; }
+      body.asking .practice { max-height: none; margin: 10px; }
       .chat-panel { order: 5; margin: 18px 16px; }
     }
 """
@@ -649,13 +675,15 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         const nav = document.getElementById("tb-nav");
         const links = [
           ["Learn", libraryUrl, true],
-          ["Community", libraryUrl + "/community", true],
           ["Lessons", libraryUrl + "/manage", hasRole("admin", "publisher", "educator")],
           ["Members", libraryUrl + "/members", hasRole("admin")],
           ["Progress", libraryUrl + "/reports", hasRole("admin", "educator")],
         ];
         for (const [label, href, shown] of links) if (shown) nav.append(make("a", { href, textContent: label }));
         nav.firstElementChild.setAttribute("aria-current", "page"); // a lesson is part of Learn
+        const community = document.getElementById("tb-community");
+        community.href = libraryUrl + "/community";
+        community.hidden = false;
       }
       const menu = document.getElementById("tb-menu");
       const button = document.getElementById("tb-account");
@@ -761,7 +789,10 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         make("span", { className: "sum-title", textContent: section.heading || "" }));
       heading.addEventListener("click", () => {
         selectSection(section.id, true);
-        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        // At full length the video may be out of sight; bring it back.
+        if (document.getElementById("first-view").classList.contains("summary-full") || matchMedia("(max-width: 900px)").matches) {
+          window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        }
       });
       block.append(heading);
       if (section.summary) {
@@ -794,14 +825,74 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       for (const section of DATA.sections || []) walk(section, 0);
       if (currentSection) showNowAndNext(currentSection);
     }
+    // The summary has its own scrolling window under the video. "Hide" gives the video the whole view;
+    // "Expand" lays the summary out at full length below, and the page scrolls.
+    const firstView = document.getElementById("first-view");
+    const summaryExpand = document.getElementById("summary-expand");
+    function remember(key, value) {
+      try { localStorage.setItem(key, value); } catch (error) { /* the choice still applies to this page */ }
+    }
+    function recall(key) {
+      try { return localStorage.getItem(key); } catch (error) { return null; }
+    }
+    function setSummaryFull(full) {
+      firstView.classList.toggle("summary-full", full);
+      summaryExpand.setAttribute("aria-pressed", full ? "true" : "false");
+      summaryExpand.textContent = full ? "Fit to window" : "Expand";
+    }
     function setSummaryOpen(open) {
       if (open) buildSummary();
+      else setSummaryFull(false);
       summaryDrawer.hidden = !open;
+      summaryExpand.hidden = !open;
+      firstView.classList.toggle("summary-closed", !open);
       summaryToggle.setAttribute("aria-expanded", open ? "true" : "false");
       document.getElementById("summary-action").textContent = open ? "Hide" : "Show";
-      if (open) summaryDrawer.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
-    summaryToggle.addEventListener("click", () => setSummaryOpen(summaryDrawer.hidden));
+    summaryExpand.addEventListener("click", () => setSummaryFull(!firstView.classList.contains("summary-full")));
+    // Markdown and formulas need libraries that load after this script, so the first build waits for them.
+    const summaryStartsOpen = recall("if-summary") !== "closed";
+    if (!summaryStartsOpen) setSummaryOpen(false);
+    else document.addEventListener("DOMContentLoaded", () => setSummaryOpen(true));
+
+    // ---- The bar between the video and the summary: drag it, or use the arrow keys, to size the video. ----
+    const videoResize = document.getElementById("video-resize");
+    const DEFAULT_VIDEO_RATIO = 0.46;
+    function setVideoRatio(ratio, keep) {
+      const value = Math.min(0.78, Math.max(0.24, Number.isFinite(ratio) ? ratio : DEFAULT_VIDEO_RATIO));
+      firstView.style.setProperty("--video-ratio", value.toFixed(3));
+      videoResize.setAttribute("aria-valuenow", String(Math.round(value * 100)));
+      if (keep) remember("if-video-ratio", value.toFixed(3));
+      return value;
+    }
+    let videoRatio = setVideoRatio(parseFloat(recall("if-video-ratio")), false);
+    videoResize.addEventListener("pointerdown", (event) => {
+      const shell = firstView.querySelector(".video-shell").getBoundingClientRect().height;
+      const whole = firstView.getBoundingClientRect().height;
+      const startY = event.clientY;
+      videoResize.setPointerCapture(event.pointerId);
+      firstView.classList.add("resizing");
+      const move = (step) => { videoRatio = setVideoRatio((shell + step.clientY - startY) / whole, false); };
+      const stop = () => {
+        videoResize.removeEventListener("pointermove", move);
+        firstView.classList.remove("resizing");
+        setVideoRatio(videoRatio, true);
+      };
+      videoResize.addEventListener("pointermove", move);
+      videoResize.addEventListener("pointerup", stop, { once: true });
+      videoResize.addEventListener("pointercancel", stop, { once: true });
+      event.preventDefault();
+    });
+    videoResize.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      videoRatio = setVideoRatio(videoRatio + (event.key === "ArrowDown" ? 0.04 : -0.04), true);
+    });
+    videoResize.addEventListener("dblclick", () => { videoRatio = setVideoRatio(DEFAULT_VIDEO_RATIO, true); });
+    summaryToggle.addEventListener("click", () => {
+      setSummaryOpen(summaryDrawer.hidden);
+      remember("if-summary", summaryDrawer.hidden ? "closed" : "open");
+    });
 
     const sectionsToggle = document.getElementById("sections-toggle");
     const sectionsPop = document.getElementById("sections-pop");
@@ -908,6 +999,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
 
     function renderPracticeIdle(focusFirst = false) {
       activeQuestion = null;
+      document.body.classList.remove("asking");
       if (!practiceQuestions.length && !gradedCount) {
         practiceEl.hidden = true;
         return;
@@ -965,6 +1057,9 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       activeQuestion = question;
       if (sourceVideo && !sourceVideo.paused) sourceVideo.pause();
       practiceEl.hidden = false;
+      // The video is waiting on this answer: quieten everything else so the eye goes to the question.
+      document.body.classList.toggle("asking", Boolean(resumeAfter));
+      if (resumeAfter && matchMedia("(max-width: 900px)").matches) practiceEl.scrollIntoView({ block: "start" });
       const index = practiceQuestions.indexOf(question);
       practiceMeta.textContent = `Question ${index + 1} of ${practiceQuestions.length}, not graded`;
       const prompt = mathText(make("p", { className: "q-prompt", id: "practice-prompt", tabIndex: -1 }), question.prompt);
@@ -2080,6 +2175,10 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     </a>
     <nav class="tb-nav" id="tb-nav" aria-label="Academy"></nav>
     <span class="topbar-space"></span>
+    <a class="tb-community" id="tb-community" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 4.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7l-3 2.5V10.5a2 2 0 0 1-1.500-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M14 6.500h.500a1.500 1.500 0 0 1 1.500 1.500v3.500a1.500 1.500 0 0 1-1.500 1.500v2l-2.500-2H9.500" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" /></svg>
+      <span>Community</span>
+    </a>
     <div class="tb-account">
       <button class="tb-avatar" id="tb-account" type="button" aria-label="Account" aria-expanded="false" aria-controls="tb-menu">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M2.5 14c.8-2.8 3-4 5.5-4s4.7 1.2 5.5 4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
@@ -2130,13 +2229,17 @@ def _build_html(data: dict, hosted: bool = False) -> str:
           <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
-     </div>
-      <button class="summary-toggle" id="summary-toggle" type="button" aria-expanded="false" aria-controls="summary-drawer">
-        <b>Written summary</b>
-        <span class="summary-hint">The whole lesson in words, section by section, with its formulas and key ideas</span>
-        <span class="summary-action" id="summary-action">Show</span>
-      </button>
-     <div class="summary-drawer" id="summary-drawer" hidden>
+      <div class="video-resize" id="video-resize" role="separator" aria-orientation="horizontal" aria-label="Resize the video" aria-valuemin="24" aria-valuemax="78" tabindex="0"></div>
+      <section class="summary-panel" id="summary-panel">
+       <div class="summary-head">
+        <button class="summary-toggle" id="summary-toggle" type="button" aria-expanded="true" aria-controls="summary-drawer">
+          <b>Written summary</b>
+          <span class="summary-hint">The whole lesson in words, section by section, with its formulas and key ideas</span>
+          <span class="summary-action" id="summary-action">Hide</span>
+        </button>
+        <button class="summary-expand" id="summary-expand" type="button" aria-pressed="false">Expand</button>
+       </div>
+     <div class="summary-drawer" id="summary-drawer" tabindex="0" role="region" aria-label="Written summary">
       {"<div class='summary-box' id='summary-box'></div>" if data.get("executive_summary") else ""}
       <div class="summary-all" id="summary-all"></div>
       <h2 class="detail-title">The section playing now, with its pictures</h2>
@@ -2151,6 +2254,8 @@ def _build_html(data: dict, hosted: bool = False) -> str:
         <div class="annotated-points" id="current-annotated" hidden></div>
         <div class="subsections" id="current-subsections"></div>
         <div class="gallery" id="current-gallery"></div>
+      </section>
+     </div>
       </section>
      </div>
       <section class="chat-panel">

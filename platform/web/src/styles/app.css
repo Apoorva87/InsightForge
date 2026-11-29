@@ -59,6 +59,15 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
 .em-crumb-sep { color: var(--em-unwatched-paper); }
 .em-crumbs strong { color: var(--em-ink); font-weight: 600; }
 .em-spacer { flex: 1; }
+/* Community sits beside the account button on every page, for every role. */
+.em-topbar-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--em-radius-pill);
+  border: 1px solid var(--em-line); background: var(--em-panel); color: var(--em-ink); text-decoration: none;
+  font-size: var(--em-fs-ui); font-weight: 600; white-space: nowrap; flex: none;
+}
+.em-topbar-link:hover { border-color: var(--em-action); color: var(--em-action); }
+.em-topbar-link[aria-current="page"] { background: var(--em-rail); border-color: transparent; }
+@media (max-width: 720px) { .em-topbar-link span { display: none; } .em-topbar-link { padding: 7px; } }
 .em-avatar {
   width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--em-line); background: var(--em-panel);
   color: var(--em-ink); display: grid; place-items: center; padding: 0;

@@ -31,7 +31,7 @@ for (const size of [1280, 1440] as const) {
 
     const sam = await as(browser, 'sam', size);
     await sam.goto('/a/north');
-    await sam.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Community' }).click();
+    await sam.getByRole('banner').getByRole('link', { name: 'Community' }).click();
     await sam.getByRole('link', { name: new RegExp(TOPIC.replace(/[:?]/g, '.')) }).click();
     const composer = sam.getByRole('form', { name: 'Post to this topic' });
     await composer.getByRole('textbox', { name: 'Post to this topic' }).fill('<b>I didn’t expect</b> that the model gives a probability for every word. Is that why answers change each time?');

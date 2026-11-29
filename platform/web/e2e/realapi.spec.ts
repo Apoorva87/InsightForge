@@ -134,8 +134,9 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   await expect.poll(() => [...stills]).toEqual([200]);
   await expect(sam.locator('[id*="chat" i], [class*="chat" i]')).toHaveCount(0);
   await sam.screenshot({ path: shot('if-viewer-1280') });
-  // The lesson page carries the site's toolbar: for a learner that is Learn and Community, on every page.
-  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community']);
+  // The lesson page carries the site's toolbar: for a learner that is Learn, with Community beside the account button.
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
+  await expect(sam.getByRole('banner').getByRole('link', { name: 'Community' })).toHaveAttribute('href', '/a/north/community');
   // Under the video: the section playing now, and the next one a press away.
   const now = sam.locator('#now-title');
   const firstSection = await now.textContent();
@@ -149,14 +150,30 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
   await expect(sam.locator('#sections-toggle')).toHaveAttribute('aria-expanded', 'true');
   await sam.mouse.move(700, 300);
   await expect(sam.locator('#sections-toggle')).toHaveAttribute('aria-expanded', 'false');
-  // The written summary is closed until asked for; each of its headings moves the video to that section.
+  // The written summary has its own window under the video; each of its headings moves the video to that section.
   const summary = sam.getByRole('button', { name: /^Written summary/ });
-  await expect(summary).toHaveAttribute('aria-expanded', 'false');
-  await expect(sam.locator('#summary-drawer')).toBeHidden();
-  await summary.click();
   await expect(summary).toHaveAttribute('aria-expanded', 'true');
   await sam.locator('#summary-all .sum-heading').first().click();
   await expect(now).toHaveText(firstSection!);
+  const fits = () => sam.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
+  expect(await fits(), 'the first view fits the window; the summary scrolls inside it').toBe(true);
+  // Expand lays it out at full length; Hide gives the video the whole view.
+  await sam.getByRole('button', { name: 'Expand', exact: true }).click();
+  expect(await fits()).toBe(false);
+  await sam.getByRole('button', { name: 'Fit to window', exact: true }).click();
+  expect(await fits()).toBe(true);
+  const videoHeight = () => sam.locator('.video-shell').evaluate((el) => el.getBoundingClientRect().height);
+  const windowed = await videoHeight();
+  // The bar under the video resizes it.
+  await sam.locator('#video-resize').focus();
+  await sam.keyboard.press('ArrowDown');
+  expect(await videoHeight()).toBeGreaterThan(windowed);
+  await sam.locator('#video-resize').dblclick();
+  await summary.click();
+  await expect(summary).toHaveAttribute('aria-expanded', 'false');
+  await expect(sam.locator('#summary-drawer')).toBeHidden();
+  expect(await videoHeight()).toBeGreaterThan(windowed);
+  await summary.click();
   // A chosen appearance applies at once and is remembered for the site as well.
   await sam.getByRole('button', { name: 'Account' }).click();
   await sam.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Dark', exact: true }).click();
@@ -197,7 +214,7 @@ test('an admin manages members, and each academy offers only its role’s action
   await owner.goto('/a/north');
   const band = owner.getByRole('region', { name: 'Publish a lesson' });
   await expect(band.getByRole('link', { name: 'Upload lesson' })).toBeVisible();
-  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Members', 'Progress']);
+  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Members', 'Progress']);
   await owner.screenshot({ path: shot('admin-landing-1280') });
 
   await owner.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Members' }).click();
@@ -224,15 +241,15 @@ test('an admin manages members, and each academy offers only its role’s action
   // Sam's new role takes effect on his next request: he now gets Lessons and Progress in North.
   const sam = await as(browser, 'sam');
   await sam.goto('/a/north');
-  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Progress']);
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
 
   // Dana: an educator in North, a learner in West.
   const dana = await as(browser, 'dana');
   await dana.goto('/a/north');
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Progress']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
   await dana.getByRole('button', { name: 'North Academy, Educator. Switch academy' }).click();
   await dana.getByRole('button', { name: 'West Academy, Learner' }).click();
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
   const missing = await dana.request.get('/api/a/west/nothing-here');
   const westMembers = await dana.request.get('/api/a/west/members');
   expect([westMembers.status(), await westMembers.text()]).toEqual([missing.status(), await missing.text()]);
