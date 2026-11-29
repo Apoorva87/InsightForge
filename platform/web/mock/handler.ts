@@ -57,6 +57,11 @@ interface AcademyState {
   assets: Map<string, { type: string; bytes: Uint8Array }>;
   /** M3 slice 2: pending invitations (builder's edumentor_local.invitations, without the issuer). */
   invitations: Array<{ id: string; email: string; roles: string[]; expires_at: string; revoked: boolean }>;
+  /** M3 slice 3: the forum and badge awards (builder's 012-insightforge-community.sql). */
+  topics: Array<{ id: string; title: string; lesson_id: string | null; status: 'open' | 'locked' | 'closed'; created_at: number; author_id: string }>;
+  posts: Array<{ id: string; topic_id: string; author_id: string; body: string; parent_id: string | null; opening: boolean; created_at: number;
+    hidden_reason: string | null }>;
+  badges: Array<{ user_id: string; badge: string; scope: string; earned_at: number }>;
 }
 
 const USERS: Record<string, string> = {
@@ -77,6 +82,18 @@ const [OWNER, SAM, PAT, DANA] = Object.values(IDENTITIES);
 /** Verified sign-in addresses, as the local identity provider's fixtures have them (builder: `.test` domains). */
 const emailOf = (user: string) => `${USERS[user].split(' ')[0].toLowerCase()}@edumentor.test`;
 const ROLE_IDS = ['admin', 'publisher', 'educator', 'learner'];
+/** builder's badgeDetails (platform/server/community.js). */
+const BADGE_DETAILS: Record<string, { title: string; criterion: string }> = {
+  first_lesson: { title: 'First lesson', criterion: 'Pass your first graded lesson quiz.' },
+  perfect_score: { title: 'Perfect score', criterion: 'Answer every graded question in a lesson correctly.' },
+  five_lessons: { title: 'Five lessons', criterion: 'Pass graded quizzes in five different lessons.' },
+  course_complete: { title: 'Course complete', criterion: 'Pass the graded quiz in every required lesson of a course.' },
+  helpful: { title: 'Helpful', criterion: 'Reply five times in the academy forum.' },
+};
+const plainText = (value: unknown, max: number) => {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return trimmed && [...trimmed].length <= max && !trimmed.includes('\0') ? trimmed : null;
+};
 const [ADA, RAVI, MEI, TOMAS] = Object.keys(USERS).slice(4);
 const COURSE_IDS = { north: '20000000-0000-4000-8000-000000000001', west: '20000000-0000-4000-8000-000000000002' };
 const FIXTURE_PUBLISHED_AT = '2026-11-28T16:20:00.000Z';
@@ -159,7 +176,7 @@ function seed(published: boolean): Record<AcademySlug, AcademyState> {
       collections: [course('north', { everyone: false, learner_ids: [SAM], group_ids: ['g-morning'] })],
       groups: [{ id: 'g-morning', name: 'Morning cohort', learner_ids: [SAM, ADA, RAVI, MEI], educator_ids: [DANA] }],
       assets: new Map(),
-      invitations: [],
+      invitations: [], topics: [], posts: [], badges: [],
       members: [
         { user_id: OWNER, roles: ['admin', 'publisher'] }, { user_id: SAM, roles: ['learner'] }, { user_id: DANA, roles: ['educator'] },
         ...[ADA, RAVI, MEI, TOMAS].map((user_id) => ({ user_id, roles: ['learner'] })),
@@ -171,7 +188,7 @@ function seed(published: boolean): Record<AcademySlug, AcademyState> {
       collections: [course('west', { everyone: false, learner_ids: [DANA], group_ids: [] })],
       groups: [],
       assets: new Map(),
-      invitations: [],
+      invitations: [], topics: [], posts: [], badges: [],
       members: [
         { user_id: OWNER, roles: ['admin', 'publisher'] }, { user_id: PAT, roles: ['publisher'] }, { user_id: DANA, roles: ['learner'] },
       ],
@@ -184,6 +201,8 @@ export function createMockApi(options: { now?: () => number } = {}) {
   let state = seed(true);
   let progress = new Map<string, StoredProgress>(); // `${user}:${academy}:${lesson}:${epoch}`
   let attempts = new Map<string, Attempt[]>(); // `${academy}:${user}:${lesson}`
+  let forumCounter = 0;
+  const forumId = () => `5${String(++forumCounter).padStart(7, '0')}-0000-4000-8000-000000000000`;
   let delayMs = 0;
   let publishFails: number | null = null;
   let collectionCounter = 0;
@@ -193,6 +212,7 @@ export function createMockApi(options: { now?: () => number } = {}) {
     state = seed(published);
     progress = new Map();
     attempts = new Map();
+    forumCounter = 0;
     publishFails = fails;
     collectionCounter = 0;
     groupCounter = 0;
@@ -230,6 +250,12 @@ export function createMockApi(options: { now?: () => number } = {}) {
   const lessonVisible = (s: AcademyState, user: string, lessonId: string) =>
     s.collections.some((c) => canOpen(s, c, user) && c.published!.lessons.some((i) => i.lesson_id === lessonId));
   const missingAssets = (s: AcademyState, rev: Revision) => rev.pkg?.assets.filter((sha) => !s.assets.has(sha)) ?? [];
+  /** Inserts the award unless the learner already has it (builder: ON CONFLICT DO NOTHING); true when new. */
+  function awardBadge(s: AcademyState, user: string, badge: string, scope: string) {
+    if (s.badges.some((b) => b.user_id === user && b.badge === badge && b.scope === scope)) return false;
+    s.badges.push({ user_id: user, badge, scope, earned_at: now() });
+    return true;
+  }
   const sameSnapshot = (a: Snapshot, b: Snapshot | null) => !!b && JSON.stringify({ ...a }) === JSON.stringify({ title: b.title, level: b.level, lessons: b.lessons });
 
   function outline(s: AcademyState, items: OutlineItem[]): OutlineLesson[] {
@@ -527,6 +553,94 @@ export function createMockApi(options: { now?: () => number } = {}) {
             best: best ? { score: best.score, total: best.total, passed: tried.some((a) => a.passed) } : null } : null }];
       }).sort((x, y) => x.title.localeCompare(y.title)));
     }
+    // ----- M3 badges and forum (builder's community.js at lp-backend b01aa8e): members only, 404 otherwise -----
+    if (rest === '/badges' && method === 'GET') {
+      if (!rolesOf(s, user)) return json(404, UNAVAILABLE);
+      return json(200, { badges: s.badges.filter((x) => x.user_id === user).sort((a, c) => c.earned_at - a.earned_at)
+        .map((x) => ({ badge: x.badge, scope: x.scope, earned_at: new Date(x.earned_at).toISOString(), ...BADGE_DETAILS[x.badge] })) });
+    }
+    if (rest === '/forum/topics' || rest.startsWith('/forum/topics/')) {
+      const roles = rolesOf(s, user);
+      if (!roles) return json(404, UNAVAILABLE);
+      const admin = roles.includes('admin');
+      const summary = (t: AcademyState['topics'][number]) => ({ id: t.id, title: t.title, lesson_id: t.lesson_id, status: t.status,
+        created_at: new Date(t.created_at).toISOString(), author_name: USERS[t.author_id] ?? null,
+        post_count: s.posts.filter((p) => p.topic_id === t.id).length });
+      const postView = (p: AcademyState['posts'][number]) => ({ id: p.id, parent_id: p.parent_id, author_name: USERS[p.author_id] ?? null,
+        created_at: new Date(p.created_at).toISOString(), hidden: p.hidden_reason !== null, body: p.hidden_reason === null ? p.body : null,
+        hidden_reason: admin ? p.hidden_reason : null });
+      const rate = () => {
+        const recent = s.posts.filter((p) => p.author_id === user && p.created_at > now() - 60_000).sort((a, c) => c.created_at - a.created_at);
+        return recent.length >= 10 ? Math.max(1, Math.ceil((recent[9].created_at + 60_000 - now()) / 1000)) : 0;
+      };
+      if (rest === '/forum/topics') {
+        if (method === 'GET') return json(200, { topics: [...s.topics].sort((a, c) => c.created_at - a.created_at || c.id.localeCompare(a.id)).map(summary) });
+        if (method === 'POST') {
+          if (!admin) return json(404, UNAVAILABLE);
+          const title = plainText(b.title, 120);
+          const text = plainText(b.body, 4000);
+          if (!title) return json(422, { error: 'Check the highlighted fields.', fields: { title: 'Enter between 1 and 120 characters.' } });
+          if (!text) return json(422, { error: 'Check the highlighted fields.', fields: { body: 'Enter between 1 and 4000 characters.' } });
+          const lessonId = b.lesson_id ?? null;
+          if (lessonId !== null && !lessonOf(s, String(lessonId))) return json(404, UNAVAILABLE);
+          const wait = rate();
+          if (wait) return json(429, { error: 'Try posting again in a moment.', retry_after: wait });
+          const topic = { id: forumId(), title, lesson_id: lessonId, status: 'open' as const, created_at: now(), author_id: user };
+          s.topics.push(topic);
+          s.posts.push({ id: forumId(), topic_id: topic.id, author_id: user, body: text, parent_id: null, opening: true, created_at: now(), hidden_reason: null });
+          return json(201, summary(topic));
+        }
+      }
+      const tm = /^\/forum\/topics\/([^/]+)(?:\/posts(?:\/([^/]+))?)?$/.exec(rest);
+      const topic = tm ? s.topics.find((t) => t.id === tm[1]) : undefined;
+      if (!tm || !topic) return json(404, UNAVAILABLE);
+      const isPosts = rest.includes('/posts');
+      if (!isPosts && method === 'GET') {
+        const before = new URLSearchParams(request.url.split('?')[1] ?? '').get('before');
+        const replies = s.posts.filter((p) => p.topic_id === topic.id && !p.opening).sort((a, c) => c.created_at - a.created_at || c.id.localeCompare(a.id));
+        let from = 0;
+        if (before) {
+          from = replies.findIndex((p) => p.id === before) + 1;
+          if (from === 0) return json(404, UNAVAILABLE);
+        }
+        const rows = replies.slice(from, from + 51);
+        const opening = s.posts.find((p) => p.topic_id === topic.id && p.opening);
+        const posts = rows.slice(0, 50).reverse().map(postView);
+        return json(200, { topic: summary(topic), posts: opening ? [postView(opening), ...posts] : posts,
+          ...(rows.length > 50 ? { next_before: rows[49].id } : {}) });
+      }
+      if (!isPosts && method === 'PATCH') {
+        if (!admin) return json(404, UNAVAILABLE);
+        if (!['open', 'locked', 'closed'].includes(b.status)) return json(422, { error: 'Check the highlighted fields.', fields: { status: 'Choose a valid topic status.' } });
+        topic.status = b.status;
+        return json(200, summary(topic));
+      }
+      if (isPosts && !tm[2] && method === 'POST') {
+        const text = plainText(b.body, 4000);
+        if (!text) return json(422, { error: 'Check the highlighted fields.', fields: { body: 'Enter between 1 and 4000 characters.' } });
+        const parent = b.parent_id ?? null;
+        if (parent !== null && !s.posts.some((p) => p.topic_id === topic.id && p.id === parent)) return json(404, UNAVAILABLE);
+        if (topic.status !== 'open') return json(409, { error: 'This topic is closed to new replies.' });
+        const wait = rate();
+        if (wait) return json(429, { error: 'Try posting again in a moment.', retry_after: wait });
+        const post = { id: forumId(), topic_id: topic.id, author_id: user, body: text, parent_id: parent, opening: false, created_at: now(), hidden_reason: null };
+        s.posts.push(post);
+        if (s.posts.filter((p) => p.author_id === user && !p.opening && p.hidden_reason === null).length >= 5) awardBadge(s, user, 'helpful', '');
+        return json(201, postView(post));
+      }
+      if (isPosts && tm[2] && method === 'PATCH') {
+        if (!admin) return json(404, UNAVAILABLE);
+        const post = s.posts.find((p) => p.topic_id === topic.id && p.id === tm[2]);
+        if (!post) return json(404, UNAVAILABLE);
+        if (b.hidden !== true) return json(422, { error: 'Check the highlighted fields.', fields: { hidden: 'Choose to hide the post.' } });
+        const reason = plainText(b.reason, 500);
+        if (!reason) return json(422, { error: 'Check the highlighted fields.', fields: { reason: 'Enter between 1 and 500 characters.' } });
+        if (post.hidden_reason === null) post.hidden_reason = reason;
+        return json(200, postView(post));
+      }
+      return json(404, UNAVAILABLE);
+    }
+
     // ----- M3 members (builder's contract; identity.js at lp-backend 5bc5ec1): admins only, 404 otherwise -----
     if (rest === '/members' || rest.startsWith('/members/') || rest === '/invitations' || rest.startsWith('/invitations/')) {
       if (!hasRole(s, user, 'admin')) return json(404, UNAVAILABLE);
@@ -619,8 +733,18 @@ export function createMockApi(options: { now?: () => number } = {}) {
         const attempt: Attempt = { revision: rev.revision, attempt_number: tried.length + 1, score, total, passed, submitted_at: now(), correct };
         attempts.set(key, [...tried, attempt]);
         const after = bestOf([...tried, attempt])!;
+        // builder's awardQuizBadges, in the same step as the attempt: once per learner, badge and scope.
+        const awarded: Array<{ badge: string; title: string; criterion: string }> = [];
+        if (passed) {
+          const passedLessons = new Set([...attempts.entries()].filter(([k, list]) => k.startsWith(`${academy}:${user}:`) && list.some((a) => a.passed))
+            .map(([k]) => k.split(':')[2]));
+          for (const [badge, scope, due] of [['first_lesson', '', true], ['perfect_score', lesson.lesson_id, score === total],
+            ['five_lessons', '', passedLessons.size >= 5]] as const) {
+            if (due && awardBadge(s, user, badge, scope)) awarded.push({ badge, ...BADGE_DETAILS[badge] });
+          }
+        }
         return json(200, { // builder's route answers 200
-          score, total, passed, attempt_number: attempt.attempt_number, awarded: [],
+          score, total, passed, attempt_number: attempt.attempt_number, awarded,
           best: { score: after.score, total: after.total, passed: passed || tried.some((a) => a.passed) },
           results: quiz.graded.map((q) => ({ id: q.id, correct: correct[q.id], rewatch_seconds: q.rewatch_seconds ?? null,
             ...(passed ? { answer: q.answer, explanation: q.explanation ?? null } : {}) })),

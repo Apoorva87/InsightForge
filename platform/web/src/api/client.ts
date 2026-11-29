@@ -149,6 +149,13 @@ export const paths = {
   member: (academy: string, user: string) => `${paths.members(academy)}/${encodeURIComponent(user)}`,
   invitations: (academy: string) => `/api/a/${encodeURIComponent(academy)}/invitations`,
   invitation: (academy: string, id: string) => `${paths.invitations(academy)}/${encodeURIComponent(id)}`,
+  // M3 slice 3: community and badges (builder's contract)
+  forumTopics: (academy: string) => `/api/a/${encodeURIComponent(academy)}/forum/topics`,
+  forumTopic: (academy: string, topic: string, before?: string) =>
+    `${paths.forumTopics(academy)}/${encodeURIComponent(topic)}${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+  forumPosts: (academy: string, topic: string) => `${paths.forumTopics(academy)}/${encodeURIComponent(topic)}/posts`,
+  forumPost: (academy: string, topic: string, post: string) => `${paths.forumPosts(academy, topic)}/${encodeURIComponent(post)}`,
+  badges: (academy: string) => `/api/a/${encodeURIComponent(academy)}/badges`,
 };
 
 export const keys = {
@@ -164,6 +171,9 @@ export const keys = {
   learnerReport: (academy: string, id: string) => [academy, 'reports', 'learner', id] as const,
   groupReport: (academy: string, id: string) => [academy, 'reports', 'group', id] as const,
   members: (academy: string) => [academy, 'members'] as const,
+  forumTopics: (academy: string) => [academy, 'forum'] as const,
+  forumTopic: (academy: string, topic: string) => [academy, 'forum', topic] as const,
+  badges: (academy: string) => [academy, 'badges'] as const,
 };
 
 /**

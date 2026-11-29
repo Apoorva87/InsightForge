@@ -28,7 +28,10 @@ export function LessonLibrary() {
   return (
     <main className="em-page em-library" aria-busy={library.status === 'loading' || undefined}>
       {membership && canAuthor(membership.roles) && <StaffBand academy={academy} name={membership.name} roles={membership.roles} />}
-      <h1 className="em-page-title">Your lessons</h1>
+      <div className="em-library-head">
+        <h1 className="em-page-title">Your lessons</h1>
+        <Link className="em-library-badges" to={`/a/${encodeURIComponent(academy)}/badges`}>My badges</Link>
+      </div>
       {library.status === 'error' && (
         <p role="alert">Couldn’t load your lessons. Reload the page to try again.</p>
       )}

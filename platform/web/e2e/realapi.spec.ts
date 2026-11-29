@@ -167,7 +167,7 @@ test('an admin manages members, and each academy offers only its role’s action
   await owner.goto('/a/north');
   const band = owner.getByRole('region', { name: 'Publish a lesson' });
   await expect(band.getByRole('link', { name: 'Upload lesson' })).toBeVisible();
-  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Members', 'Progress']);
+  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Members', 'Progress']);
   await owner.screenshot({ path: shot('admin-landing-1280') });
 
   await owner.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Members' }).click();
@@ -194,16 +194,102 @@ test('an admin manages members, and each academy offers only its role’s action
   // Sam's new role takes effect on his next request: he now gets Lessons and Progress in North.
   const sam = await as(browser, 'sam');
   await sam.goto('/a/north');
-  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Progress']);
 
   // Dana: an educator in North, a learner in West.
   const dana = await as(browser, 'dana');
   await dana.goto('/a/north');
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community', 'Lessons', 'Progress']);
   await dana.getByRole('button', { name: 'North Academy, Educator. Switch academy' }).click();
   await dana.getByRole('button', { name: 'West Academy, Learner' }).click();
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Community']);
   const missing = await dana.request.get('/api/a/west/nothing-here');
   const westMembers = await dana.request.get('/api/a/west/members');
   expect([westMembers.status(), await westMembers.text()]).toEqual([missing.status(), await missing.text()]);
+});
+
+// M3 slice 3 on the real API (builder's community.js; walkthrough steps 4 and 7): the North admin opens a topic about
+// the lesson, Sam replies, the admin hides a post; a West member gets the missing-topic 404; an eleventh post in a
+// minute gets 429; markup stays text. Then Sam passes the real quiz and finds his badges on My badges.
+test('community moderation, and badges after a real pass', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const base = test.info().project.use.baseURL!;
+  const owner = await as(browser, 'owner');
+  await owner.goto('/a/north/community');
+  await owner.getByRole('link', { name: 'New topic' }).click();
+  await owner.getByLabel('Title').fill('Large Language Models: questions and ideas');
+  await owner.getByLabel('Opening post').fill('What was the least obvious idea in this lesson for you?');
+  await owner.getByLabel(/About a lesson/).selectOption({ label: lesson.title });
+  await owner.getByRole('button', { name: 'Open topic' }).click();
+  await expect(owner.getByRole('heading', { level: 2, name: 'Large Language Models: questions and ideas' })).toBeVisible();
+  const topicId = new URL(owner.url()).pathname.split('/').pop()!;
+
+  const sam = await as(browser, 'sam');
+  await sam.goto(`/a/north/community/${topicId}`);
+  await expect(sam.getByRole('link', { name: `Lesson: ${lesson.title}` })).toHaveAttribute('href', '/a/north/lessons/llm-briefly/view');
+  const box = sam.getByRole('textbox', { name: 'Post to this topic' });
+  await box.fill('<img src=x onerror="document.title=1"> Why does the answer change each time?');
+  await sam.getByRole('button', { name: 'Post', exact: true }).click();
+  const replies = sam.getByRole('list', { name: 'Replies' });
+  await expect(replies).toContainText('<img src=x onerror="document.title=1">');
+  await expect(replies.locator('img')).toHaveCount(0);
+  await box.fill('Off-topic advert.');
+  await sam.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(replies).toContainText('Off-topic advert.');
+
+  await owner.reload();
+  await owner.getByRole('button', { name: 'Reply to Sam' }).first().click();
+  await owner.getByRole('textbox', { name: 'Post to this topic' }).fill('It samples from the probabilities, so it can differ.');
+  await owner.getByRole('button', { name: 'Post reply' }).click();
+  await expect(owner.getByText('Replied to Sam.')).toBeVisible();
+  await owner.getByRole('button', { name: 'Hide the post by Sam' }).last().click();
+  await owner.getByRole('dialog').getByLabel('Reason').fill('off topic');
+  await owner.getByRole('dialog').getByRole('button', { name: 'Hide post' }).click();
+  await expect(owner.getByText('Removed by an admin: off topic')).toBeVisible();
+  await owner.screenshot({ path: shot('community-1280'), fullPage: true });
+  await sam.reload();
+  await expect(sam.getByText('Removed by an admin.')).toBeVisible();
+  await expect(sam.getByText(/off topic/)).toHaveCount(0);
+
+  // A West member: the same answer as for a topic that doesn't exist, through the API and the page.
+  const pat = await as(browser, 'pat');
+  const missing = await pat.request.get('/api/a/north/forum/topics/00000000-0000-4000-8000-000000000000');
+  const real = await pat.request.get(`/api/a/north/forum/topics/${topicId}`);
+  expect([real.status(), await real.text()]).toEqual([missing.status(), await missing.text()]);
+
+  // Ten posts a minute: the eleventh gets 429 with retry_after, and the page keeps the text.
+  for (let i = 0; i < 8; i += 1) {
+    expect((await sam.request.post(`/api/a/north/forum/topics/${topicId}/posts`, { data: { body: `Note ${i + 1}` }, headers: { Origin: base } })).status()).toBe(201);
+  }
+  await sam.reload();
+  await box.fill('One more thought.');
+  await sam.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(sam.getByRole('alert')).toHaveText('You’ve posted a lot in the last minute. Your text is still here.');
+  await expect(box).toHaveValue('One more thought.');
+
+  // Badges: Sam's failed attempt in the first test was over a minute ago only if we wait for it.
+  if (quiz) {
+    const served = await (await sam.request.get('/api/a/north/lessons/llm-briefly/quiz')).json();
+    const right = Object.fromEntries(quiz.graded.map((q) => [q.id, q.answer]));
+    let pass = await sam.request.post('/api/a/north/lessons/llm-briefly/quiz/attempts', { data: { revision: served.revision, answers: right }, headers: { Origin: base } });
+    if (pass.status() === 429) {
+      await sam.waitForTimeout(((await pass.json()).retry_after + 1) * 1000);
+      pass = await sam.request.post('/api/a/north/lessons/llm-briefly/quiz/attempts', { data: { revision: served.revision, answers: right }, headers: { Origin: base } });
+    }
+    expect(pass.status()).toBe(200);
+    const graded = await pass.json();
+    expect(graded).toMatchObject({ passed: true, score: quiz.graded.length });
+    expect(graded.awarded.map((a: { badge: string }) => a.badge).sort()).toEqual(['first_lesson', 'perfect_score']);
+    await sam.goto('/a/north');
+    await expect(sam.getByRole('link', { name: new RegExp(lesson.title) }).getByText(`Passed · ${quiz.graded.length} of ${quiz.graded.length}`)).toBeVisible();
+    await sam.getByRole('link', { name: 'My badges' }).click();
+    const earned = sam.getByRole('region', { name: 'Earned in North Academy' });
+    // First lesson and Perfect score from the pass, and Helpful from his replies above (five or more still visible).
+    await expect(earned.getByRole('listitem')).toHaveCount(3);
+    await expect(earned).toContainText(`Perfect scoreAnswer every graded question in a lesson correctly.In ${lesson.title}`);
+    await expect(earned).toContainText('HelpfulReply five times in the academy forum.');
+    await sam.screenshot({ path: shot('badges-1280'), fullPage: true });
+    // Private: the owner's shelf doesn't show Sam's awards.
+    expect((await (await owner.request.get('/api/a/north/badges')).json()).badges).toEqual([]);
+  }
 });

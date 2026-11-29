@@ -5,6 +5,8 @@ import { DraftsIndex } from '../pages/DraftsIndex';
 import { LessonLibrary } from '../pages/LessonLibrary';
 import { LessonPage } from '../pages/LessonPage';
 import { MembersPage } from '../pages/MembersPage';
+import { BadgesPage } from '../pages/BadgesPage';
+import { CommunityPage } from '../pages/CommunityPage';
 import { SignedOut } from '../pages/SignedOutPage';
 import { UnavailablePage } from '../pages/UnavailablePage';
 import { AuthoringHome, AuthoringLayout } from '../pages/authoring/AuthoringLayout';
@@ -52,6 +54,10 @@ export function App() {
           <Route path="groups/:id" element={<GroupPage />} />
         </Route>
         <Route path="members" element={<MembersPage />} />
+        <Route path="community" element={<CommunityPage />} />
+        <Route path="community/new" element={<CommunityPage mode="new" />} />
+        <Route path="community/:topic" element={<CommunityPage />} />
+        <Route path="badges" element={<BadgesPage />} />
         <Route path="reports" element={<ReportsIndexPage />} />
         <Route path="reports/learners/:id" element={<LearnerReportPage />} />
         <Route path="reports/groups/:id" element={<GroupReportPage />} />

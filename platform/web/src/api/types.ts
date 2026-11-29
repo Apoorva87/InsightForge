@@ -397,6 +397,35 @@ export interface Invitation { id: string; email: string; roles: string[]; expire
 /** GET /api/a/:academy/members (admins only). */
 export interface MembersIndex { members: Member[]; invitations: Invitation[] }
 
+// ---------- Community and badges (M3 slice 3; builder's community.js at lp-backend b01aa8e) ----------
+
+export type TopicStatus = 'open' | 'locked' | 'closed';
+export interface ForumTopic {
+  id: string;
+  title: string;
+  lesson_id: string | null;
+  status: TopicStatus;
+  created_at: string;
+  author_name: string | null;
+  /** Every post, the opening one included. */
+  post_count: number;
+}
+/** A hidden post has a null body; its reason reaches admins only. */
+export interface ForumPost {
+  id: string;
+  parent_id: string | null;
+  author_name: string | null;
+  created_at: string;
+  hidden: boolean;
+  body: string | null;
+  hidden_reason: string | null;
+}
+/** GET /forum/topics/:id[?before=<post>]: the opening post, then up to 50 replies oldest first; next_before pages back. */
+export interface ForumTopicPage { topic: ForumTopic; posts: ForumPost[]; next_before?: string }
+
+/** GET /badges: the caller's own awards in this academy, newest first. Scope is '' academy-wide, else a lesson or course ID. */
+export interface Badge { badge: string; scope: string; title: string; criterion: string; earned_at: string }
+
 // ---------- InsightForge quiz (M3 design 1.1, work order ruling 6) ----------
 
 export const QUIZ_SCHEMA = 'insightforge.quiz/1';
