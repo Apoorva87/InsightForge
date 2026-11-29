@@ -102,4 +102,4 @@ class TestStorageWriter:
         assert result.notes_html_path.exists()
         assert result.source_video_path is not None
         assert result.source_video_path.exists()
-        assert "Transcript Pane" in result.html_path.read_text(encoding="utf-8")
+        assert 'id="transcript-title"' in result.html_path.read_text(encoding="utf-8")
