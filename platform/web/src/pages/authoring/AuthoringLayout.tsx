@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router
 import { keys, paths, StaleResponseError } from '../../api/client';
 import type { Academy, AuthoringIndex } from '../../api/types';
 import { useScopedQuery } from '../../api/useScopedQuery';
-import { useCrumbs } from '../../app/AcademyShell';
 import { useApp } from '../../app/AppContext';
 import { UnavailablePage } from '../UnavailablePage';
 
@@ -34,7 +33,6 @@ export function AuthoringLayout() {
     }
   }, [scope, slug]);
   const index = fresh?.slug === slug && query.status === 'ok' ? { ...query, data: fresh.data } : query;
-  useCrumbs({ lesson: 'Authoring' });
   useEffect(() => {
     document.title = `Lessons · ${academy?.name ?? 'InsightForge'}`;
   }, [academy?.name]);
