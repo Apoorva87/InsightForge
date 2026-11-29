@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zipfile
 
 import pytest
 from typer.testing import CliRunner
@@ -23,7 +24,8 @@ def _make_output(tmp_path, *, embedded: bool = False):
     (output / "frames" / "unused.jpg").write_bytes(b"unused")
     (output / "clips" / "section_0000.mp4").write_bytes(b"clip")
     (output / "video" / "source.mp4").write_bytes(b"video")
-    (output / "metadata.json").write_text(json.dumps({"video_id": "abcdefghijk", "duration_seconds": 120.0}))
+    (output / "metadata.json").write_text(
+        json.dumps({"video_id": "abcdefghijk", "duration_seconds": 120.0, "transcript_language": "fr"}))
     frame = lambda name, at: {"path": f"../frames/{name}", "timestamp": at, "timestamp_str": "00:10", "caption": "A caption"}
     data = {
         "title": "Lesson", "channel": "Channel", "duration": "02:00", "video_url": "https://youtu.be/abcdefghijk",
@@ -114,3 +116,24 @@ def test_package_command_reports_what_it_wrote(tmp_path):
 
     result = CliRunner().invoke(cli.app, ["package", str(tmp_path / "nothing"), "--out", str(tmp_path / "p2")])
     assert result.exit_code == 1
+
+
+def test_package_zip_holds_exactly_the_lesson_and_its_assets(tmp_path):
+    output = _make_output(tmp_path)
+    (output / "summary.mp3").write_bytes(b"audio")
+    archive_path = tmp_path / "assets.zip"
+
+    lesson = build_package(output, tmp_path / "package", zip_path=archive_path)
+
+    assert lesson["language"] == "fr"
+    with zipfile.ZipFile(archive_path) as archive:
+        names = sorted(archive.namelist())
+        assert json.loads(archive.read("lesson.json")) == lesson
+    suffix = {"image/jpeg": ".jpg", "audio/mpeg": ".mp3"}
+    assert names == sorted(["lesson.json"] + [f"assets/{a['sha256']}{suffix[a['content_type']]}" for a in lesson["assets"]])
+
+
+def test_package_command_writes_a_zip(tmp_path):
+    output = _make_output(tmp_path)
+    result = CliRunner().invoke(cli.app, ["package", str(output), "--out", str(tmp_path / "p"), "--zip", str(tmp_path / "a.zip")])
+    assert result.exit_code == 0 and (tmp_path / "a.zip").is_file()

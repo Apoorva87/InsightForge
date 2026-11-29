@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import zipfile
 from pathlib import Path
 
 SCHEMA = "insightforge.lesson/1"
@@ -46,8 +47,11 @@ def load_viewer_data(output_dir: Path) -> dict:
     return json.loads(match.group(1))
 
 
-def build_package(output_dir: Path, out_dir: Path) -> dict:
-    """Write `lesson.json` and `assets/` under out_dir, and return the lesson dict."""
+def build_package(output_dir: Path, out_dir: Path, zip_path: Path | None = None) -> dict:
+    """Write `lesson.json` and `assets/` under out_dir, and return the lesson dict.
+
+    With zip_path, also write the same files as one archive for upload.
+    """
     output_dir = Path(output_dir)
     out_dir = Path(out_dir)
     data = load_viewer_data(output_dir)
@@ -114,6 +118,7 @@ def build_package(output_dir: Path, out_dir: Path) -> dict:
         "video_path": None,
         "notes_html_path": None,
         "duration_seconds": float(duration),
+        "language": metadata.get("transcript_language") or "en",
         "executive_summary": data.get("executive_summary") or "",
         "audio_summary": audio_summary,
         # Lesson chat is not part of a hosted lesson. A quiz may be attached later.
@@ -124,5 +129,13 @@ def build_package(output_dir: Path, out_dir: Path) -> dict:
         "assets": sorted(manifest.values(), key=lambda entry: entry["sha256"]),
     }
     (out_dir / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2), encoding="utf-8")
+    if zip_path is not None:
+        # Only lesson.json and assets/<sha256>.<ext>, so an uploader can check every entry name.
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.write(out_dir / "lesson.json", "lesson.json")
+            for entry in lesson["assets"]:
+                name = f"{entry['sha256']}{_ASSET_SUFFIX[entry['content_type']]}"
+                # Images and MP3 are already compressed.
+                archive.write(assets_dir / name, f"assets/{name}", compress_type=zipfile.ZIP_STORED)
     return lesson
 

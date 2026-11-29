@@ -78,17 +78,20 @@ def process(
 def package(
     output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory (processed with --html on)"),
     out: Path = typer.Option(..., "--out", help="Directory to write lesson.json and assets/ into"),
+    zip_file: Optional[Path] = typer.Option(None, "--zip", help="Also write the package as one .zip file for upload"),
 ) -> None:
     """Export a processed video as a lesson package: notes, transcript and stills, without the video."""
     from insightforge.storage.package import PackageError, build_package
 
     try:
-        lesson = build_package(output_dir, out)
+        lesson = build_package(output_dir, out, zip_path=zip_file)
     except PackageError as exc:
         err_console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1)
     total = sum(asset["bytes"] for asset in lesson["assets"])
     console.print(f"Wrote {out / 'lesson.json'}")
+    if zip_file is not None:
+        console.print(f"Wrote {zip_file}")
     console.print(
         f"{len(lesson['transcript'])} transcript lines, {len(lesson['sections'])} top-level sections, "
         f"{len(lesson['assets'])} assets ({total / 1_000_000:.1f} MB). The video streams from YouTube."

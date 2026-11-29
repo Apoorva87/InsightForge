@@ -1563,7 +1563,11 @@
       const video = sourceVideo;
       const currentTime = overrideTime ?? (video ? (video.currentTime || 0) : 0);
       if (transcriptMode === "section" && Date.now() >= userSelectedSectionUntil) {
-        const activeSection = findActiveSectionByTime(currentTime);
+        // Sections can overlap. While the playhead is still inside the section being shown,
+        // keep it, so a section the learner picked is not replaced by an earlier one.
+        const stillInside = currentSection && currentSection.is_leaf
+          && currentTime >= currentSection.start && currentTime < currentSection.end;
+        const activeSection = stillInside ? currentSection : findActiveSectionByTime(currentTime);
         if (activeSection && activeSection.id !== currentSection?.id) {
           selectSection(activeSection.id, false);
           return;
@@ -1584,13 +1588,12 @@
           nearest = line;
           nearestDistance = distance;
         }
-        line.classList.toggle("active", isActive);
+        // Lines are in time order, so the last match is the one that has just started.
         if (isActive) active = line;
       }
-      if (!active && nearestDistance <= 1.5) {
-        active = nearest;
-        active?.classList.add("active");
-      }
+      if (!active && nearestDistance <= 1.5) active = nearest;
+      // Exactly one line is highlighted, even at the boundary between two lines.
+      for (const line of lines) line.classList.toggle("active", line === active);
       if (active && active.dataset.start !== lastHighlightedStamp) {
         lastHighlightedStamp = active.dataset.start;
         const listRect = transcriptList.getBoundingClientRect();
@@ -1659,6 +1662,25 @@
       tabSection.classList.remove("active");
       renderTranscript();
     });
+
+    // Draft preview (?revision=N): warn staff when the player's length differs from the package's.
+    if (sourceVideo && Number.isFinite(DATA.duration_seconds)
+        && new URLSearchParams(window.location.search).has("revision")) {
+      let durationChecked = false;
+      const checkDuration = () => {
+        const actual = sourceVideo.duration;
+        if (durationChecked || !Number.isFinite(actual) || actual <= 0) return;
+        durationChecked = true;
+        if (Math.abs(actual - DATA.duration_seconds) <= 2) return;
+        const warning = document.createElement("div");
+        warning.className = "empty";
+        warning.id = "duration-warning";
+        warning.setAttribute("role", "alert");
+        warning.textContent = `This lesson was prepared for a ${formatClock(DATA.duration_seconds)} video, but YouTube reports ${formatClock(actual)}. Check the video link before publishing; times in the notes may not line up.`;
+        document.querySelector(".video-shell")?.prepend(warning);
+      };
+      for (const name of ["loadedmetadata", "play", "timeupdate"]) sourceVideo.addEventListener(name, checkDuration);
+    }
 
     // Playback speed, remembered in this browser. Works for the local file and the YouTube stream.
     const speedRow = document.getElementById("speed-row");
