@@ -82,6 +82,26 @@ describe('checkPackage', () => {
   });
 });
 
+describe('transcript coverage (docs/LESSON_PACKAGE_SPEC.md)', () => {
+  it('refuses a handful of study notes standing in for the transcript', () => {
+    const notes = mutate((pkg) => {
+      pkg.transcript = [0, 150, 300].map((start) => ({ start, end: start + 5, text: 'Study note — one idea.' }));
+    });
+    expect(checkPackage(notes).errors).toEqual([{
+      path: '/transcript',
+      message: 'The transcript covers only 3 of the video’s 8 minutes. A lesson needs the full, timed transcript so it can roll '
+        + 'with the video. Run `insightforge transcript` for this video and package it again.',
+    }]);
+  });
+
+  it('accepts a transcript with a line in at least three of every five minutes', () => {
+    // The fixture is 478 s: 8 windows, so 5 covered windows pass and 4 don't.
+    const cue = (minute: number) => ({ start: minute * 60 + 1, end: minute * 60 + 5, text: 'Words.' });
+    expect(checkPackage(mutate((pkg) => { pkg.transcript = [0, 1, 3, 5, 7].map(cue); })).errors).toEqual([]);
+    expect(paths(checkPackage(mutate((pkg) => { pkg.transcript = [0, 1, 3, 5].map(cue); })).errors)).toEqual(['/transcript']);
+  });
+});
+
 describe('count caps (Amendment 2)', () => {
   it('caps cues, sections in total and frames per section', () => {
     const many = mutate((pkg) => {

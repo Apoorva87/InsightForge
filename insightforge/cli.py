@@ -103,6 +103,61 @@ def package(
                       f"{len(packaged_quiz.get('graded', []))} graded questions (quiz.json).")
     else:
         console.print("No quiz.json in the output folder, so the lesson has no questions. `insightforge quiz` drafts one.")
+    # The same rules the site applies on upload, so a package that exports also uploads.
+    from insightforge.storage.check import check_package as run_check, format_report
+
+    report = run_check(zip_file if zip_file is not None else out)
+    if not report["ok"]:
+        err_console.print(format_report(report, str(zip_file or out)), markup=False, highlight=False)
+        raise typer.Exit(code=1)
+    for finding in report["warnings"]:
+        console.print(f"Note [{finding['code']}] {finding['path']}: {finding['message']}", markup=False, highlight=False)
+    console.print("The package passes the upload check. `insightforge check-package --strict` also checks the quiz placement.")
+
+
+@app.command("check-package")
+def check_package_command(
+    package_path: Path = typer.Argument(..., help="A lesson package: the .zip, or the folder holding lesson.json"),
+    strict: bool = typer.Option(False, "--strict", help="Also apply the authoring gates: quiz present, placed and spread, section transcripts"),
+    as_json: bool = typer.Option(False, "--json", help="Print the report as JSON"),
+    lesson_id: Optional[str] = typer.Option(None, "--lesson-id", help="Also check the lesson ID you will upload under"),
+) -> None:
+    """Check a lesson package against the upload contract. Exits 0 only when nothing fails."""
+    import json as json_module
+
+    from insightforge.storage.check import check_package as run_check, format_report
+
+    report = run_check(package_path, strict=strict, **({"lesson_id": lesson_id} if lesson_id is not None else {}))
+    if as_json:
+        typer.echo(json_module.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        typer.echo(format_report(report, str(package_path)))
+    if not report["ok"]:
+        raise typer.Exit(code=1)
+
+
+@app.command("transcript")
+def transcript_command(
+    video: str = typer.Argument(..., help="YouTube URL or 11-character video ID"),
+    out: Path = typer.Option(..., "--out", help="File to write the transcript JSON to"),
+    language: str = typer.Option("en", "--language", help="Caption language to ask YouTube for"),
+    whisper: str = typer.Option("on", "--whisper", help="Transcribe the audio locally when YouTube has no captions: on | off"),
+    whisper_model: str = typer.Option("base", "--whisper-model", help="faster-whisper model for the fallback"),
+) -> None:
+    """Fetch a video's timed transcript from YouTube's captions, without downloading the video."""
+    from insightforge.captions import CaptionError, fetch_transcript, write_transcript
+
+    try:
+        document = fetch_transcript(video, language=language, allow_whisper=whisper.lower() == "on",
+                                    whisper_model=whisper_model)
+    except CaptionError as exc:
+        err_console.print(f"[red]{exc}[/red]", markup=True)
+        raise typer.Exit(code=1)
+    write_transcript(document, out)
+    origin = {"youtube_manual": "the uploader's captions", "youtube_auto": "YouTube's automatic captions",
+              "whisper": "local transcription"}[document["source"]]
+    console.print(f"Wrote {out}: {len(document['cues'])} lines from {origin}, "
+                  f"{document['duration_seconds']:.0f} seconds of video.", markup=False, highlight=False)
 
 
 @app.command("quiz")

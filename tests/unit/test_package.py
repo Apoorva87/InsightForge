@@ -13,14 +13,19 @@ from insightforge import cli
 from insightforge.storage.package import PackageError, build_package
 
 
+# The upload check reads an asset's first and last bytes, so the stills are JPEG-shaped.
+STILL_A = b"\xff\xd8\xff\xe0still-a\xff\xd9"
+STILL_B = b"\xff\xd8\xff\xe0still-b\xff\xd9"
+
+
 def _make_output(tmp_path, *, embedded: bool = False):
     output = tmp_path / "Lesson_abcdefghijk"
     (output / "viewer").mkdir(parents=True)
     (output / "frames").mkdir()
     (output / "clips").mkdir()
     (output / "video").mkdir()
-    (output / "frames" / "a.jpg").write_bytes(b"still-a")
-    (output / "frames" / "b.jpg").write_bytes(b"still-b")
+    (output / "frames" / "a.jpg").write_bytes(STILL_A)
+    (output / "frames" / "b.jpg").write_bytes(STILL_B)
     (output / "frames" / "unused.jpg").write_bytes(b"unused")
     (output / "clips" / "section_0000.mp4").write_bytes(b"clip")
     (output / "video" / "source.mp4").write_bytes(b"video")
@@ -42,7 +47,9 @@ def _make_output(tmp_path, *, embedded: bool = False):
                 "transcript": [], "subsections": [],
             }],
         }],
-        "transcript": [{"start": 0.0, "end": 5.0, "timestamp": "00:00", "text": "Hello."}],
+        # A line in each minute: the upload check refuses a transcript that leaves most of the video silent.
+        "transcript": [{"start": 0.0, "end": 5.0, "timestamp": "00:00", "text": "Hello."},
+                       {"start": 60.0, "end": 65.0, "timestamp": "01:00", "text": "Again."}],
     }
     if embedded:
         (output / "viewer" / "index.html").write_text(f"<script>\n    const DATA = {json.dumps(data)};\n</script>")
@@ -68,14 +75,14 @@ def test_package_keeps_notes_and_referenced_stills_only(tmp_path, embedded):
     child = section["subsections"][0]
     assert section["clip_path"] is None and child["clip_path"] is None
     assert section["formulas"] == [] and child["formulas"] == ["$x$"]
-    digest_a = hashlib.sha256(b"still-a").hexdigest()
-    digest_b = hashlib.sha256(b"still-b").hexdigest()
+    digest_a = hashlib.sha256(STILL_A).hexdigest()
+    digest_b = hashlib.sha256(STILL_B).hexdigest()
     assert section["frames"][0] == {"timestamp": 10.0, "timestamp_str": "00:10", "caption": "A caption",
                                     "asset": digest_a, "content_type": "image/jpeg"}
     assert [frame["asset"] for frame in child["frames"]] == [digest_a, digest_b]
     # One manifest entry per distinct file, and only files the notes reference.
     assert [asset["sha256"] for asset in lesson["assets"]] == sorted([digest_a, digest_b])
-    assert all(asset["role"] == "still" and asset["bytes"] == 7 for asset in lesson["assets"])
+    assert all(asset["role"] == "still" and asset["bytes"] == len(STILL_A) for asset in lesson["assets"])
     assert sorted(path.name for path in (out / "assets").iterdir()) == sorted([f"{digest_a}.jpg", f"{digest_b}.jpg"])
     # No video, clip or local path anywhere in the package.
     text = (out / "lesson.json").read_text()
@@ -112,7 +119,7 @@ def test_package_command_reports_what_it_wrote(tmp_path):
     output = _make_output(tmp_path)
     result = CliRunner().invoke(cli.app, ["package", str(output), "--out", str(tmp_path / "package")])
     assert result.exit_code == 0
-    assert "1 transcript lines, 1 top-level sections, 2 assets" in result.output
+    assert "2 transcript lines, 1 top-level sections, 2 assets" in result.output
 
     result = CliRunner().invoke(cli.app, ["package", str(tmp_path / "nothing"), "--out", str(tmp_path / "p2")])
     assert result.exit_code == 1

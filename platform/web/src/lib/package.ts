@@ -14,6 +14,8 @@ export const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
 export const MAX_CUES = 20_000;
 export const MAX_SECTIONS = 500;
 export const MAX_FRAMES_PER_SECTION = 100;
+/** Transcript coverage rule (docs/LESSON_PACKAGE_SPEC.md): the window length the video is split into. */
+export const COVERAGE_WINDOW_SECONDS = 60;
 // M3 design 1.1: quiz.json limits.
 export const MAX_PRACTICE = 12;
 export const MAX_GRADED = 20;
@@ -233,6 +235,19 @@ export function checkPackage(raw: unknown, jsonBytes = 0): PackageCheck {
       if (typeof cue.text !== 'string' || !cue.text.trim()) fail(`${at}/text`, `Transcript line ${i + 1} is empty.`);
       cues += 1;
     });
+    // The server's transcript rule: a lesson needs a rolling transcript, so of the video's 60-second windows
+    // at least three in five must hold the start of a line. A handful of study notes doesn't pass.
+    if (duration !== null) {
+      const windows = Math.max(1, Math.ceil(duration / COVERAGE_WINDOW_SECONDS));
+      const heard = new Set<number>();
+      for (const cue of raw.transcript as unknown[]) {
+        if (isObj(cue) && isNum(cue.start) && cue.start >= 0 && cue.start < duration) heard.add(Math.floor(cue.start / COVERAGE_WINDOW_SECONDS));
+      }
+      if (heard.size * 5 < windows * 3) {
+        fail('/transcript', `The transcript covers only ${heard.size} of the video’s ${windows} minutes. A lesson needs the full, `
+          + 'timed transcript so it can roll with the video. Run `insightforge transcript` for this video and package it again.');
+      }
+    }
   }
 
   // Sections: numbers, nesting, frames and sibling overlap.

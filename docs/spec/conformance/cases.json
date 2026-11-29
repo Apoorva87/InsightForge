@@ -1,0 +1,1396 @@
+{
+ "about": "Shared conformance cases for the lesson package contract (docs/LESSON_PACKAGE_SPEC.md). Each case applies `patch` to `base` ({lesson, quiz}) and names the JSON Pointer paths the upload check must report, no more and no fewer. Both tests/unit/test_conformance.py and platform/tests/conformance.test.js run every case, so the Python checker and the server's validator cannot drift apart. Patch operations: set (a list index equal to the list's length appends; `repeat: [text, n]` stands for the text repeated n times) and remove. Paths start with /lesson or /quiz.",
+ "spec": "insightforge.package/1",
+ "base": {
+  "lesson": {
+   "schema": "insightforge.lesson/1",
+   "title": "Conformance lesson",
+   "channel": "Spec",
+   "player": "youtube",
+   "youtube_id": "M1Fixture01",
+   "video_url": "https://www.youtube.com/watch?v=M1Fixture01",
+   "video_path": null,
+   "notes_html_path": null,
+   "duration_seconds": 300.0,
+   "language": "en",
+   "executive_summary": "A lesson used to keep two validators in step.",
+   "audio_summary": null,
+   "chat": {
+    "enabled": false
+   },
+   "quiz": null,
+   "sections": [
+    {
+     "id": "intro",
+     "heading": "Introduction",
+     "summary": "What this part covers.",
+     "start": 0.0,
+     "end": 100.0,
+     "clip_path": null,
+     "key_points": [
+      "One idea."
+     ],
+     "frames": [
+      {
+       "asset": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "content_type": "image/png",
+       "timestamp": 40.0,
+       "caption": "A diagram."
+      }
+     ],
+     "transcript": [
+      {
+       "start": 0.0,
+       "end": 18.0,
+       "text": "Line 1 of the talk."
+      },
+      {
+       "start": 20.0,
+       "end": 38.0,
+       "text": "Line 2 of the talk."
+      },
+      {
+       "start": 40.0,
+       "end": 58.0,
+       "text": "Line 3 of the talk."
+      },
+      {
+       "start": 60.0,
+       "end": 78.0,
+       "text": "Line 4 of the talk."
+      },
+      {
+       "start": 80.0,
+       "end": 98.0,
+       "text": "Line 5 of the talk."
+      }
+     ],
+     "subsections": []
+    },
+    {
+     "id": "body",
+     "heading": "Main idea",
+     "summary": "What this part covers.",
+     "start": 100.0,
+     "end": 300.0,
+     "clip_path": null,
+     "key_points": [
+      "One idea."
+     ],
+     "frames": [],
+     "transcript": [
+      {
+       "start": 100.0,
+       "end": 118.0,
+       "text": "Line 6 of the talk."
+      },
+      {
+       "start": 120.0,
+       "end": 138.0,
+       "text": "Line 7 of the talk."
+      },
+      {
+       "start": 140.0,
+       "end": 158.0,
+       "text": "Line 8 of the talk."
+      },
+      {
+       "start": 160.0,
+       "end": 178.0,
+       "text": "Line 9 of the talk."
+      },
+      {
+       "start": 180.0,
+       "end": 198.0,
+       "text": "Line 10 of the talk."
+      },
+      {
+       "start": 200.0,
+       "end": 218.0,
+       "text": "Line 11 of the talk."
+      },
+      {
+       "start": 220.0,
+       "end": 238.0,
+       "text": "Line 12 of the talk."
+      },
+      {
+       "start": 240.0,
+       "end": 258.0,
+       "text": "Line 13 of the talk."
+      },
+      {
+       "start": 260.0,
+       "end": 278.0,
+       "text": "Line 14 of the talk."
+      },
+      {
+       "start": 280.0,
+       "end": 298.0,
+       "text": "Line 15 of the talk."
+      }
+     ],
+     "subsections": [
+      {
+       "id": "body-a",
+       "heading": "First half",
+       "summary": "What this part covers.",
+       "start": 100.0,
+       "end": 200.0,
+       "clip_path": null,
+       "key_points": [
+        "One idea."
+       ],
+       "frames": [],
+       "transcript": [
+        {
+         "start": 100.0,
+         "end": 118.0,
+         "text": "Line 6 of the talk."
+        },
+        {
+         "start": 120.0,
+         "end": 138.0,
+         "text": "Line 7 of the talk."
+        },
+        {
+         "start": 140.0,
+         "end": 158.0,
+         "text": "Line 8 of the talk."
+        },
+        {
+         "start": 160.0,
+         "end": 178.0,
+         "text": "Line 9 of the talk."
+        },
+        {
+         "start": 180.0,
+         "end": 198.0,
+         "text": "Line 10 of the talk."
+        }
+       ],
+       "subsections": []
+      },
+      {
+       "id": "body-b",
+       "heading": "Second half",
+       "summary": "What this part covers.",
+       "start": 200.0,
+       "end": 300.0,
+       "clip_path": null,
+       "key_points": [
+        "One idea."
+       ],
+       "frames": [],
+       "transcript": [
+        {
+         "start": 200.0,
+         "end": 218.0,
+         "text": "Line 11 of the talk."
+        },
+        {
+         "start": 220.0,
+         "end": 238.0,
+         "text": "Line 12 of the talk."
+        },
+        {
+         "start": 240.0,
+         "end": 258.0,
+         "text": "Line 13 of the talk."
+        },
+        {
+         "start": 260.0,
+         "end": 278.0,
+         "text": "Line 14 of the talk."
+        },
+        {
+         "start": 280.0,
+         "end": 298.0,
+         "text": "Line 15 of the talk."
+        }
+       ],
+       "subsections": []
+      }
+     ]
+    }
+   ],
+   "transcript": [
+    {
+     "start": 0.0,
+     "end": 18.0,
+     "text": "Line 1 of the talk."
+    },
+    {
+     "start": 20.0,
+     "end": 38.0,
+     "text": "Line 2 of the talk."
+    },
+    {
+     "start": 40.0,
+     "end": 58.0,
+     "text": "Line 3 of the talk."
+    },
+    {
+     "start": 60.0,
+     "end": 78.0,
+     "text": "Line 4 of the talk."
+    },
+    {
+     "start": 80.0,
+     "end": 98.0,
+     "text": "Line 5 of the talk."
+    },
+    {
+     "start": 100.0,
+     "end": 118.0,
+     "text": "Line 6 of the talk."
+    },
+    {
+     "start": 120.0,
+     "end": 138.0,
+     "text": "Line 7 of the talk."
+    },
+    {
+     "start": 140.0,
+     "end": 158.0,
+     "text": "Line 8 of the talk."
+    },
+    {
+     "start": 160.0,
+     "end": 178.0,
+     "text": "Line 9 of the talk."
+    },
+    {
+     "start": 180.0,
+     "end": 198.0,
+     "text": "Line 10 of the talk."
+    },
+    {
+     "start": 200.0,
+     "end": 218.0,
+     "text": "Line 11 of the talk."
+    },
+    {
+     "start": 220.0,
+     "end": 238.0,
+     "text": "Line 12 of the talk."
+    },
+    {
+     "start": 240.0,
+     "end": 258.0,
+     "text": "Line 13 of the talk."
+    },
+    {
+     "start": 260.0,
+     "end": 278.0,
+     "text": "Line 14 of the talk."
+    },
+    {
+     "start": 280.0,
+     "end": 298.0,
+     "text": "Line 15 of the talk."
+    }
+   ],
+   "assets": [
+    {
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "content_type": "image/png",
+     "bytes": 1200,
+     "role": "still"
+    }
+   ]
+  },
+  "quiz": {
+   "schema": "insightforge.quiz/1",
+   "pass_percent": 75,
+   "practice": [
+    {
+     "id": "p1",
+     "section_id": "intro",
+     "prompt": "What does p1 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for p1"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for p1"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for p1"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for p1"
+      }
+     ],
+     "answer": "a",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 60.0,
+     "at_seconds": 99.0
+    },
+    {
+     "id": "p2",
+     "section_id": "body-a",
+     "prompt": "What does p2 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for p2"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for p2"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for p2"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for p2"
+      }
+     ],
+     "answer": "c",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 160.0,
+     "at_seconds": 199.0
+    }
+   ],
+   "graded": [
+    {
+     "id": "g1",
+     "section_id": "intro",
+     "prompt": "What does g1 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for g1"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for g1"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for g1"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for g1"
+      }
+     ],
+     "answer": "b",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 40.0
+    },
+    {
+     "id": "g2",
+     "section_id": "body-a",
+     "prompt": "What does g2 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for g2"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for g2"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for g2"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for g2"
+      }
+     ],
+     "answer": "d",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 120.0
+    },
+    {
+     "id": "g3",
+     "section_id": "body-b",
+     "prompt": "What does g3 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for g3"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for g3"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for g3"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for g3"
+      }
+     ],
+     "answer": "a",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 220.0
+    },
+    {
+     "id": "g4",
+     "section_id": "body-b",
+     "prompt": "What does g4 ask?",
+     "choices": [
+      {
+       "id": "a",
+       "text": "Choice a for g4"
+      },
+      {
+       "id": "b",
+       "text": "Choice b for g4"
+      },
+      {
+       "id": "c",
+       "text": "Choice c for g4"
+      },
+      {
+       "id": "d",
+       "text": "Choice d for g4"
+      }
+     ],
+     "answer": "c",
+     "explanation": "The talk says so.",
+     "rewatch_seconds": 260.0
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "valid lesson and quiz",
+   "patch": [],
+   "expect": []
+  },
+  {
+   "name": "valid lesson without a quiz",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/quiz"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "wrong lesson schema",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/schema",
+     "value": "insightforge.lesson/2"
+    }
+   ],
+   "expect": [
+    "/schema"
+   ]
+  },
+  {
+   "name": "blank title",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/title",
+     "value": "   "
+    }
+   ],
+   "expect": [
+    "/title"
+   ]
+  },
+  {
+   "name": "missing executive summary",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/lesson/executive_summary"
+    }
+   ],
+   "expect": [
+    "/executive_summary"
+   ]
+  },
+  {
+   "name": "YouTube ID of the wrong length",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/youtube_id",
+     "value": "short"
+    }
+   ],
+   "expect": [
+    "/youtube_id"
+   ]
+  },
+  {
+   "name": "player other than YouTube",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/player",
+     "value": "html5"
+    }
+   ],
+   "expect": [
+    "/player"
+   ]
+  },
+  {
+   "name": "video file path present",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/video_path",
+     "value": "../video/source.mp4"
+    }
+   ],
+   "expect": [
+    "/video_path"
+   ]
+  },
+  {
+   "name": "video_path left out",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/lesson/video_path"
+    }
+   ],
+   "expect": [
+    "/video_path"
+   ]
+  },
+  {
+   "name": "notes page path present",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/notes_html_path",
+     "value": "notes.html"
+    }
+   ],
+   "expect": [
+    "/notes_html_path"
+   ]
+  },
+  {
+   "name": "language is not a tag",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/language",
+     "value": "English (US)"
+    }
+   ],
+   "expect": [
+    "/language"
+   ]
+  },
+  {
+   "name": "empty transcript",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/transcript",
+     "value": []
+    }
+   ],
+   "expect": [
+    "/transcript"
+   ]
+  },
+  {
+   "name": "study notes in place of a transcript",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/transcript",
+     "value": [
+      {
+       "start": 0.0,
+       "end": 5.0,
+       "text": "Study note — the first idea."
+      },
+      {
+       "start": 100.0,
+       "end": 105.0,
+       "text": "Study note — the second idea."
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "/transcript"
+   ]
+  },
+  {
+   "name": "cue ends before it starts",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/transcript/1/end",
+     "value": 19.0
+    }
+   ],
+   "expect": [
+    "/transcript/1/end"
+   ]
+  },
+  {
+   "name": "cue with blank text",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/transcript/2/text",
+     "value": " "
+    }
+   ],
+   "expect": [
+    "/transcript/2/text"
+   ]
+  },
+  {
+   "name": "cue ends after the video",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/transcript/14/end",
+     "value": 302.0
+    }
+   ],
+   "expect": [
+    "/transcript/14/end"
+   ]
+  },
+  {
+   "name": "no sections",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections",
+     "value": []
+    }
+   ],
+   "expect": [
+    "/sections",
+    "/assets/0"
+   ]
+  },
+  {
+   "name": "section ends before it starts",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/end",
+     "value": 0.0
+    }
+   ],
+   "expect": [
+    "/sections/0/end"
+   ]
+  },
+  {
+   "name": "subsection outside its parent",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/1/subsections/0/start",
+     "value": 90.0
+    }
+   ],
+   "expect": [
+    "/sections/1/subsections/0"
+   ]
+  },
+  {
+   "name": "section ID used twice",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/1/subsections/1/id",
+     "value": "intro"
+    }
+   ],
+   "expect": [
+    "/sections/1/subsections/1/id"
+   ]
+  },
+  {
+   "name": "section points at a clip",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/clip_path",
+     "value": "../clips/a.mp4"
+    }
+   ],
+   "expect": [
+    "/sections/0/clip_path"
+   ]
+  },
+  {
+   "name": "section without a transcript list",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/lesson/sections/1/transcript"
+    }
+   ],
+   "expect": [
+    "/sections/1/transcript"
+   ]
+  },
+  {
+   "name": "blank section heading",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/heading",
+     "value": ""
+    }
+   ],
+   "expect": [
+    "/sections/0/heading"
+   ]
+  },
+  {
+   "name": "key point that is not text",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/key_points/0",
+     "value": 7
+    }
+   ],
+   "expect": [
+    "/sections/0/key_points/0"
+   ]
+  },
+  {
+   "name": "still names an asset outside the manifest",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/frames/0/asset",
+     "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "expect": [
+    "/sections/0/frames/0/asset",
+    "/assets/0"
+   ]
+  },
+  {
+   "name": "still carries a file path",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/frames/0/path",
+     "value": "../frames/a.png"
+    }
+   ],
+   "expect": [
+    "/sections/0/frames/0/path"
+   ]
+  },
+  {
+   "name": "asset nothing refers to",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/assets/1",
+     "value": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "content_type": "image/jpeg",
+      "bytes": 10,
+      "role": "still"
+     }
+    }
+   ],
+   "expect": [
+    "/assets/1"
+   ]
+  },
+  {
+   "name": "asset of an unsupported type",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/assets/0/content_type",
+     "value": "image/gif"
+    },
+    {
+     "op": "set",
+     "path": "/lesson/sections/0/frames/0/content_type",
+     "value": "image/gif"
+    }
+   ],
+   "expect": [
+    "/assets/0/content_type"
+   ]
+  },
+  {
+   "name": "asset over 5 MiB",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/lesson/assets/0/bytes",
+     "value": 5242881
+    }
+   ],
+   "expect": [
+    "/assets/0/bytes"
+   ]
+  },
+  {
+   "name": "wrong quiz schema",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/schema",
+     "value": "quiz"
+    }
+   ],
+   "expect": [
+    "/quiz/schema"
+   ]
+  },
+  {
+   "name": "pass mark of zero",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/pass_percent",
+     "value": 0
+    }
+   ],
+   "expect": [
+    "/quiz/pass_percent"
+   ]
+  },
+  {
+   "name": "pass mark left out defaults to 75",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/quiz/pass_percent"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "practice list left out",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/quiz/practice"
+    }
+   ],
+   "expect": [
+    "/quiz/practice"
+   ]
+  },
+  {
+   "name": "question names an unknown section",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/0/section_id",
+     "value": "nowhere"
+    }
+   ],
+   "expect": [
+    "/quiz/graded/0/section_id"
+   ]
+  },
+  {
+   "name": "question ID used twice",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/1/id",
+     "value": "p1"
+    }
+   ],
+   "expect": [
+    "/quiz/graded/1/id"
+   ]
+  },
+  {
+   "name": "answer is not one of the choices",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/practice/0/answer",
+     "value": "z"
+    }
+   ],
+   "expect": [
+    "/quiz/practice/0/answer"
+   ]
+  },
+  {
+   "name": "a single choice",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/2/choices",
+     "value": [
+      {
+       "id": "a",
+       "text": "Only one"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "/quiz/graded/2/choices",
+    "/quiz/graded/2/answer"
+   ]
+  },
+  {
+   "name": "choice ID used twice",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/3/choices/1/id",
+     "value": "a"
+    }
+   ],
+   "expect": [
+    "/quiz/graded/3/choices/1/id"
+   ]
+  },
+  {
+   "name": "blank prompt",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/practice/1/prompt",
+     "value": "  "
+    }
+   ],
+   "expect": [
+    "/quiz/practice/1/prompt"
+   ]
+  },
+  {
+   "name": "explanation over 1000 characters",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/0/explanation",
+     "repeat": [
+      "x",
+      1001
+     ]
+    }
+   ],
+   "expect": [
+    "/quiz/graded/0/explanation"
+   ]
+  },
+  {
+   "name": "rewatch point after the video",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/graded/0/rewatch_seconds",
+     "value": 300.5
+    }
+   ],
+   "expect": [
+    "/quiz/graded/0/rewatch_seconds"
+   ]
+  },
+  {
+   "name": "practice question with no time",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/quiz/practice/0/at_seconds"
+    }
+   ],
+   "expect": [
+    "/quiz/practice/0/at_seconds"
+   ]
+  },
+  {
+   "name": "thirteen practice questions",
+   "patch": [
+    {
+     "op": "set",
+     "path": "/quiz/practice",
+     "value": [
+      {
+       "id": "x0",
+       "section_id": "intro",
+       "prompt": "What does x0 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x0"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x0"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x0"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x0"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x1",
+       "section_id": "intro",
+       "prompt": "What does x1 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x1"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x1"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x1"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x1"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x2",
+       "section_id": "intro",
+       "prompt": "What does x2 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x2"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x2"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x2"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x2"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x3",
+       "section_id": "intro",
+       "prompt": "What does x3 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x3"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x3"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x3"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x3"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x4",
+       "section_id": "intro",
+       "prompt": "What does x4 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x4"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x4"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x4"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x4"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x5",
+       "section_id": "intro",
+       "prompt": "What does x5 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x5"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x5"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x5"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x5"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x6",
+       "section_id": "intro",
+       "prompt": "What does x6 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x6"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x6"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x6"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x6"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x7",
+       "section_id": "intro",
+       "prompt": "What does x7 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x7"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x7"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x7"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x7"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x8",
+       "section_id": "intro",
+       "prompt": "What does x8 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x8"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x8"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x8"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x8"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x9",
+       "section_id": "intro",
+       "prompt": "What does x9 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x9"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x9"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x9"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x9"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x10",
+       "section_id": "intro",
+       "prompt": "What does x10 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x10"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x10"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x10"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x10"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x11",
+       "section_id": "intro",
+       "prompt": "What does x11 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x11"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x11"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x11"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x11"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      },
+      {
+       "id": "x12",
+       "section_id": "intro",
+       "prompt": "What does x12 ask?",
+       "choices": [
+        {
+         "id": "a",
+         "text": "Choice a for x12"
+        },
+        {
+         "id": "b",
+         "text": "Choice b for x12"
+        },
+        {
+         "id": "c",
+         "text": "Choice c for x12"
+        },
+        {
+         "id": "d",
+         "text": "Choice d for x12"
+        }
+       ],
+       "answer": "b",
+       "explanation": "The talk says so.",
+       "rewatch_seconds": 60.0,
+       "at_seconds": 90.0
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "/quiz/practice"
+   ]
+  }
+ ]
+}

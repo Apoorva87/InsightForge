@@ -10,6 +10,8 @@ const maxCueCopies = 100_000;
 const maxSections = 500;
 const maxFramesPerSection = 100;
 const maxAssets = 10_000;
+// Transcript coverage: of the video's 60-second windows, at least three in five must hold the start of a cue.
+const coverageWindow = 60;
 const languageTag = /^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/;
 const youtubeId = /^[A-Za-z0-9_-]{11}$/;
 const stillTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -208,6 +210,18 @@ export function validatePackage(body, jsonBytes) {
 
   const transcript = list(source.transcript, '/transcript', cue, { max: maxCues });
   if (Array.isArray(source.transcript) && !source.transcript.length) issue('/transcript', 'Expected at least one cue.');
+  // A lesson needs a rolling transcript, not a handful of notes: most minutes of the video must start a line.
+  if (transcript.length && Number.isFinite(duration) && duration > 0) {
+    const windows = Math.max(1, Math.ceil(duration / coverageWindow));
+    const heard = new Set();
+    for (const { start } of transcript) {
+      if (Number.isFinite(start) && start >= 0 && start < duration) heard.add(Math.floor(start / coverageWindow));
+    }
+    if (heard.size * 5 < windows * 3) {
+      issue('/transcript',
+        `Expected a transcript of the whole video: a line starts in only ${heard.size} of its ${windows} minutes.`);
+    }
+  }
   const sections = sectionsAt(source.sections, '/sections');
   if (!leaves.length) issue('/sections', 'Expected at least one jumpable section.');
   const audio = source.audio_summary ?? null;
