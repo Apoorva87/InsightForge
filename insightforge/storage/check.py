@@ -437,7 +437,11 @@ def quiz_findings(source: object, duration: float | None, section_ids: set) -> l
 # --------------------------------------------------------------------------------------------------------------
 
 def _normal(text: object) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", str(text).casefold()).strip()
+    """A choice as a learner reads it: case, spacing and closing punctuation do not make two choices differ.
+
+    Signs and symbols do: "$-10$" and "$10$" are opposite answers, so nothing inside the text is dropped.
+    """
+    return re.sub(r"\s+", " ", str(text).casefold()).strip().strip(".,;:!?\"'").strip()
 
 
 def required_practice(duration: float) -> int:
@@ -561,9 +565,9 @@ def quality_findings(lesson: dict, quiz: object, facts: dict) -> list[dict]:
             per_section.setdefault(q.get("section_id"), []).append(at)
         # The viewer holds a practice question until its section ends, so that is when the learner meets it.
         met = section["end"] if section and _number(section["end"]) else asked
-        if min(asked, met) < min(PRACTICE_EARLIEST, duration / 4):
+        if met < min(PRACTICE_EARLIEST, duration / 4):
             flag("quality.practice_early", at + "/at_seconds",
-                 f"Asked {_clock(min(asked, met))} into the video, before there is anything to recall.")
+                 f"Asked {_clock(met)} into the video, before there is anything to recall.")
     for paths in per_section.values():
         if len(paths) > MAX_PRACTICE_PER_SECTION:
             flag("quality.practice_per_section", paths[MAX_PRACTICE_PER_SECTION],

@@ -280,12 +280,29 @@ def _section_of(cue_index: int, bounds: list[tuple[int, int, float, float]]) -> 
     return len(bounds) - 1
 
 
-def _question(draft: dict, identity: str, section_id: str, rewatch: float) -> dict:
+def answer_positions(count: int, seed: str) -> list[int]:
+    """Where the correct choice goes for each of `count` questions.
+
+    Dealt in shuffled hands of four, so every position is used about equally and no letter runs: a plain
+    random shuffle put the answer at (d) in five of nine questions. Seeded, so a rebuild gives the same key.
+    """
+    dealer = random.Random(hashlib.sha256(seed.encode("utf-8")).hexdigest())
+    positions: list[int] = []
+    while len(positions) < count:
+        hand = list(range(WRONG_CHOICES + 1))
+        dealer.shuffle(hand)
+        if positions and hand[0] == positions[-1]:
+            hand.append(hand.pop(0))
+        positions += hand
+    return positions[:count]
+
+
+def _question(draft: dict, identity: str, section_id: str, rewatch: float, position: int) -> dict:
     texts = [draft["correct"], *draft["wrong"]]
-    # Authors tend to write the right answer first. A shuffle keyed on the prompt hides that and never changes
-    # between builds, so a rebuilt quiz keeps its answer letters.
-    order = list(range(len(texts)))
-    random.Random(hashlib.sha256(draft["prompt"].encode("utf-8")).hexdigest()).shuffle(order)
+    # Authors write the right answer first. It goes to its dealt position; the wrong ones are shuffled by prompt.
+    wrong = list(range(1, len(texts)))
+    random.Random(hashlib.sha256(draft["prompt"].encode("utf-8")).hexdigest()).shuffle(wrong)
+    order = wrong[:position] + [0] + wrong[position:]
     letters = "abcdef"
     return {
         "id": identity,
@@ -304,12 +321,14 @@ def assemble_quiz(draft: dict, outline: dict, source: dict, section_ids: list[st
     duration = float(source["duration_seconds"])
     bounds = section_bounds(outline, source)
     practice = []
-    for item in draft.get("practice") or []:
+    seed = source["youtube_id"]
+    drafted = draft.get("practice") or []
+    for item, position in zip(drafted, answer_positions(len(drafted), seed + "/practice")):
         cue_index = item["evidence_cue"]
         section = _section_of(cue_index, bounds)
         _first, last, _begin, section_end = bounds[section]
         cue = cues[cue_index]
-        question = _question(item, "", section_ids[section], cue["start"])
+        question = _question(item, "", section_ids[section], cue["start"], position)
         # Ask once the supporting line and the one after it have been heard, but never after the section ends:
         # the viewer holds a practice question until then anyway.
         heard = cues[cue_index + 1]["end"] if cue_index + 1 < last else cue["end"]
@@ -325,9 +344,10 @@ def assemble_quiz(draft: dict, outline: dict, source: dict, section_ids: list[st
         question["id"] = f"p{index + 1}"
         del question["_latest"]
     graded = []
-    for index, item in enumerate(draft.get("graded") or []):
+    drafted = draft.get("graded") or []
+    for index, (item, position) in enumerate(zip(drafted, answer_positions(len(drafted), seed + "/graded"))):
         section = _section_of(item["evidence_cue"], bounds)
-        graded.append(_question(item, f"g{index + 1}", section_ids[section], cues[item["evidence_cue"]]["start"]))
+        graded.append(_question(item, f"g{index + 1}", section_ids[section], cues[item["evidence_cue"]]["start"], position))
     return {"schema": QUIZ_SCHEMA, "pass_percent": draft.get("pass_percent", 75), "practice": practice, "graded": graded}
 
 
@@ -358,10 +378,13 @@ def capture_stills(work: Path, run: Callable[..., subprocess.CompletedProcess] =
     wanted = requested_stills(outline)
     stills_dir = work / STILLS_DIR
     keep = {still_path(work, cue_index).name for cue_index in wanted}
+    removed = 0
     if stills_dir.is_dir():
         for stale in stills_dir.glob("*.jpg"):
             if stale.name not in keep:
                 stale.unlink()
+                removed += 1
+    capture_stills.removed = removed  # type: ignore[attr-defined]
     if not wanted:
         return []
     if shutil.which("ffmpeg") is None:
@@ -517,6 +540,22 @@ def build_lesson(work: Path, out: Optional[Path] = None, zip_path: Optional[Path
     return {"zip": zip_path, "package": out, "report": report, "lesson": lesson, "quiz": quiz, "unasked": unasked}
 
 
+def explain_findings(report: dict, quiz: dict) -> list[str]:
+    """One line per quiz finding saying which question it means, since practice questions are renumbered by time."""
+    lines = []
+    for finding in [*report.get("problems", []), *report.get("quality", [])]:
+        match = re.match(r"^/quiz/(practice|graded)/(\d+)", finding.get("path", ""))
+        if not match:
+            continue
+        questions = quiz.get(match.group(1)) or []
+        index = int(match.group(2))
+        if index < len(questions):
+            question = questions[index]
+            lines.append(f"  {finding['path']} is {question['id']}: \"{question['prompt'][:90]}\" "
+                         f"(find it by its prompt in {QUIZ_DRAFT_FILE})")
+    return list(dict.fromkeys(lines))
+
+
 def review_sheet(work: Path) -> str:
     """Every question beside the transcript lines it rests on, for a last read before upload.
 
@@ -531,8 +570,10 @@ def review_sheet(work: Path) -> str:
     cues = source["cues"]
     by_start = {round(float(cue["start"]), 2): index for index, cue in enumerate(cues)}
     sections = {section["id"]: section for section in lesson["sections"]}
+    letters = [question["answer"] for question in quiz["practice"] + quiz["graded"]]
+    spread = ", ".join(f"{letter} x{letters.count(letter)}" for letter in sorted(set(letters)))
     out = [f"{lesson['title']}: {len(quiz['practice'])} practice and {len(quiz['graded'])} graded questions, "
-           f"pass mark {quiz['pass_percent']}%.", ""]
+           f"pass mark {quiz['pass_percent']}%. Correct answers by position: {spread}.", ""]
     for section in lesson["sections"]:
         asked = [q["id"] for q in quiz["practice"] if q["section_id"] == section["id"]]
         out.append(f"{section['id']}  {section['timestamp']}-{section['timestamp_end']}  {section['heading']}"
@@ -548,10 +589,10 @@ def review_sheet(work: Path) -> str:
             if index is None:
                 out.append(f"  evidence: no transcript line starts at {question['rewatch_seconds']} s")
                 continue
-            for near in range(max(0, index - 1), min(len(cues), index + 3)):
+            for near in range(max(0, index - 1), min(len(cues), index + 4)):
                 out.append(f"  {'>' if near == index else ' '} [{near} | {clock(cues[near]['start'])}] {cues[near]['text']}")
     return "\n".join(out) + "\n"
 
 
-__all__ = ["AuthoringError", "assemble_quiz", "build_lesson", "capture_stills", "draft_problems", "init_workspace",
+__all__ = ["AuthoringError", "assemble_quiz", "build_lesson", "capture_stills", "draft_problems", "explain_findings", "init_workspace",
            "load_source", "outline_problems", "requested_stills", "review_sheet", "section_bounds", "slugify", "still_path"]

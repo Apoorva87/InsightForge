@@ -34,12 +34,12 @@ longer than 200 characters. Report it to the user rather than working around it.
 | `quality.practice_per_section` | More than 3 practice questions land in one section; the page asks them all when it ends. | Split the section, or move a question's evidence to another section's idea. |
 | `quality.practice_spread` | Every practice question falls in the same third of the video. | Write questions for the other parts. |
 | `quality.graded_spread` | Graded questions all draw on one part of the lesson. | Replace some with questions on other sections. |
-| `quality.practice_early` | A question would be asked in the first 30 seconds. | The first section is too short, or the evidence is in the opening lines. Use later evidence. |
-| `quality.practice_gap` | Two practice questions less than 30 seconds apart. | Their evidence lines are adjacent at the end of a section. Pick evidence further apart or drop one. |
+| `quality.practice_early` | A section with a practice question ends in the first 30 seconds. | The first section is too short. Move the next section's `start_cue` later. |
+| `quality.practice_gap` | Two practice questions' evidence is so close to the end of a section that their times could not be spaced 30 seconds apart. | Base one on an earlier line of the section (rewriting it around that line), or drop one. |
 | `quality.practice_before_evidence`, `quality.practice_outside_section`, `quality.evidence_outside_section`, `quality.rewatch_cue` | A time is off a line or outside its section. | Should not happen when built by the script. Rebuild; if it persists, report it. |
-| `quality.choices_duplicate` | Two choices say the same thing. | Rewrite one. |
+| `quality.choices_duplicate` | Two choices read the same apart from case, spacing or a final full stop. | Rewrite one. |
 | `quality.choice_catch_all` | An "all/none of the above" style choice. | Replace it with a real wrong answer. |
-| `quality.answer_position` | The right answer is in the same position in every question. | Reword one prompt slightly; choices are shuffled by prompt. |
+| `quality.answer_position` | The right answer is in the same position in every question. | Should not happen: the script deals positions evenly. Rebuild; if it persists, report it. |
 | `quality.section_transcript_empty` | A section has no transcript lines. | Its `start_cue` equals the next section's. Fix the boundaries. |
 | `quality.cue_overlap`, `quality.cue_order`, `quality.placeholder_transcript` | The transcript itself is faulty. | Run `lesson-init` again; if it repeats, report it. |
 

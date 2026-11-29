@@ -199,7 +199,9 @@ QUALITY_FAULTS = {
     "quality.evidence_outside_section": lambda lesson, quiz: quiz["graded"][0].update(rewatch_seconds=220.0),
     "quality.practice_before_evidence": lambda lesson, quiz: quiz["practice"][0].update(at_seconds=40.0),
     "quality.practice_outside_section": lambda lesson, quiz: quiz["practice"][0].update(at_seconds=150.0),
-    "quality.practice_early": lambda lesson, quiz: quiz["practice"][0].update(at_seconds=20.0, rewatch_seconds=0.0),
+    # A question is met when its section ends, so the fault is a first section that ends too soon.
+    "quality.practice_early": lambda lesson, quiz: (lesson["sections"][0].update(end=25.0),
+                                                    quiz["practice"][0].update(at_seconds=20.0, rewatch_seconds=0.0)),
     "quality.practice_per_section": lambda lesson, quiz: quiz.update(practice=[
         _practice(f"n{i}", "body", 100.0 + 40 * i, 135.0 + 40 * i) for i in range(4)]),
     "quality.practice_gap": lambda lesson, quiz: quiz["practice"][1].update(rewatch_seconds=100.0, at_seconds=110.0),
@@ -332,3 +334,16 @@ def test_package_command_refuses_to_export_a_placeholder_transcript(tmp_path):
     data_path.write_text(json.dumps(data))
     result = CliRunner().invoke(cli.app, ["package", str(output), "--out", str(tmp_path / "p")])
     assert result.exit_code == 1 and "transcript.coverage" in result.output
+
+
+def test_choices_that_differ_only_by_a_sign_are_not_duplicates():
+    lesson, quiz = base()
+    quiz["graded"][0]["choices"][0]["text"] = "Add $-10$ to the weighted sum"
+    quiz["graded"][0]["choices"][1]["text"] = "Add $10$ to the weighted sum"
+    assert "quality.choices_duplicate" not in codes(check_documents(lesson, quiz, strict=True)["quality"])
+
+
+def test_evidence_in_the_opening_lines_is_fine_when_the_section_ends_later():
+    lesson, quiz = base()
+    quiz["practice"][0].update(rewatch_seconds=0.0, at_seconds=12.0)
+    assert "quality.practice_early" not in codes(check_documents(lesson, quiz, strict=True)["quality"])

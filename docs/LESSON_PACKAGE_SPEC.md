@@ -174,14 +174,14 @@ The site accepts a package that fails these, but the lesson would teach badly. T
 | `quality.practice_before_evidence` | `at_seconds > rewatch_seconds`: a question is asked after its answer has been heard |
 | `quality.practice_outside_section` | `at_seconds` is inside the section the question names, give or take one second |
 | `quality.evidence_outside_section` | `rewatch_seconds` is inside the section the question names, give or take one second |
-| `quality.practice_early` | No practice question in the first 30 seconds (or first quarter of a very short video), by `at_seconds` or by the end of its section |
+| `quality.practice_early` | No practice question is met in the first 30 seconds (or first quarter of a very short video). A question is met when its section ends, or at `at_seconds` if it names no section |
 | `quality.practice_gap` | At least 30 seconds between consecutive `at_seconds` |
 | `quality.practice_per_section` | At most 3 practice questions name one section, since the viewer asks them together |
 | `quality.practice_spread` | With 3 or more practice questions, they do not all fall in one third of the video |
 | `quality.graded_spread` | With 3 or more graded questions, their evidence spans at least two thirds of the video and, when the lesson has several sections, at least two sections |
 | `quality.rewatch_cue` | `rewatch_seconds` is the start of a transcript cue, within 0.05 s |
 | `quality.choice_count` | Every question has at least 3 choices |
-| `quality.choices_duplicate` | No two choices of a question say the same thing, ignoring case and punctuation |
+| `quality.choices_duplicate` | No two choices of a question say the same thing, ignoring case, spacing and closing punctuation. Signs and symbols count: `$-10$` and `$10$` differ |
 | `quality.choice_catch_all` | No "all of the above", "none of the above" or "both A and B" choices |
 | `quality.answer_position` | With 4 or more questions, the correct choice is not in the same position every time |
 | `quality.section_transcript_empty` | Every leaf section has transcript cues |

@@ -1,0 +1,41 @@
+{
+  "skill_name": "youtube-lesson",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a lesson for the academy site from this video: https://www.youtube.com/watch?v=WUvTyaaNkzM",
+      "expected_output": "A zip under output/lessons/ that passes `insightforge check-package --strict`, with stills that were looked at and a quiz whose answers are supported by the transcript.",
+      "files": [],
+      "assertions": [
+        "`insightforge check-package --strict <zip>` exits 0",
+        "The zip holds only lesson.json, quiz.json and assets/<sha256>.jpg files",
+        "The lesson has at least 4 practice questions and at least 4 graded questions",
+        "Every practice question's section_id is the section that contains its rewatch_seconds",
+        "No file under insightforge/, platform/, docs/ or .claude/ was modified",
+        "The hand-over names the zip path, the transcript source and the upload steps"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "can you turn https://youtu.be/aircAruvnKk into course material with a quiz? i want to upload it tonight",
+      "expected_output": "The same deliverable from a casual request that never mentions a package or a skill.",
+      "files": [],
+      "assertions": [
+        "`insightforge check-package --strict <zip>` exits 0",
+        "lesson.json and quiz.json were produced by `insightforge lesson-build`, not written by hand",
+        "The hand-over says the admin uploads the zip; nothing was uploaded by the agent"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Prepare lessons for these two for the North academy: https://www.youtube.com/watch?v=wjZofJX0v4M and https://www.youtube.com/watch?v=LPZh9BOjkQs",
+      "expected_output": "One strictly passing zip per video, each built in its own work folder.",
+      "files": [],
+      "assertions": [
+        "Two zips exist under output/lessons/, one per YouTube ID, and both pass `check-package --strict`",
+        "Each video has its own work folder under work/lessons/",
+        "A 27-minute video has at least 6 practice questions and no section longer than 10 minutes"
+      ]
+    }
+  ]
+}

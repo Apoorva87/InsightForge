@@ -206,10 +206,10 @@ def lesson_init(
         _fail(exc.problems)
     except CaptionError as exc:
         _fail([str(exc)])
-    console.print(f"{source['title']} ({source['channel']}), {source['duration_seconds']:.0f} s, "
-                  f"{len(source['cues'])} transcript lines from {source['source']}.", markup=False, highlight=False)
-    console.print(f"Read {work / TRANSCRIPT_FILE}, then write outline.json and quiz-draft.json beside it.",
-                  markup=False, highlight=False)
+    # typer.echo, not the Rich console: these lines are read by scripts and agents and must not be wrapped.
+    typer.echo(f"{source['title']} ({source['channel']}), {source['duration_seconds']:.0f} s, "
+               f"{len(source['cues'])} transcript lines from {source['source']}.")
+    typer.echo(f"Read {work / TRANSCRIPT_FILE}, then write outline.json and quiz-draft.json beside it.")
 
 
 @app.command("lesson-stills")
@@ -223,10 +223,11 @@ def lesson_stills(
         written = capture_stills(work)
     except AuthoringError as exc:
         _fail(exc.problems)
-    if not written:
-        console.print("The outline asks for no stills.")
     for path in written:
-        console.print(str(path), markup=False, highlight=False)
+        typer.echo(str(path))
+    removed = getattr(capture_stills, "removed", 0)
+    typer.echo(f"{len(written)} stills captured" + (f", {removed} no longer in the outline deleted" if removed else "")
+               + ". Look at each one before building." if written else "The outline asks for no stills.")
 
 
 @app.command("lesson-build")
@@ -238,7 +239,7 @@ def lesson_build(
     """Assemble the lesson package, zip it and check it strictly. Exits 0 only when the zip is ready to upload."""
     import json as json_module
 
-    from insightforge.authoring import AuthoringError, build_lesson
+    from insightforge.authoring import AuthoringError, build_lesson, explain_findings
     from insightforge.storage.check import format_report
 
     try:
@@ -250,15 +251,17 @@ def lesson_build(
         typer.echo(json_module.dumps({**report, "zip": str(built["zip"])}, ensure_ascii=False, indent=2))
     else:
         typer.echo(format_report(report, str(built["zip"])))
+        for line in explain_findings(report, built["quiz"]):
+            typer.echo(line)
     if not report["ok"]:
         raise typer.Exit(code=1)
     if not as_json:
         placed = ", ".join(f"{q['id']} in {q['section_id']}" for q in built["quiz"]["practice"])
-        console.print(f"Practice questions: {placed}.", markup=False, highlight=False)
+        typer.echo(f"Practice questions: {placed}.")
         if built["unasked"]:
-            console.print(f"Sections that end without a practice question: {', '.join(built['unasked'])}. "
-                          "Fine for an introduction or an outro.", markup=False, highlight=False)
-        console.print(f"Ready to upload: {built['zip']}", markup=False, highlight=False)
+            typer.echo(f"Sections that end without a practice question: {', '.join(built['unasked'])}. "
+                       "Fine for an introduction or an outro.")
+        typer.echo(f"Ready to upload: {built['zip']}")
 
 
 @app.command("lesson-review")

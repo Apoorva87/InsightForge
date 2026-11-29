@@ -85,15 +85,36 @@ def test_practice_questions_are_asked_after_their_evidence_inside_their_section(
     assert [question["section_id"] for question in built["quiz"]["practice"]] == ["s01", "s02", "s03"]
 
 
-def test_choices_are_shuffled_the_same_way_every_build(tmp_path):
+def test_correct_answers_are_dealt_evenly_and_the_same_way_every_build(tmp_path):
     work = write_work(tmp_path)
     first, second = (build_lesson(work, zip_path=tmp_path / 'lesson.zip')["quiz"] for _ in range(2))
     assert first == second
     for question in first["practice"] + first["graded"]:
         right = next(choice for choice in question["choices"] if choice["id"] == question["answer"])
         assert right["text"].startswith("Right answer")
-    # Seven questions that all began with the right answer no longer share one letter.
-    assert len({question["answer"] for question in first["practice"] + first["graded"]}) > 1
+        assert len({choice["text"] for choice in question["choices"]}) == 4
+
+
+def test_answer_positions_use_every_letter_and_never_repeat_back_to_back():
+    from insightforge.authoring import answer_positions
+
+    for seed in ("abcdefghijk/practice", "abcdefghijk/graded", "zzzzzzzzzzz/graded"):
+        positions = answer_positions(12, seed)
+        assert sorted(positions) == [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]
+        assert all(a != b for a, b in zip(positions, positions[1:]))
+        assert positions == answer_positions(12, seed)
+    assert len(set(answer_positions(4, "x"))) == 4
+
+
+def test_a_finding_names_the_question_it_is_about(tmp_path):
+    from insightforge.authoring import explain_findings
+
+    draft = make_draft()
+    draft["graded"][2]["wrong"][0] = "All of the above"
+    built = build_lesson(write_work(tmp_path, draft=draft), zip_path=tmp_path / "lesson.zip")
+    assert not built["report"]["ok"]
+    lines = explain_findings(built["report"], built["quiz"])
+    assert len(lines) == 1 and "is g3: \"What does part f say?\"" in lines[0]
 
 
 def test_practice_questions_too_close_together_are_spaced_out():

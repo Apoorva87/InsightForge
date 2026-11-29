@@ -91,8 +91,11 @@ How to cut sections well:
   Aim for 2 to 6 minutes each.
 - The first section starts at line 0. Skip nothing; sponsor reads and outros stay inside a
   neighbouring section and simply get no questions.
+- "2 to 6 minutes" is an aim, not a rule: a short topic can be a short section.
 - Write formulas in LaTeX between single dollar signs. Leave `formulas`, `examples`,
   `code_snippets` and `stills` out when a section has none.
+- A still's caption is required, but you have not seen the picture yet. Write a provisional one
+  now ("the ring unrolled into a strip") and rewrite it in step 4.
 
 ## 4. Stills (skip if preflight said no ffmpeg)
 
@@ -108,9 +111,15 @@ insightforge lesson-stills work/lessons/<youtube_id>
 It prints the path of each JPEG, taken near the end of its line. **Look at every one** with the
 Read tool. A still earns its place only if it shows the thing its caption says. For any that is
 blank, mid-transition, a talking head or a duplicate of another, either remove it or move its
-`cue` a line later, then run the command again: it reuses the downloaded video, recaptures, and
-deletes pictures the outline no longer asks for. Expect to move a few. Finally write each caption
-from what is actually visible, not from what you expected to see.
+`cue` to a neighbouring line (later if the animation was still building, earlier if it had already
+moved on), then run the command again: it reuses the downloaded video, recaptures, and deletes
+pictures the outline no longer asks for. Expect to move about one in five on an animated video.
+If a visual never holds still across three lines, drop it. Finally write each caption from what is
+actually visible, not from what you expected to see.
+
+The downloaded video stays in the work folder while you iterate and is deleted by a passing
+`lesson-build`; changing a still after that downloads it again. Note any still that shows a real
+person's photograph or other third-party imagery, so you can mention it in the hand-over.
 
 If the download fails, follow the fix the message gives (usually updating yt-dlp) and try once
 more. Only if it still fails, remove all `stills` and continue: a lesson without pictures is fine,
@@ -135,8 +144,13 @@ a lesson with wrong pictures is not. Say so in the hand-over.
 ```
 
 `evidence_cue` is the line where the answer is first given. The script uses it to decide the
-question's section, the "rewatch" point shown after a wrong answer, and when a practice question
-appears. You do not choose any of those directly, so choose the evidence line carefully.
+question's section and the "rewatch" point shown after a wrong answer. You do not choose either
+directly, so choose the evidence line carefully.
+
+When a learner meets a practice question: the lesson page pauses at the **end of the section** that
+contains the evidence line and asks every practice question for that section, one after another,
+before playback continues. So two or three questions in one long section are fine, evidence from a
+section's opening lines is fine, and what matters is which section the evidence falls in.
 
 How many, and where:
 
@@ -164,8 +178,10 @@ introduction or an outro, a gap to fill for a section that teaches something.
 
 Every problem is printed as a file, a JSON Pointer and what to change, for example
 `quiz-draft.json/practice/2/wrong: expected exactly 3 wrong choices`, or as a check finding with a
-code such as `[quality.practice_count]`. Fix the cause in `outline.json` or `quiz-draft.json` and
-run the command again. Never edit anything under `package/`, and never loosen a question to get
+code such as `[quality.practice_count]`. Check findings point into the built `quiz.json`, where
+practice questions are numbered in time order; a line under the report names the question each one
+means, by its prompt. Fix the cause in `outline.json` or `quiz-draft.json` and run the command
+again. Never edit anything under `package/`, and never loosen a question to get
 past a gate: if a gate says a section has too many practice questions, move the section boundary or
 write a question about a different section. `references/findings.md` lists each code and its usual
 fix.
@@ -196,7 +212,8 @@ Tell the user, briefly:
   practice and graded questions).
 - Where the transcript came from (uploader's captions, automatic captions or local transcription),
   since automatic ones may contain misheard words.
-- Anything you had to leave out, such as stills that could not be captured.
+- Anything you had to leave out, such as stills that could not be captured, and any still that
+  shows a real person's photograph or third-party imagery, for the admin to judge.
 - How to upload it: sign in as an admin, **Upload lesson**, drop the zip, preview, publish, then
   add it to a course or playlist. To replace an existing lesson, open that lesson under Lessons and
   choose **Upload a new revision** instead, so it stays the same lesson and learners keep their
