@@ -294,7 +294,7 @@ test('Phase A publication, API isolation, progress and revocation', async (t) =>
   assert.deepEqual(ownerList.body.map(({ slug }) => slug), ['basics', 'foundations']);
   for (const entry of ownerList.body) {
     const { body: { lessons, ...detail } } = await request('owner', 'GET', northCourses + '/' + entry.slug);
-    assert.deepEqual(entry, detail);
+    assert.deepEqual(entry, { ...detail, lesson_count: lessons.length, cover_youtube_id: lessons[0]?.youtube_id ?? null });
   }
   assert.deepEqual((await request('sam', 'GET', northCourses)).body.map(({ slug }) => slug), ['foundations']);
 

@@ -39,7 +39,8 @@ export function App() {
       <Route path="/" element={<RootRedirect />} />
       <Route path="/a/:academy" element={<AcademyShell />}>
         <Route index element={<LessonLibrary />} />
-        <Route path="collections" element={<StudyCollections />} />
+        <Route path="playlists" element={<StudyCollections />} />
+        <Route path="collections" element={<Navigate to="../playlists" replace />} />
         <Route path="courses/:course" element={<StudyCollection kind="course" />} />
         <Route path="playlists/:course" element={<StudyCollection kind="playlist" />} />
         <Route path="courses/:course/lessons/:lesson" element={<LessonPage key="course" />} />

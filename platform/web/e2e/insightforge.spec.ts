@@ -103,7 +103,7 @@ for (const size of [1280, 1440] as const) {
     expect(attempt.status()).toBe(200);
     await sam.goto('/a/north');
     const card = sam.getByRole('list', { name: 'Lessons' }).getByRole('link', { name: new RegExp(TITLE) });
-    await expect(card).toContainText('Synthetic fixture · 07:58 · 8 questions');
+    await expect(card).toHaveAccessibleDescription(/07:58 Synthetic fixture · 8 questions/);
     await expect(card).toContainText('Quiz not passed · best 5 of 8');
     await sam.screenshot({ path: shot(`if-library-${size}`) });
 

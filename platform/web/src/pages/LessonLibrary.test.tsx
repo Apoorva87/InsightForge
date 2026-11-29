@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { QuizStatus } from './LessonLibrary';
+import { QuizStatus } from '../components/LibraryTile';
 import { renderApp } from '../test/mockApp';
 import { gradedAnswers, stageFixtureLesson } from '../test/packageFixture';
 
@@ -11,7 +11,8 @@ describe('lesson library', () => {
     const list = await screen.findByRole('list', { name: 'Lessons' });
     const link = within(list).getByRole('link', { name: /Large Language Models explained briefly/ });
     expect(link).toHaveAttribute('href', '/a/north/lessons/llm-briefly/view');
-    expect(link).toHaveTextContent('Synthetic fixture · 07:58');
+    expect(within(link).getByText('07:58')).toHaveClass('em-tile-badge');
+    expect(link).toHaveAccessibleDescription(/Synthetic fixture/);
     expect(link.querySelector('img')).toHaveAttribute('src', 'https://i.ytimg.com/vi/LPZh9BOjkQs/mqdefault.jpg');
     expect(link.querySelector('img')).toHaveAttribute('alt', '');
     // Not a router link: nothing prevents the browser's own navigation to the server-rendered viewer.
@@ -38,7 +39,7 @@ describe('lesson library', () => {
       await direct('POST', '/api/a/north/lessons/llm-briefly/quiz/attempts', { revision: 1, answers: gradedAnswers(3) });
     });
     const link = await screen.findByRole('link', { name: /Large Language Models explained briefly/ });
-    expect(link).toHaveTextContent('Synthetic fixture · 07:58 · 8 questions');
+    expect(link).toHaveAccessibleDescription(/07:58 Synthetic fixture · 8 questions/);
     expect(within(link).getByText('Quiz not passed · best 5 of 8')).toHaveAttribute('data-tone', 'clay');
   });
 

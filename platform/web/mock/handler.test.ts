@@ -25,7 +25,8 @@ describe('mock API', () => {
     await call('POST', '/api/dev/sign-in', { identity: 'sam' });
     expect((await call('GET', '/api/academies')).body).toEqual([{ slug: 'north', name: 'North Academy', roles: ['learner'] }]);
     expect((await call('GET', '/api/a/north/courses')).body).toEqual([
-      { id: '20000000-0000-4000-8000-000000000001', slug: 'foundations', title: 'Foundations', revision: 1, kind: 'course', level: 'foundation' }]);
+      { id: '20000000-0000-4000-8000-000000000001', slug: 'foundations', title: 'Foundations', revision: 1, kind: 'course', level: 'foundation',
+        lesson_count: 1, cover_youtube_id: 'M1Fixture01' }]);
     const course = (await call('GET', '/api/a/north/courses/foundations')).body as { lessons: Array<Record<string, unknown>> };
     expect(course.lessons[0]).toMatchObject({ resume_s: 132.5, watched_s: 116 });
     const lesson = (await call('GET', '/api/a/north/courses/foundations/lessons/comparing-observations')).body as {

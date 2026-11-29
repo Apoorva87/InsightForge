@@ -6,6 +6,7 @@ const viewerDirectory = new URL('../../insightforge/viewer/', import.meta.url);
 const staticTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
+  ['.txt', 'text/plain; charset=utf-8'],
   ['.woff2', 'font/woff2'],
   ['.woff', 'font/woff'],
   ['.ttf', 'font/ttf'],

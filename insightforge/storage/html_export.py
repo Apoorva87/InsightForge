@@ -521,6 +521,12 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .nav-list { padding: 0.7em; gap: 2px; }
     .nav-item { background: none; border: 0; padding: 0.6em 0.7em; }
 
+    @media (max-width: 600px) {
+      .tb-academy-text { display: none; }
+      .tb-nav { margin: 0; }
+      .tb-nav a { padding-inline: 0.5em; }
+      .tb-nav a:focus-visible { outline-offset: -3px; }
+    }
     @media (max-width: 900px) {
       body { font-size: 16px; }
       :root { --bar: 52px; --sumbar: 52px; }
@@ -664,6 +670,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       const academyName = typeof NAV.academy_name === "string" && NAV.academy_name.trim() ? NAV.academy_name.trim() : "";
       if (academyName) {
         document.getElementById("academy-name").textContent = academyName;
+        document.getElementById("tb-academy").setAttribute("aria-label", academyName);
         document.getElementById("tb-mark").textContent = academyName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join("");
       }
       if (roles.length) {
@@ -675,6 +682,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
         const nav = document.getElementById("tb-nav");
         const links = [
           ["Learn", libraryUrl, true],
+          ["Playlists", libraryUrl + "/playlists", true],
           ["Lessons", libraryUrl + "/manage", hasRole("admin", "publisher", "educator")],
           ["Members", libraryUrl + "/members", hasRole("admin")],
           ["Progress", libraryUrl + "/reports", hasRole("admin", "educator")],
@@ -2175,7 +2183,7 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     </a>
     <nav class="tb-nav" id="tb-nav" aria-label="Academy"></nav>
     <span class="topbar-space"></span>
-    <a class="tb-community" id="tb-community" hidden>
+    <a class="tb-community" id="tb-community" aria-label="Community" hidden>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 4.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7l-3 2.5V10.5a2 2 0 0 1-1.500-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M14 6.500h.500a1.500 1.500 0 0 1 1.500 1.500v3.500a1.500 1.500 0 0 1-1.500 1.500v2l-2.500-2H9.500" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" /></svg>
       <span>Community</span>
     </a>
@@ -2468,7 +2476,19 @@ def _build_html(data: dict, hosted: bool = False) -> str:
 
     if (summaryBox && !DATA.executive_summary) summaryBox.hidden = true;
     if (summaryBox && DATA.executive_summary) {{
-      summaryBox.textContent = DATA.executive_summary.replace(/\\*\\*/g, "");
+      const overview = DATA.executive_summary.replace(/\\*\\*/g, "");
+      // Preserve plain-text summaries while making the academy's bundled license files accessible.
+      const licenseLinks = /(https:\\/\\/insightforge\\.apoorvakarnik\\.top\\/if-viewer\\/static\\/licenses\\/[a-z0-9_-]+\\.txt)\\b/g;
+      overview.split(licenseLinks).forEach((part, index) => {{
+        if (index % 2 === 0) {{
+          summaryBox.append(document.createTextNode(part));
+        }} else {{
+          const link = document.createElement("a");
+          link.href = part;
+          link.textContent = "Read the full license";
+          summaryBox.append(link);
+        }}
+      }});
     }}
 
     buttonConfigs.forEach(({{ element, icon, label, title }}) => {{

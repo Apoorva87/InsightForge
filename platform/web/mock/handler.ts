@@ -1007,9 +1007,14 @@ export function createMockApi(options: { now?: () => number } = {}) {
     // ----- learner side: courses and playlists, lessons, progress -----
     if (rest === '/courses' && method === 'GET') {
       // A3, extended by rule 6: both kinds, with kind and level.
-      return json(200, s.collections.filter((c) => canOpen(s, c, user)).map((c) => ({
-        id: c.id, slug: c.slug, title: c.published!.title, revision: c.published!.revision, kind: c.kind, level: c.published!.level ?? null,
-      })));
+      return json(200, s.collections.filter((c) => canOpen(s, c, user)).map((c) => {
+        const published = c.published!;
+        const lessons = published.lessons.map(item => live(lessonOf(s, item.lesson_id))).filter(Boolean);
+        return {
+          id: c.id, slug: c.slug, title: published.title, revision: published.revision, kind: c.kind, level: published.level ?? null,
+          lesson_count: lessons.length, cover_youtube_id: lessons[0]?.youtube_id ?? null,
+        };
+      }));
     }
     const read = /^\/(courses|playlists)\/([^/]+)(?:\/lessons\/([^/]+)(\/progress)?)?$/.exec(rest);
     if (!read) return json(404, UNAVAILABLE);

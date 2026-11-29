@@ -188,6 +188,10 @@ test('InsightForge package staging, publication, revisions and protected assets 
   const document = JSON.parse(json);
   assert.equal(document.executive_summary, summary);
   assert.equal(document.asset_base, api + '/assets/');
+  const license = await request('owner', 'GET', '/if-viewer/static/licenses/huggingface-course.txt');
+  assert.equal(license.status, 200);
+  assert.match(license.headers.get('content-type'), /^text\/plain/);
+  assert.match(await license.text(), /Apache License/);
   for (const path of ['/if-viewer/static/purify.min.js', '/if-viewer/static/katex/katex.min.css']) {
     const response = await request(undefined, 'GET', path);
     assert.equal(response.status, 200, path);

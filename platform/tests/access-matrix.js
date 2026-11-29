@@ -142,7 +142,7 @@ export async function checkCourseListMatrix(request) {
       const slug = slugs[index];
       const expected = slug === null
         ? { status: 404, body: { error: 'Unavailable' } }
-        : { status: 200, body: slug ? [{ id: fixture.course, slug, title: 'Foundations', kind: 'course', level: 'foundation', revision: 1 }] : [] };
+        : { status: 200, body: slug ? [{ id: fixture.course, slug, title: 'Foundations', kind: 'course', level: 'foundation', revision: 1, lesson_count: 1, cover_youtube_id: 'M1Fixture01' }] : [] };
       assert.deepEqual(await request(user, 'GET', path), expected, `${user} GET ${path}`);
       count++;
     }

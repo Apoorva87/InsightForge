@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom';
 import { canAuthor, canReport, isAdmin, roleLabel } from '../lib/roles';
 import { settleProgressWrites, signOut } from '../api/client';
 import type { Academy } from '../api/types';
@@ -56,6 +56,8 @@ function Disclosure({ label, buttonClass, buttonContent, children }: {
 export function TopBar({ academy, academies }: { academy: Academy | null; academies: Academy[] }) {
   const { scope, fetchImpl, refreshSession } = useApp();
   const navigate = useNavigate();
+  const playlistRoute = useMatch('/a/:academy/playlists/*');
+  const courseRoute = useMatch('/a/:academy/courses/*');
   const [signOutFailed, setSignOutFailed] = useState(false);
   const [appearance, setAppearance] = useState<Appearance>(storedAppearance);
   const pickAppearance = (choice: Appearance) => {
@@ -120,6 +122,7 @@ export function TopBar({ academy, academies }: { academy: Academy | null; academ
       {academy && (
         <nav className="em-site-nav" aria-label="Academy">
           <NavLink to={base} end>Learn</NavLink>
+          <Link to={`${base}/playlists`} aria-current={playlistRoute || courseRoute ? 'page' : undefined}>Playlists</Link>
           {canAuthor(academy.roles) && <NavLink to={`${base}/manage`}>Lessons</NavLink>}
           {isAdmin(academy.roles) && <NavLink to={`${base}/members`}>Members</NavLink>}
           {canReport(academy.roles) && <NavLink to={`${base}/reports`}>Progress</NavLink>}
@@ -127,7 +130,7 @@ export function TopBar({ academy, academies }: { academy: Academy | null; academ
       )}
       <span className="em-spacer" />
       {academy && (
-        <NavLink className="em-topbar-link" to={`${base}/community`}>
+        <NavLink className="em-topbar-link" aria-label="Community" to={`${base}/community`}>
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <path d="M2.5 4.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7l-3 2.5V10.5a2 2 0 0 1-1.500-2z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
             <path d="M14 6.500h.500a1.500 1.500 0 0 1 1.500 1.500v3.500a1.500 1.500 0 0 1-1.500 1.500v2l-2.500-2H9.500" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />

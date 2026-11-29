@@ -554,21 +554,51 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
 .em-upload-progress progress { width: 100%; height: 10px; accent-color: var(--em-action); }
 .em-package-result .em-section-title:focus-visible { outline-offset: 4px; }
 
-/* ---------- lesson library (learner home; M3 mockup "library") ---------- */
-.em-library { max-width: 1120px; }
-.em-library-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); gap: 22px; }
-.em-library-card {
-  display: grid; grid-template-rows: auto 1fr; height: 100%; overflow: hidden; border: 1px solid var(--em-line); border-radius: var(--em-radius-card);
-  background: var(--em-panel); color: var(--em-ink); text-decoration: none; box-shadow: 0 1px 2px var(--em-shadow);
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+/* Lesson artwork is the tile. Collections use a stacked cover; durations and counts stay on the image. */
+.em-library { max-width: 1360px; }
+.em-library-list {
+  list-style: none; margin: 0; padding: 0; display: grid; align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 30px 20px;
 }
-.em-library-card:hover { border-color: var(--em-action); box-shadow: 0 14px 34px var(--em-shadow); transform: translateY(-2px); }
-.em-library-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--em-stage); }
-.em-library-text { display: grid; align-content: start; gap: 5px; padding: 14px 16px 16px; }
-.em-library-title { font: 600 17px/1.25 var(--em-display); letter-spacing: -0.015em; }
-.em-library-card:hover .em-library-title { color: var(--em-action); }
+.em-library-card {
+  display: block; min-width: 0; border-radius: var(--em-radius-card); color: var(--em-ink); text-decoration: none;
+}
+.em-tile-cover, .em-tile-image { position: relative; display: block; }
+.em-tile-image {
+  overflow: hidden; isolation: isolate; aspect-ratio: 16 / 9; border-radius: var(--em-radius-card);
+  background: var(--em-stage-raised); color: var(--em-on-stage-2);
+}
+.em-tile-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-38%, -50%);
+  border-block: 12px solid transparent; border-left: 19px solid currentColor;
+}
+.em-library-thumb { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.em-library-thumb[hidden] { display: none; }
+.em-tile-badge {
+  position: absolute; bottom: 7px; right: 7px; padding: 2px 6px; border-radius: 4px;
+  background: var(--em-stage); color: var(--em-on-stage); font: 650 var(--em-fs-meta)/1.4 var(--em-sans);
+}
+.em-tile-stack { padding-top: 8px; }
+.em-tile-stack::before, .em-tile-stack::after {
+  content: ''; position: absolute; height: 18px; border-radius: var(--em-radius-card) var(--em-radius-card) 0 0;
+}
+.em-tile-stack::before { inset: 0 7% auto; background: var(--em-line); }
+.em-tile-stack::after { inset: 4px 3.5% auto; background: var(--em-ink-2); }
+.em-tile-stack .em-tile-image { z-index: 1; }
+.em-library-text { display: grid; gap: 4px; padding: 10px 2px 2px; }
+.em-library-title { font: 650 17px/1.3 var(--em-display); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.em-library-card:is(:hover, :focus-visible) .em-library-title { color: var(--em-action); }
 .em-library-meta { font-size: var(--em-fs-ui); color: var(--em-ink-2); }
-.em-library-status { margin-top: 6px; }
+.em-library-status { margin-top: 3px; }
+.em-collection-heading { font: 650 var(--em-fs-h2)/1.25 var(--em-display); margin: 36px 0 16px; }
+.em-collection-back { display: inline-block; margin: 0 0 12px; font-size: var(--em-fs-ui); }
+@media (max-width: 600px) {
+  .em-academy-text { display: none; }
+  .em-topbar { column-gap: 6px; flex-wrap: nowrap; }
+  .em-site-nav { min-width: 0; margin: 0; overflow-x: auto; }
+  .em-site-nav a { padding: 7px; }
+  .em-site-nav a:focus-visible { outline-offset: -3px; }
+}
 
 /* ---------- pills: tone by colour and by a leading mark, so state never rests on colour alone ---------- */
 .em-pill {
@@ -811,10 +841,3 @@ button.em-studio-line-text:hover { background: var(--em-mark); box-shadow: inset
 .em-auth-switch a { font-weight: 600; }
 .em-auth-foot { font-size: var(--em-fs-meta); color: var(--em-ink-2); padding-top: 14px; border-top: 1px solid var(--em-line); text-wrap: pretty; }
 @media (max-width: 480px) { .em-auth-card { padding: 28px 22px 22px; border-radius: 16px; } }
-
-.em-study-links { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--em-line); }
-.em-study-links li { border-bottom: 1px solid var(--em-line); }
-.em-study-links a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 14px 4px; font-weight: 600; }
-.em-study-links small { white-space: nowrap; color: var(--em-ink-2); font-weight: 400; }
-.em-study-lessons { list-style: decimal; padding-inline-start: 2rem; }
-.em-study-lessons li::marker { color: var(--em-ink-2); font-variant-numeric: tabular-nums; }

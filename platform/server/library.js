@@ -257,7 +257,21 @@ const openCourses = `
 export function listCourses(db, user, slug) {
   return scopedRequest(db, user, async (tx) => {
     const academy = await academyId(tx, slug);
-    const { rows } = await tx.query(`${openCourses} ORDER BY c.title, c.slug`, [academy]);
+    const { rows } = await tx.query(`
+      SELECT course.*, preview.lesson_count, preview.cover_youtube_id
+      FROM (${openCourses}) course
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS lesson_count,
+          (array_agg(v.youtube_id ORDER BY l.position))[1] AS cover_youtube_id
+        FROM public.course_lessons l
+        JOIN public.lessons s ON (s.academy_id, s.id) = (l.academy_id, l.lesson_id)
+        JOIN public.lesson_revisions v ON (v.academy_id, v.lesson_id, v.revision)
+          = (s.academy_id, s.id, s.current_revision)
+        WHERE l.academy_id = $1 AND l.course_id = course.id
+          AND l.course_revision = course.revision AND v.published_at IS NOT NULL
+      ) preview
+      ORDER BY course.title, course.slug
+    `, [academy]);
     return rows;
   });
 }

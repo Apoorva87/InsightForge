@@ -124,18 +124,34 @@ test('an admin publishes an InsightForge lesson and a learner opens it from the 
     await owner.screenshot({ path: shot('if-progress-learner-1280') });
   }
   await sam.screenshot({ path: shot('if-library-1280') });
+  // A narrow viewport keeps both learner tabs visible and the tiles in a single column.
+  await sam.setViewportSize({ width: 320, height: 700 });
+  const playlists = sam.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Playlists' });
+  await expect(playlists).toBeInViewport({ ratio: 1 });
+  await playlists.focus();
+  await sam.keyboard.press('Enter');
+  const collection = sam.getByRole('list', { name: 'Playlists' }).getByRole('link', { name: 'Language models' });
+  await expect(collection).toHaveAccessibleDescription('1 lesson');
+  await expect(collection.locator('img')).toHaveAttribute('src', /https:\/\/i\.ytimg\.com\//);
+  await expect(sam.getByRole('list', { name: 'Playlists' })).toBeInViewport({ ratio: 1 });
+  await collection.click();
+  const orderedLesson = sam.getByRole('list', { name: 'Lesson order' }).getByRole('link', { name: lesson.title });
+  await expect(orderedLesson).toHaveAttribute('href', '/a/north/lessons/llm-briefly/view');
   const requests: string[] = [];
   sam.on('request', (r) => requests.push(r.url()));
   const stills = new Set<number>();
   sam.on('response', (r) => { if (r.url().includes('/api/a/north/assets/')) stills.add(r.status()); });
-  const [viewer] = await Promise.all([sam.waitForResponse((r) => r.url().endsWith('/a/north/lessons/llm-briefly/view')), card.click()]);
+  const [viewer] = await Promise.all([sam.waitForResponse((r) => r.url().endsWith('/a/north/lessons/llm-briefly/view')), orderedLesson.click()]);
   expect(viewer.status()).toBe(200);
   await expect(sam).toHaveURL(/\/a\/north\/lessons\/llm-briefly\/view$/);
   await expect.poll(() => [...stills]).toEqual([200]);
   await expect(sam.locator('[id*="chat" i], [class*="chat" i]')).toHaveCount(0);
+  await expect(playlists).toBeInViewport({ ratio: 1 });
+  await expect(playlists).toHaveAttribute('href', '/a/north/playlists');
+  await sam.setViewportSize({ width: 1280, height: 800 });
   await sam.screenshot({ path: shot('if-viewer-1280') });
-  // The lesson page carries the site's toolbar: for a learner that is Learn, with Community beside the account button.
-  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
+  // The lesson page carries the site's toolbar: for a learner that is Learn and Playlists, with Community beside the account button.
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Playlists']);
   await expect(sam.getByRole('banner').getByRole('link', { name: 'Community' })).toHaveAttribute('href', '/a/north/community');
   // Under the video: the section playing now, and the next one a press away.
   const now = sam.locator('#now-title');
@@ -214,7 +230,7 @@ test('an admin manages members, and each academy offers only its role’s action
   await owner.goto('/a/north');
   const band = owner.getByRole('region', { name: 'Publish a lesson' });
   await expect(band.getByRole('link', { name: 'Upload lesson' })).toBeVisible();
-  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Members', 'Progress']);
+  await expect(owner.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Playlists', 'Lessons', 'Members', 'Progress']);
   await owner.screenshot({ path: shot('admin-landing-1280') });
 
   await owner.getByRole('navigation', { name: 'Academy' }).getByRole('link', { name: 'Members' }).click();
@@ -241,15 +257,15 @@ test('an admin manages members, and each academy offers only its role’s action
   // Sam's new role takes effect on his next request: he now gets Lessons and Progress in North.
   const sam = await as(browser, 'sam');
   await sam.goto('/a/north');
-  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+  await expect(sam.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Playlists', 'Lessons', 'Progress']);
 
   // Dana: an educator in North, a learner in West.
   const dana = await as(browser, 'dana');
   await dana.goto('/a/north');
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Lessons', 'Progress']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Playlists', 'Lessons', 'Progress']);
   await dana.getByRole('button', { name: 'North Academy, Educator. Switch academy' }).click();
   await dana.getByRole('button', { name: 'West Academy, Learner' }).click();
-  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn']);
+  await expect(dana.getByRole('navigation', { name: 'Academy' }).getByRole('link')).toHaveText(['Learn', 'Playlists']);
   const missing = await dana.request.get('/api/a/west/nothing-here');
   const westMembers = await dana.request.get('/api/a/west/members');
   expect([westMembers.status(), await westMembers.text()]).toEqual([missing.status(), await missing.text()]);

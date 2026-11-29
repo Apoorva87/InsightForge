@@ -32,6 +32,8 @@ export interface Course {
 
 /** GET /api/a/:academy/courses, confirmed by coordinator; builder adds it in Phase A3. */
 export interface CourseSummary {
+  lesson_count?: number;
+  cover_youtube_id?: string | null;
   id: string;
   slug: string;
   title: string;
