@@ -246,6 +246,12 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .speed-row { gap: 4px; }
     .speed-row button { padding: 0.38rem 0.5rem; font-size: 13px; }
     .section-meta-text { font: 600 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--pen-text); }
+    /* Times, captions and labels are read, not scanned as code: they use the text face. Only code stays monospace. */
+    .nav-item .time, .annotated-point figcaption, .thumb time, .thumb figcaption, .subsection-card .sub-time, .chat-context, .lightbox-counter, .frame-badge { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+    .annotated-point figcaption, .thumb figcaption { font-size: 14px; line-height: 1.45; color: var(--ink2); }
+    .edu-label, .frame-badge, .eyebrow { text-transform: none; letter-spacing: 0; font: 650 13px var(--sans); color: var(--ink2); }
+    .edu-block.code, .edu-block pre, .lightbox-ocr, .frame-ocr { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+    @media (min-width: 901px) { .main { padding-left: 52px; } }
     .icon-button .glyph { font-size: 15px; line-height: 1; }
     .icon-button[data-tooltip]:hover::after, .icon-button[data-tooltip]:focus-visible::after { background: var(--ink); color: var(--paper); box-shadow: var(--shadow); }
     button:hover { border-color: var(--pen-text); color: var(--pen-text); }
