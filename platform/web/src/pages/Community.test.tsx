@@ -111,6 +111,56 @@ describe('community', () => {
     expect(await screen.findByText('Removed by an admin: removed')).toBeInTheDocument();
   });
 
+  it.each(['refresh', 'local hide'] as const)('removes a hidden reply target after %s without losing the draft', async (action) => {
+    let topicId = '';
+    let postId = '';
+    const { direct, bodies } = await renderApp('/a/north/community', 'owner', {}, async (setup) => {
+      topicId = await openTopic(setup);
+      const post = await setup('POST', `/api/a/north/forum/topics/${topicId}/posts`, { body: 'A private quote.' }, 'dana');
+      postId = (post.body as { id: string }).id;
+    });
+    fireEvent.click(await screen.findByRole('link', { name: /Large Language Models/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to Dana' }));
+    const text = screen.getByRole('textbox', { name: 'Post to this topic' });
+    fireEvent.change(text, { target: { value: 'My unsent draft' } });
+    if (action === 'refresh') {
+      await direct('PATCH', `/api/a/north/forum/topics/${topicId}/posts/${postId}`, { hidden: true, reason: 'removed' }, 'owner');
+      fireEvent.focus(window);
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: 'Hide the post by Dana' }));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'removed' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Hide post' }));
+    }
+    expect(await screen.findByText('The post you were replying to is no longer shown. Your draft is still here.')).toBeInTheDocument();
+    expect(screen.queryByText(/Replying to Dana/)).toBeNull();
+    expect(text).toHaveValue('My unsent draft');
+    expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(bodies.filter((b) => b.call === `POST /api/a/north/forum/topics/${topicId}/posts`).at(-1)?.body).toEqual({ body: 'My unsent draft' }));
+  });
+
+  it('drops a reply target from an older page on refresh and keeps its draft', async () => {
+    let topicId = '';
+    const opening = { id: 'opening', parent_id: null, author_name: 'Owner', created_at: '2026-01-01T00:00:00Z', hidden: false, body: 'Opening', hidden_reason: null };
+    const old = { ...opening, id: 'old', author_name: 'Dana', body: 'Old private quote' };
+    const topic = { id: 'topic', title: 'Topic', lesson_id: null, status: 'open', created_at: opening.created_at, author_name: 'Owner', post_count: 2 };
+    await renderApp('/a/north/community', 'sam', {}, async (setup) => { topicId = await openTopic(setup); }, (method, url) => {
+      if (method !== 'GET' || !url.startsWith(`/api/a/north/forum/topics/${topicId}`)) return undefined;
+      return new Response(JSON.stringify(url.includes('before=') ? { topic, posts: [opening, old] } : { topic, posts: [opening], next_before: 'cursor' }), { status: 200 });
+    });
+    fireEvent.click(await screen.findByRole('link', { name: /Large Language Models/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Show earlier posts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to Dana' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Post to this topic' }), { target: { value: 'Older draft' } });
+    fireEvent.focus(window);
+    expect(await screen.findByText('The post you were replying to is no longer shown. Your draft is still here.')).toBeInTheDocument();
+    expect(screen.queryByText(/Old private quote/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Post to this topic' })).toHaveValue('Older draft');
+    expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled();
+  });
+
   it('keeps the text, read-only, when the topic is closed while the member writes', async () => {
     let topicId = '';
     const { direct } = await renderApp('/a/north/community', 'sam', {}, async (setup) => {

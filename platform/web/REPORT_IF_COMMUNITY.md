@@ -116,3 +116,9 @@ The working tree was based on `4bbaef1`. Review added moderation of the opening 
 - Isolated archive of `learning-platform` at `e267f7f` with the UI working tree overlaid: real-API browser suite **3 passed**, and integration browser suite **1 passed**. It used a private in-memory database and the real LLM quiz package. This run preceded the final sign-in value guard, which does not affect those scenarios.
 
 The opening-post control was exercised by the unit suite. The live Google callback and cancellation remain for coordinator's integration check.
+
+## Moderation follow-up after coordinator review
+
+The selected reply now resolves against the currently displayed post data. If the parent is hidden or an older page is discarded on refresh, its quotation disappears and the unsent draft stays. Posting is disabled until the writer cancels the unavailable reply or selects another post. A read begun before a refresh or local hide cannot restore stale text afterwards.
+
+At base `a28d6ba` with this follow-up in the working tree, the full web suite passed **270 tests**, typecheck, build and token check passed, and the full mock browser suite passed **47 checks**, including a second browser hiding the selected post. Three new unit cases cover a hidden parent on refresh, local moderation, and an older parent discarded on refresh. All three failed when run against an isolated archive of `a28d6ba` without the fix (267 other tests passed). These checks use the mock; the earlier real-API results above were not rerun for this follow-up.

@@ -124,15 +124,17 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string[] | null>(null);
   const [library, setLibrary] = useState<LibraryItem[]>([]);
-  const [replyTo, setReplyTo] = useState<ForumPost | null>(null);
+  const [replyToId, setReplyToId] = useState<string | null>(null);
   // The unsent text lives here, so it survives the topic closing under the writer (409) and stays copyable.
   const [draft, setDraft] = useState('');
   const live = useRef(true);
+  const refreshVersion = useRef(0);
 
   const refresh = useCallback(async () => {
+    const version = ++refreshVersion.current;
     try {
       const page = await fetchPage(scope, slug, topicId);
-      if (!live.current) return;
+      if (!live.current || version !== refreshVersion.current) return;
       // builder: the opening post is always posts[0]; the rest are the newest replies, oldest first.
       const [opening = null, ...newest] = page.posts;
       setLoad({
@@ -142,7 +144,7 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
           nextBefore: page.next_before ?? null,
       });
     } catch (error) {
-      if (!live.current || error instanceof StaleResponseError) return;
+      if (!live.current || version !== refreshVersion.current || error instanceof StaleResponseError) return;
       setLoad(error instanceof ApiError && error.unavailable ? { status: 'unavailable' } : { status: 'error' });
     }
   }, [scope, slug, topicId]);
@@ -189,16 +191,21 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
   const lessonTitle = topic.lesson_id ? library.find((l) => l.lesson_id === topic.lesson_id)?.title ?? null : null;
   const byId = new Map(replies.map((p) => [p.id, p]));
   if (opening) byId.set(opening.id, opening);
+  const selectedReply = replyToId ? byId.get(replyToId) : undefined;
+  const replyTo = selectedReply && !selectedReply.hidden ? selectedReply : null;
+  const replyUnavailable = replyToId !== null && !replyTo;
 
   const loadEarlier = async () => {
     if (!nextBefore) return;
+    const version = refreshVersion.current;
     try {
       const page = await fetchPage(scope, slug, topicId, nextBefore);
+      if (!live.current || version !== refreshVersion.current) return;
       const older = page.posts.slice(1); // posts[0] is the opening post again
       setLoad((prev) => (prev.status === 'ok'
         ? { ...prev, replies: mergeReplies(older, prev.replies), nextBefore: page.next_before ?? null, earlierLoaded: true } : prev));
     } catch (error) {
-      if (!(error instanceof StaleResponseError)) setStatus('Couldn’t load earlier posts. Try again.');
+      if (live.current && version === refreshVersion.current && !(error instanceof StaleResponseError)) setStatus('Couldn’t load earlier posts. Try again.');
     }
   };
 
@@ -227,6 +234,8 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
     setFailure(null);
     try {
       const updated = await write<ForumPost>(scope, slug, 'PATCH', paths.forumPost(slug, topicId, hiding.id), { hidden: true, reason: why });
+      // A read started before moderation must not restore the just-hidden text.
+      refreshVersion.current += 1;
       setLoad((prev) => (prev.status === 'ok' ? {
         ...prev, opening: prev.opening?.id === updated.id ? updated : prev.opening,
         replies: prev.replies.map((p) => (p.id === updated.id ? updated : p)),
@@ -291,7 +300,7 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
                 <PostBody post={post} admin={admin} />
                 <div className="em-post-actions">
                   {topic.status === 'open' && !post.hidden && (
-                    <button type="button" className="em-link-button" onClick={() => { setReplyTo(post); document.getElementById('post-body')?.focus(); }}
+                    <button type="button" className="em-link-button" onClick={() => { setReplyToId(post.id); document.getElementById('post-body')?.focus(); }}
                       aria-label={`Reply to ${post.author_name ?? 'this post'}`}>Reply</button>
                   )}
                   {admin && !post.hidden && (
@@ -308,7 +317,7 @@ function TopicView({ slug, topicId, admin, academyName, onChanged }: {
         <p className="em-topic-closed">{topic.status === 'locked' ? 'This topic is locked: no new posts for now.' : 'This topic is closed. You can still read it.'}</p>
       )}
       {(topic.status === 'open' || draft.trim() !== '') && (
-        <Composer slug={slug} topic={topic} academyName={academyName} replyTo={topic.status === 'open' ? replyTo : null} clearReply={() => setReplyTo(null)}
+        <Composer slug={slug} topic={topic} academyName={academyName} replyTo={topic.status === 'open' ? replyTo : null} replyUnavailable={replyUnavailable} clearReply={() => setReplyToId(null)}
           draft={draft} setDraft={setDraft} onPosted={posted} onClosed={refresh} />
       )}
       <ConfirmDialog open={!!hiding} title={hiding ? `Hide the post by ${hiding.author_name ?? 'a member'}?` : ''} action="Hide post" busy={busy}
@@ -339,8 +348,8 @@ function PostBody({ post, admin, opening = false }: { post: ForumPost; admin: bo
   return <p className={opening ? 'em-topic-prompt' : 'em-post-body'}>{post.body}</p>;
 }
 
-function Composer({ slug, topic, academyName, replyTo, clearReply, draft: body, setDraft: setBody, onPosted, onClosed }: {
-  slug: string; topic: ForumTopic; academyName: string; replyTo: ForumPost | null; clearReply: () => void;
+function Composer({ slug, topic, academyName, replyTo, replyUnavailable, clearReply, draft: body, setDraft: setBody, onPosted, onClosed }: {
+  slug: string; topic: ForumTopic; academyName: string; replyTo: ForumPost | null; replyUnavailable: boolean; clearReply: () => void;
   draft: string; setDraft: (text: string) => void; onPosted: (post: ForumPost) => void; onClosed: () => void;
 }) {
   const { scope } = useApp();
@@ -363,6 +372,7 @@ function Composer({ slug, topic, academyName, replyTo, clearReply, draft: body, 
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (replyUnavailable) return;
     const text = body.trim();
     setDone('');
     if (!text) return setError('Write something to post.');
@@ -402,6 +412,12 @@ function Composer({ slug, topic, academyName, replyTo, clearReply, draft: body, 
           <button type="button" className="em-link-button" onClick={clearReply}>Cancel reply</button>
         </div>
       )}
+      {replyUnavailable && (
+        <div className="em-replying" role="status">
+          <span>The post you were replying to is no longer shown. Your draft is still here.</span>
+          <button type="button" className="em-link-button" onClick={clearReply}>Cancel reply</button>
+        </div>
+      )}
       <label id={`${id}-label`} htmlFor="post-body" className="em-composer-label">Post to this topic</label>
       <textarea id="post-body" rows={4} value={body} onChange={(e) => setBody(e.target.value)} aria-invalid={!!error || undefined} readOnly={closed}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`} />
@@ -410,7 +426,7 @@ function Composer({ slug, topic, academyName, replyTo, clearReply, draft: body, 
       </p>
       {error && <p id={`${id}-error`} className="em-field-error" role="alert">{error}</p>}
       <div className="em-form-actions">
-        <button type="submit" className="em-button em-button-primary" disabled={sending || wait > 0 || closed}>
+        <button type="submit" className="em-button em-button-primary" disabled={sending || wait > 0 || closed || replyUnavailable}>
           {sending ? 'Posting…' : wait > 0 ? `Post again in ${wait} s` : replyTo ? 'Post reply' : 'Post'}
         </button>
         <p className="em-status" role="status">{done}</p>

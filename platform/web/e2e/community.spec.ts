@@ -93,6 +93,30 @@ test('an over-rate post waits, keeping the text', async ({ browser, request }) =
   await expect(sam.getByRole('textbox', { name: 'Post to this topic' })).toHaveValue('One more thought.');
 });
 
+test('a hidden reply target loses its quote without losing the draft', async ({ browser, request }) => {
+  await request.post('/__mock/reset', { data: {} });
+  const owner = await as(browser, 'owner', 1280);
+  const topic = await (await owner.request.post('/api/a/north/forum/topics', { data: { title: TOPIC, body: 'Opening.' } })).json();
+  const dana = await as(browser, 'dana', 1280);
+  await dana.request.post(`/api/a/north/forum/topics/${topic.id}/posts`, { data: { body: 'A removed quotation.' } });
+  const sam = await as(browser, 'sam', 1280);
+  await sam.goto(`/a/north/community/${topic.id}`);
+  await sam.getByRole('button', { name: 'Reply to Dana' }).click();
+  await sam.getByRole('textbox', { name: 'Post to this topic' }).fill('Keep this draft.');
+  await owner.goto(`/a/north/community/${topic.id}`);
+  await owner.getByRole('button', { name: 'Hide the post by Dana' }).click();
+  const dialog = owner.getByRole('dialog');
+  await dialog.getByLabel('Reason').fill('removed');
+  await dialog.getByRole('button', { name: 'Hide post' }).click();
+  await sam.bringToFront();
+  await sam.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(sam.getByText('The post you were replying to is no longer shown. Your draft is still here.')).toBeVisible();
+  await expect(sam.getByText('A removed quotation.')).toHaveCount(0);
+  await expect(sam.getByRole('textbox', { name: 'Post to this topic' })).toHaveValue('Keep this draft.');
+  await expect(sam.getByRole('button', { name: 'Post', exact: true })).toBeDisabled();
+  for (const page of [owner, dana, sam]) await page.context().close();
+});
+
 test('My badges after a perfect pass, in light and dark', async ({ browser, request }) => {
   await request.post('/__mock/reset', { data: {} });
   const owner = await as(browser, 'owner', 1280);
