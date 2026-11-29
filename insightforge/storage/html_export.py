@@ -221,7 +221,7 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     button:disabled { opacity: 0.55; cursor: default; }
     button.active-toggle { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .btn-primary, .btn-primary:hover { background: var(--clay); border-color: var(--clay); color: var(--on-clay); font-weight: 600; }
-    .sections-control { position: relative; }
+    .sections-control { position: relative; margin-top: 8px; }
     .sections-toggle { font-weight: 600; }
     .sections-toggle::after { content: " \25BE"; }
     .sections-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(420px, 86vw); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
@@ -1633,16 +1633,16 @@ def _build_html(data: dict, hosted: bool = False) -> str:
       <div class="lesson-head">
         <div class="meta" id="lesson-meta">{_escape_html(data["channel"])} · {_escape_html(data["duration"])}</div>
         <h1 class="title" id="lesson-title">{_escape_html(data["title"])}</h1>
+        <div class="sections-control">
+          <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Browse sections</button>
+          <div class="sections-pop" id="sections-pop" hidden>
+            <div class="nav-list" id="nav-list"></div>
+          </div>
+        </div>
       </div>
       <section class="video-shell">
         <video id="source-video" controls preload="metadata"></video>
         <div class="action-row">
-          <div class="sections-control">
-            <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Sections</button>
-            <div class="sections-pop" id="sections-pop" hidden>
-              <div class="nav-list" id="nav-list"></div>
-            </div>
-          </div>
           <button id="jump-start" type="button">Jump To Section Start</button>
           <button id="jump-end" type="button">Jump To Section End</button>
           <button id="toggle-frames" type="button">Show Explanatory Snapshots</button>
@@ -1780,7 +1780,9 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     const chatSend = document.getElementById("chat-send");
     const chatStatus = document.getElementById("chat-status");
     const chatContextLength = document.getElementById("chat-context-length");
-    let transcriptMode = "section";
+    let transcriptMode = DATA.transcript?.length ? "full" : "section";
+    tabSection.classList.toggle("active", transcriptMode === "section");
+    tabFull.classList.toggle("active", transcriptMode === "full");
     let currentSection = null;
     let lastHighlightedStamp = null;
     let showAnnotatedFrames = false;
@@ -1910,8 +1912,10 @@ def _build_html(data: dict, hosted: bool = False) -> str:
         addEventListener: (name, listener) => events.addEventListener(name, listener),
         removeEventListener: (name, listener) => events.removeEventListener(name, listener),
         get currentTime() {{
-          if (pendingSeek !== null) return pendingSeek;
-          return ready ? player.getCurrentTime() : 0;
+          if (!ready) return pendingSeek ?? 0;
+          const actual = player.getCurrentTime();
+          if (pendingSeek !== null && (state === 1 || Math.abs(actual - pendingSeek) < 1.5)) pendingSeek = null;
+          return pendingSeek ?? actual;
         }},
         set currentTime(seconds) {{
           pendingSeek = seconds;
