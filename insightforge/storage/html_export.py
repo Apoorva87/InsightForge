@@ -171,40 +171,65 @@ def build_hosted_shell() -> str:
     return _build_html({"title": "Lesson", "channel": "", "duration": "", "executive_summary": "x"}, hosted=True)
 
 
+def _font_faces(base: str, hosted: bool) -> str:
+    """@font-face rules for the two typefaces. A hosted page loads them from its own static files."""
+    def url(package: str, name: str) -> str:
+        return f"{base}/fonts/{name}" if hosted else f"{base}/@fontsource-variable/{package}@5.3.0/files/{name}"
+    latin = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+    latin_ext = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+    faces = [
+        ("Bricolage Grotesque", "bricolage-grotesque", "bricolage-grotesque-latin-wght-normal.woff2", "normal", latin),
+        ("Bricolage Grotesque", "bricolage-grotesque", "bricolage-grotesque-latin-ext-wght-normal.woff2", "normal", latin_ext),
+        ("Atkinson Hyperlegible Next", "atkinson-hyperlegible-next", "atkinson-hyperlegible-next-latin-wght-normal.woff2", "normal", latin),
+        ("Atkinson Hyperlegible Next", "atkinson-hyperlegible-next", "atkinson-hyperlegible-next-latin-ext-wght-normal.woff2", "normal", latin_ext),
+        ("Atkinson Hyperlegible Next", "atkinson-hyperlegible-next", "atkinson-hyperlegible-next-latin-wght-italic.woff2", "italic", latin),
+    ]
+    return "".join(
+        f'    @font-face {{ font-family: "{family}"; font-style: {style}; font-weight: 200 800; font-display: swap; '
+        f'src: url("{url(package, name)}") format("woff2"); unicode-range: {subset}; }}\n'
+        for family, package, name, style, subset in faces
+    )
+
+
 _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded quiz. Light and dark follow the system. ---- */
     :root {
       color-scheme: light dark;
-      --paper: #FAF9F5; --card: #FFFFFF; --wash: #F0EEE6; --line: #E3DFD3;
-      --ink: #1F1E1D; --ink2: #5E5D59;
-      --clay: #B04A2B; --clay-text: #B04A2B; --on-clay: #FFFFFF; --tint: #F8ECE6;
-      --ok: #2F6B4F; --oktint: #E3F0E8; --stage: #262624;
-      --serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      /* Pen and highlighter: the same values as the academy site (platform/web/src/styles/tokens.css). */
+      --paper: #F4F6FA; --card: #FFFFFF; --wash: #E8ECF4; --line: #D3DAE6;
+      --ink: #0F1730; --ink2: #4B5672;
+      --pen: #2340D0; --pen-text: #2340D0; --on-pen: #FFFFFF; --tint: #E6EBFF;
+      --mark: #FFE066; --mark-edge: #B58B00;
+      --ok: #1B6A48; --oktint: #DCF1E5; --miss: #B42318; --misstint: #FDECEA; --stage: #0B1020;
+      --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+      --sans: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       --bg: var(--paper); --panel: var(--card); --panel-2: var(--wash); --muted: var(--ink2);
-      --accent: var(--clay-text); --accent-2: var(--clay-text); --border: var(--line);
-      --shadow: 0 10px 30px rgba(31, 30, 29, 0.10); --radius: 14px;
+      --accent: var(--pen-text); --accent-2: var(--pen-text); --border: var(--line);
+      --shadow: 0 1px 2px rgba(15, 23, 48, 0.08), 0 14px 34px rgba(15, 23, 48, 0.12); --radius: 14px;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --paper: #1F1E1D; --card: #2A2927; --wash: #353431; --line: #45433E;
-        --ink: #F0EEE6; --ink2: #B9B6AA;
-        --clay: #B04A2B; --clay-text: #E8956F; --tint: #45302A;
-        --ok: #86C9A5; --oktint: #223A2E; --stage: #121211;
-        --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        --paper: #0D1222; --card: #151B30; --wash: #1E2643; --line: #2F3A5C;
+        --ink: #E9EDF8; --ink2: #A7B1CC;
+        --pen: #3550E0; --pen-text: #A3B4FF; --tint: #222E63;
+        --mark: #4A4312; --mark-edge: #FFD84A;
+        --ok: #7FD1A6; --oktint: #16382B; --miss: #FF9B8F; --misstint: #3D1A17; --stage: #070A14;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px rgba(0, 0, 0, 0.5);
       }
     }
     [hidden] { display: none !important; }
-    body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
-    :focus-visible { outline: 3px solid var(--clay-text); outline-offset: 2px; }
-    a { color: var(--clay-text); }
+    body { background: var(--paper); color: var(--ink); font: 15.5px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--mark); color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--pen-text); outline-offset: 2px; }
+    a { color: var(--pen-text); }
     [tabindex="-1"]:focus-visible { outline: none; }
     .section-summary, .annotated-point p, .subsection-card p, .subsection-card h4, .chat-msg, .edu-block { color: var(--ink); }
     .chat-msg, .chat-form textarea { background: var(--card); border-color: var(--line); color: var(--ink); }
     .chat-msg.user, .edu-block.formulas, .edu-block.examples, .frame-badge { background: var(--wash); border-color: var(--line); }
     .frame-badge { color: var(--ink2); }
-    .topbar { height: 56px; display: flex; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--line); }
-    .brand { font: 600 19px var(--serif); }
-    .back-link { font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 8px; background: var(--wash); color: var(--ink); }
+    .topbar { height: 56px; display: flex; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--paper); }
+    .brand { font: 800 19px var(--display); letter-spacing: -0.03em; padding: 0 3px; background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 78% / 100% 9px; }
+    .back-link { font-size: 14px; font-weight: 650; text-decoration: none; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+    .back-link:hover { border-color: var(--pen-text); color: var(--pen-text); }
     .topbar-space { flex: 1; }
     .academy-name { font-size: 13.5px; color: var(--ink2); }
     .app { grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 56px); gap: 0; padding: 0; }
@@ -212,15 +237,22 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .main { display: block; overflow: auto; padding: 18px 28px 48px; }
     .lesson-head { margin-bottom: 12px; }
     .lesson-head .meta { font-size: 13px; }
-    .lesson-head .title { font: 600 26px/1.2 var(--serif); margin: 2px 0 0; }
+    .lesson-head .title { font: 700 26px/1.2 var(--display); letter-spacing: -0.02em; margin: 2px 0 0; }
     .video-shell, .video-shell.streaming { position: static; padding: 0; border: 0; background: none; border-radius: 0; overflow: visible; resize: none; min-height: 0; max-height: none; height: auto; gap: 10px; }
-    video, .youtube-host { width: 100%; height: auto; min-height: 0; max-height: 64vh; aspect-ratio: 16 / 9; border-radius: 14px; background: var(--stage); border: 0; }
+    video, .youtube-host { width: 100%; height: auto; min-height: 0; max-height: 64vh; aspect-ratio: 16 / 9; border-radius: 16px; background: var(--stage); border: 0; box-shadow: var(--shadow); }
     .action-row { gap: 8px; }
-    button, .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 0.5rem 0.8rem; }
-    button:hover { border-color: var(--clay-text); color: var(--clay-text); }
+    button, .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 0.5rem 0.8rem; font-family: var(--sans); transition: border-color 120ms, background-color 120ms, color 120ms; }
+    .icon-button { width: auto; height: 2.25rem; padding: 0 0.65rem; gap: 6px; font-size: 13.5px; font-weight: 600; }
+    .speed-row { gap: 4px; }
+    .speed-row button { padding: 0.38rem 0.5rem; font-size: 13px; }
+    .section-meta-text { font: 600 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--pen-text); }
+    .icon-button .glyph { font-size: 15px; line-height: 1; }
+    .icon-button[data-tooltip]:hover::after, .icon-button[data-tooltip]:focus-visible::after { background: var(--ink); color: var(--paper); box-shadow: var(--shadow); }
+    button:hover { border-color: var(--pen-text); color: var(--pen-text); }
     button:disabled { opacity: 0.55; cursor: default; }
     button.active-toggle { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .btn-primary, .btn-primary:hover { background: var(--clay); border-color: var(--clay); color: var(--on-clay); font-weight: 600; }
+    .btn-primary, .btn-primary:hover { background: var(--pen); border-color: var(--pen); color: var(--on-pen); font-weight: 650; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
     .sections-control { position: fixed; z-index: 30; left: 0; top: 22vh; display: flex; align-items: flex-start; }
     .sections-toggle { writing-mode: vertical-rl; padding: 12px 6px; border-radius: 0 8px 8px 0; font-weight: 600; }
     .sections-control.playing .sections-toggle[aria-expanded="false"]:not(:focus-visible) { transform: translateX(calc(-100% + 9px)); }
@@ -228,18 +260,19 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .sections-pop { width: min(330px, 78vw); max-height: 65vh; overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
     .nav-list { padding: 10px; gap: 6px; }
     .nav-item { background: var(--card); border-color: transparent; border-radius: 10px; padding: 8px 10px; width: 100%; }
-    .nav-item:hover, .nav-item.active { transform: none; border-color: var(--line); background: var(--tint); color: var(--ink); }
-    .nav-item .time, .transcript-line .stamp, .subsection-card .sub-time { color: var(--clay-text); font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 600; }
+    .nav-item:hover { transform: none; border-color: var(--line); background: var(--wash); color: var(--ink); }
+    .nav-item.active { transform: none; border-color: transparent; background: var(--mark); color: var(--ink); box-shadow: inset 3px 0 0 var(--mark-edge); }
+    .nav-item .time, .transcript-line .stamp, .subsection-card .sub-time { color: var(--pen-text); font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 600; }
     .nav-children { border-left: 1px solid var(--line); }
     .section-card { margin-top: 18px; padding: 0; border: 0; background: none; box-shadow: none; }
-    .section-card .section-title { font: 600 21px/1.3 var(--serif); margin: 4px 0 8px; }
-    .section-summary, ul.points, .annotated-point p, .subsection-card p { font-family: var(--serif); font-size: 16.5px; line-height: 1.6; }
+    .section-card .section-title { font: 700 21px/1.3 var(--display); letter-spacing: -0.02em; margin: 4px 0 8px; }
+    .section-summary, ul.points, .annotated-point p, .subsection-card p { font-family: var(--sans); font-size: 16.5px; line-height: 1.6; }
     .section-summary, ul.points { max-width: 74ch; }
     .subsection-card, .thumb, .edu-block, .annotated-point { background: var(--card); border-color: var(--line); }
     .frame-ocr { background: var(--wash); border-color: var(--line); }
     .about-lesson { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 12px; }
     .about-lesson summary { cursor: pointer; font-weight: 600; font-size: 14px; }
-    .summary-box { max-height: none; background: var(--wash); font-family: var(--serif); font-size: 16px; }
+    .summary-box { max-height: none; background: var(--wash); font-family: var(--sans); font-size: 16px; }
     .chat-panel { margin-top: 22px; background: var(--card); border-color: var(--line); }
     .rightpane { background: var(--paper); border-left: 1px solid var(--line); overflow: hidden; }
     .practice { box-sizing: border-box; flex: 0 0 50%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 22px 16px; border-bottom: 1px solid var(--line); }
@@ -247,52 +280,58 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .practice-head h2, .transcript-head h2 { font: 600 15px var(--sans); }
     .practice-meta { font-size: 13px; color: var(--ink2); }
     .practice-note { font-size: 14px; color: var(--ink2); margin: 0 0 10px; }
-    .practice-next { font: 600 17px/1.4 var(--serif); margin: 0 0 10px; }
+    .practice-next { font: 650 17px/1.35 var(--display); letter-spacing: -0.01em; margin: 0 0 10px; }
     .qchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
     .qchip { min-width: 40px; padding: 6px 10px; border-radius: 99px; font-variant-numeric: tabular-nums; font-size: 13.5px; }
     .qchip.right { background: var(--oktint); border-color: var(--ok); color: var(--ok); }
-    .qchip.wrong { background: var(--tint); border-color: var(--clay-text); color: var(--clay-text); }
-    .q-prompt { font: 600 18px/1.4 var(--serif); margin: 0 0 12px; }
-    .choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 8px; font: 16px/1.45 var(--serif); color: var(--ink); cursor: pointer; }
-    .choice:hover { color: var(--ink); }
+    .qchip.wrong { background: var(--misstint); border-color: var(--miss); color: var(--miss); }
+    .q-prompt { font: 650 17.5px/1.4 var(--sans); margin: 0 0 12px; }
+    .choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 8px; font: 16px/1.45 var(--sans); color: var(--ink); cursor: pointer; }
+    .choice:hover:not(:disabled) { color: var(--ink); border-color: var(--pen-text); }
     .choice .letter { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink2); margin-top: 1px; font: 600 12px/19px var(--sans); text-align: center; color: var(--ink2); }
-    .choice.picked { border-color: var(--clay-text); background: var(--tint); }
-    .choice.picked .letter { background: var(--clay); border-color: var(--clay); color: var(--on-clay); }
+    .choice.picked { border-color: var(--pen-text); background: var(--tint); }
+    .choice.picked .letter { background: var(--pen); border-color: var(--pen); color: var(--on-pen); }
     .choice.right { border-color: var(--ok); background: var(--oktint); }
     .choice.right .letter { background: var(--ok); border-color: var(--ok); color: var(--card); }
-    .choice.wrong { border-color: var(--clay-text); background: var(--tint); }
+    .choice.wrong { border-color: var(--miss); background: var(--misstint); }
     .choice:disabled { opacity: 1; cursor: default; }
     .choice input { position: absolute; opacity: 0; pointer-events: none; }
-    .choice:has(input:focus-visible) { outline: 3px solid var(--clay-text); outline-offset: 2px; }
+    .choice:has(input:focus-visible) { outline: 3px solid var(--pen-text); outline-offset: 2px; }
     .feedback { border-radius: 12px; padding: 12px 14px; font-size: 14.5px; margin: 10px 0 0; background: var(--oktint); }
-    .feedback.miss { background: var(--tint); }
+    .feedback.miss { background: var(--misstint); }
     .feedback b { color: var(--ok); }
-    .feedback.miss b { color: var(--clay-text); }
+    .feedback.miss b { color: var(--miss); }
     .q-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     .q-actions .hint { font-size: 13px; color: var(--ink2); margin-left: auto; }
     .transcript-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
-    .rightpane .transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px 8px; border: 0; background: none; }
+    .rightpane .transcript-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 22px 10px; border: 0; background: none; }
+    .transcript-search { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; }
+    .transcript-search input { flex: 1; min-width: 0; font: 14px var(--sans); padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+    .transcript-search input::placeholder { color: var(--ink2); }
+    .transcript-count { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .transcript-list.searching .transcript-line.miss { display: none; }
+    .transcript-list.searching .transcript-line mark { background: var(--mark); color: var(--ink); border-radius: 3px; padding: 0 1px; }
     .transcript-tabs { padding: 0; gap: 6px; }
     .transcript-tabs button { padding: 5px 10px; font-size: 13px; }
     .transcript-tabs button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .transcript-list { padding: 0 14px 18px; gap: 2px; }
-    .transcript-line { grid-template-columns: 52px 1fr; gap: 0; border: 0; border-radius: 8px; padding: 6px 8px; background: none; font: 15.5px/1.5 var(--serif); color: var(--ink); }
+    .transcript-line { grid-template-columns: 52px 1fr; gap: 0; border: 0; border-radius: 8px; padding: 6px 8px; background: none; font: 15.5px/1.5 var(--sans); color: var(--ink); }
     .transcript-line:hover { background: var(--wash); color: var(--ink); }
-    .transcript-line.active { background: var(--tint); box-shadow: none; }
+    .transcript-line.active { background: var(--mark); box-shadow: inset 3px 0 0 var(--mark-edge); }
     .transcript-line .stamp { font-size: 13px; line-height: 1.8; font-weight: 400; color: var(--ink2); }
-    .transcript-line.active .stamp { color: var(--clay-text); font-weight: 600; }
+    .transcript-line.active .stamp { color: var(--ink); font-weight: 700; }
     .empty { background: var(--wash); border-color: var(--line); color: var(--ink2); }
     .quiz-page { max-width: 800px; margin: 0 auto; padding: 36px 20px 60px; }
     .quiz-head { margin-top: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-    .quiz-head h1 { font: 600 26px/1.2 var(--serif); margin: 2px 0 0; }
+    .quiz-head h1 { font: 700 26px/1.2 var(--display); letter-spacing: -0.02em; margin: 2px 0 0; }
     .quiz-head .meta { font-size: 14px; }
     .quiz-steps { display: flex; gap: 6px; margin: 14px 0 26px; }
     .quiz-steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-    .quiz-steps .done { background: var(--clay-text); }
-    .quiz-steps .now { background: var(--ink); }
-    .quiz-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; }
+    .quiz-steps .done { background: var(--pen-text); }
+    .quiz-steps .now { background: var(--mark-edge); }
+    .quiz-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; box-shadow: var(--shadow); }
     .quiz-card fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-    .quiz-card legend { padding: 0; font: 600 22px/1.35 var(--serif); margin-bottom: 18px; }
+    .quiz-card legend { padding: 0; font: 650 21px/1.35 var(--sans); margin-bottom: 18px; }
     .quiz-card .n { font-size: 14px; color: var(--ink2); margin: 0 0 6px; }
     .quiz-card .choice { font-size: 17px; padding: 13px 16px; position: relative; }
     .quiz-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
@@ -300,11 +339,11 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .quiz-rule { margin-top: 16px; font-size: 13.5px; color: var(--ink2); text-align: center; }
     .result-hero { display: grid; grid-template-columns: 140px 1fr; gap: 26px; align-items: center; }
     .ring { width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; }
-    .ring > div { width: 110px; height: 110px; border-radius: 50%; background: var(--card); display: grid; place-items: center; text-align: center; font: 600 30px var(--serif); }
+    .ring > div { width: 110px; height: 110px; border-radius: 50%; background: var(--card); display: grid; place-items: center; text-align: center; font: 750 30px var(--display); letter-spacing: -0.02em; }
     .ring small { display: block; font: 13px var(--sans); color: var(--ink2); }
-    .pill { display: inline-block; font: 600 12px var(--sans); padding: 3px 9px; border-radius: 99px; background: var(--tint); color: var(--clay-text); }
+    .pill { display: inline-block; font: 600 12px var(--sans); padding: 3px 9px; border-radius: 99px; background: var(--tint); color: var(--pen-text); }
     .pill.ok { background: var(--oktint); color: var(--ok); }
-    .result-hero h1 { font: 600 26px/1.2 var(--serif); margin: 6px 0; }
+    .result-hero h1 { font: 700 26px/1.2 var(--display); letter-spacing: -0.02em; margin: 6px 0; }
     .earned { display: flex; gap: 12px; align-items: center; margin-top: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
     .earned .medal { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #F6EBCB; color: #7A5A0A; border: 2px solid #B68A1E; font-size: 18px; }
     .earned b { display: block; }
@@ -312,8 +351,8 @@ _LEARN_CSS = r"""    /* ---- Lesson page: tokens, layout, practice panel, graded
     .result-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: start; }
     .result-row:last-child { border-bottom: 0; }
     .mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--sans); color: var(--card); background: var(--ok); }
-    .mark.no { background: var(--clay); color: var(--on-clay); }
-    .result-row p { margin: 0; font: 16px/1.45 var(--serif); }
+    .mark.no { background: var(--miss); color: var(--card); }
+    .result-row p { margin: 0; font: 16px/1.45 var(--sans); }
     .result-row .ex { font: 14px/1.5 var(--sans); color: var(--ink2); margin-top: 4px; }
     .staff-note { background: var(--wash); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
     @media (max-width: 1180px) {
@@ -356,6 +395,57 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
     }
     const lessonApp = document.getElementById("lesson-app");
     const quizPage = document.getElementById("quiz-page");
+    // ---- Transcript search: show only the lines that contain the words, and mark them. ----
+    const transcriptSearch = document.getElementById("transcript-search");
+    const transcriptCount = document.getElementById("transcript-count");
+    function applyTranscriptSearch() {
+      const query = transcriptSearch.value.trim().toLowerCase();
+      let found = 0;
+      transcriptList.classList.toggle("searching", Boolean(query));
+      for (const line of transcriptList.querySelectorAll(".transcript-line")) {
+        const cell = line.lastElementChild;
+        const text = cell.textContent;
+        const at = query ? text.toLowerCase().indexOf(query) : -1;
+        line.classList.toggle("miss", Boolean(query) && at < 0);
+        cell.textContent = text;
+        if (at >= 0) {
+          found += 1;
+          const hit = document.createElement("mark");
+          hit.textContent = text.slice(at, at + query.length);
+          cell.replaceChildren(text.slice(0, at), hit, text.slice(at + query.length));
+        }
+      }
+      transcriptCount.textContent = query ? (found === 1 ? "1 line" : found + " lines") : "";
+    }
+    transcriptSearch.addEventListener("input", applyTranscriptSearch);
+    // The list is rebuilt when the section or tab changes; search the new lines too.
+    new MutationObserver((changes) => {
+      if (transcriptSearch.value.trim() && changes.some((change) => change.target === transcriptList)) applyTranscriptSearch();
+    }).observe(transcriptList, { childList: true });
+    // ---- Keyboard: / searches, k plays or pauses, j and l step ten seconds. Never while typing or on the quiz page. ----
+    document.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || lessonApp.hidden) return;
+      const target = event.target;
+      const typing = target instanceof HTMLElement
+        && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (typing) {
+        if (event.key === "Escape" && target === transcriptSearch) {
+          transcriptSearch.value = "";
+          applyTranscriptSearch();
+          transcriptSearch.blur();
+        }
+        return;
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        transcriptSearch.focus();
+      } else if (sourceVideo && (event.key === "k" || event.key === "K")) {
+        if (sourceVideo.paused) sourceVideo.play(); else sourceVideo.pause();
+      } else if (sourceVideo && (event.key === "j" || event.key === "J" || event.key === "l" || event.key === "L")) {
+        const step = event.key.toLowerCase() === "j" ? -10 : 10;
+        seekTo(Math.max(0, (sourceVideo.currentTime || 0) + step), !sourceVideo.paused);
+      }
+    });
     const backLink = document.getElementById("back-link");
     if (libraryUrl) {
       backLink.href = libraryUrl;
@@ -792,7 +882,7 @@ _LEARN_JS = r"""    // ---- Lesson page: navigation, Sections control, practice 
       const percent = total ? Math.round((score / total) * 100) : 0;
       const ring = make("div", { className: "ring" }, make("div", null,
         make("span", null, `${score} / ${total}`, make("small", { textContent: `${percent}%` }))));
-      ring.style.background = `conic-gradient(var(${passed ? "--ok" : "--clay-text"}) 0 ${percent}%, var(--line) 0)`;
+      ring.style.background = `conic-gradient(var(${passed ? "--ok" : "--pen-text"}) 0 ${percent}%, var(--line) 0)`;
       const facts = [`Pass mark ${passMark(total)} of ${total}.`];
       if (Number.isInteger(result.attempt_number)) facts.push(`Attempt ${result.attempt_number}.`);
       if (quizBest) facts.push(`Best score ${quizBest.score} of ${quizBest.total}.`);
@@ -901,7 +991,9 @@ def _build_html(data: dict, hosted: bool = False) -> str:
         data_block = f'<script type="application/json" id="lesson-data"{nonce}>{LESSON_MARKER}</script>\n  '
         payload = 'JSON.parse(document.getElementById("lesson-data").textContent)'
         data = {**data, "title": "Lesson", "channel": "", "duration": ""}
+        font_faces = _font_faces(STATIC_MARKER, hosted=True)
     else:
+        font_faces = _font_faces(CDN_BASE, hosted=False)
         nonce = ""
         head_assets = f"""<link rel="stylesheet" href="{CDN_BASE}/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="{CDN_BASE}/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -920,7 +1012,7 @@ def _build_html(data: dict, hosted: bool = False) -> str:
   <title>{_escape_html(data["title"])} - InsightForge Viewer</title>
   {head_assets}
   <style>
-    :root {{
+{font_faces}    :root {{
       --bg: #f5f1e8;
       --panel: #fffdf8;
       --panel-2: #f0e8d7;
@@ -1728,6 +1820,10 @@ def _build_html(data: dict, hosted: bool = False) -> str:
             <button id="tab-section" class="active" type="button">Selected Section</button>
             <button id="tab-full" type="button">Full Transcript</button>
           </div>
+          <div class="transcript-search">
+            <input id="transcript-search" type="search" placeholder="Search the transcript  ( / )" aria-label="Search the transcript" autocomplete="off" />
+            <span class="transcript-count" id="transcript-count" role="status"></span>
+          </div>
         </header>
         <div class="transcript-list" id="transcript-list"></div>
       </section>
@@ -1883,11 +1979,11 @@ def _build_html(data: dict, hosted: bool = False) -> str:
     }});
 
     const buttonConfigs = [
-      {{ element: jumpStart, icon: "↦", title: "Jump to section start" }},
-      {{ element: jumpEnd, icon: "↣", title: "Jump to section end" }},
-      {{ element: toggleFrames, icon: "▤", title: "Show explanatory snapshots", activeTitle: "Hide explanatory snapshots" }},
-      {{ element: openNotesHtml, icon: "☰", title: "Open notes-only HTML" }},
-      {{ element: openSource, icon: "↗", title: "Open original video" }},
+      {{ element: jumpStart, icon: "↦", label: "Section start", title: "Jump to section start" }},
+      {{ element: jumpEnd, icon: "↣", label: "Section end", title: "Jump to section end" }},
+      {{ element: toggleFrames, icon: "▤", label: "Snapshots", title: "Show explanatory snapshots", activeTitle: "Hide explanatory snapshots" }},
+      {{ element: openNotesHtml, icon: "☰", label: "Notes", title: "Open notes-only HTML" }},
+      {{ element: openSource, icon: "↗", label: "YouTube", title: "Open original video" }},
     ];
 
     if (summaryBox && !DATA.executive_summary) summaryBox.hidden = true;
@@ -1895,10 +1991,16 @@ def _build_html(data: dict, hosted: bool = False) -> str:
       summaryBox.textContent = DATA.executive_summary.replace(/\\*\\*/g, "");
     }}
 
-    buttonConfigs.forEach(({{ element, icon, title }}) => {{
+    buttonConfigs.forEach(({{ element, icon, label, title }}) => {{
       if (!element) return;
       element.classList.add("icon-button");
-      element.textContent = icon;
+      // A glyph plus a word: an icon alone made learners guess what each control did.
+      element.textContent = "";
+      const glyph = document.createElement("span");
+      glyph.className = "glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = icon;
+      element.append(glyph, label);
       element.title = title;
       element.dataset.tooltip = title;
       element.setAttribute("aria-label", title);
@@ -2536,7 +2638,8 @@ def _build_html(data: dict, hosted: bool = False) -> str:
       if (!active && nearestDistance <= 1.5) active = nearest;
       // Exactly one line is highlighted, even at the boundary between two lines.
       for (const line of lines) line.classList.toggle("active", line === active);
-      if (active && active.dataset.start !== lastHighlightedStamp) {{
+      // While a search hides the current line there is nothing to scroll to.
+      if (active && active.offsetParent !== null && active.dataset.start !== lastHighlightedStamp) {{
         lastHighlightedStamp = active.dataset.start;
         const listRect = transcriptList.getBoundingClientRect();
         const activeRect = active.getBoundingClientRect();

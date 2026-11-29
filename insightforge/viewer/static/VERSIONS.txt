@@ -1,3 +1,5 @@
 katex 0.16.9
 marked 12.0.0
 dompurify 3.2.4
+fonts/bricolage-grotesque (@fontsource-variable/bricolage-grotesque 5.3.0, OFL-1.1)
+fonts/atkinson-hyperlegible-next (@fontsource-variable/atkinson-hyperlegible-next 5.3.0, OFL-1.1)

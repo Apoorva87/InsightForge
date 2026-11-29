@@ -1,64 +1,69 @@
-/* Edumentor v2 design tokens, milestone 3: the InsightForge look, in light and dark.
-   Source: Expert-coder's INSIGHTFORGE_M3_DESIGN.md section 2 and its mockup palette (OUTBOX/if-quiz/base.css),
-   so the site and the InsightForge viewer read as one product. Light and dark follow the device's
-   prefers-color-scheme, with no in-page switch (M3 work order, Amendment 1).
-   Every ratio below was measured with the WCAG 2.2 relative-luminance formula; text pairs are >= 4.5:1,
-   non-text marks (focus rings, the watched margin) >= 3:1. Token names are unchanged from M1, so the
-   components keep their meaning: "action" is now the clay accent. The dark set is the InsightForge viewer's own
-   (Expert-coder, youtube-stream 9bce45b), so the site and the lesson page match in both appearances. */
+/* Academy design tokens: "pen and highlighter".
+   A cool white page, blue-black ink, pen blue for anything you can act on, and one highlighter yellow that
+   marks where you are: the transcript line being spoken, the watched part of the time ruler, the current step.
+   The site and the InsightForge lesson viewer (insightforge/storage/html_export.py, _LEARN_CSS) share these
+   values, so they read as one product. Light and dark follow the device's prefers-color-scheme.
+   Ratios are WCAG 2.2 relative-luminance contrast; text pairs are >= 4.5:1, non-text marks >= 3:1.
+   Token names are unchanged from earlier milestones so components keep their meaning. */
 :root {
   color-scheme: light dark;
 
   /* surfaces */
-  --em-paper: #FAF9F5;        /* page: warm ivory */
+  --em-paper: #F4F6FA;        /* page: cool white */
   --em-panel: #FFFFFF;        /* cards, menus, inputs */
-  --em-rail: #F0EEE6;         /* wash: hover, selected nav, pills */
-  --em-line: #E3DFD3;         /* hairlines, card borders */
-  --em-stage: #262624;        /* video stage and thumbnails */
-  --em-stage-raised: #31302D;
+  --em-rail: #E8ECF4;         /* wash: hover, selected nav, pills */
+  --em-line: #D3DAE6;         /* hairlines, card borders */
+  --em-stage: #0B1020;        /* video stage and thumbnails */
+  --em-stage-raised: #18203A;
 
   /* text */
-  --em-ink: #1F1E1D;          /* 15.8:1 on paper, 13.7:1 on action tint */
-  --em-ink-2: #5E5D59;        /* 6.3:1 on paper, 6.6:1 on panel, 5.7:1 on rail */
-  --em-on-stage: #EEEBE3;     /* 12.7:1 on stage */
-  --em-on-stage-2: #B5B2A8;   /* 7.2:1 on stage */
+  --em-ink: #0F1730;          /* 16.4:1 on paper, 14.9:1 on action tint, 13.6:1 on the highlighter */
+  --em-ink-2: #4B5672;        /* 6.8:1 on paper, 7.3:1 on panel, 6.2:1 on rail */
+  --em-on-stage: #E9EDF8;     /* 16:1 on stage */
+  --em-on-stage-2: #A7B1CC;   /* 8.8:1 on stage */
 
-  /* action: the one clay accent */
-  --em-action: #B04A2B;       /* clay text, links: 5.2:1 on paper, 5.4:1 on panel, 4.7:1 on rail */
-  --em-action-fill: #B04A2B;  /* clay fills under text: buttons, filled badges */
-  --em-on-action: #FFFFFF;    /* 5.4:1 on the fill */
-  --em-action-tint: #F8ECE6;  /* selected row, clay pill; action on it 4.7:1 (the mockup's #F5E6DF gives 4.47:1) */
+  /* action: pen blue */
+  --em-action: #2340D0;       /* text, links: 7.1:1 on paper, 7.7:1 on panel, 6.5:1 on rail */
+  --em-action-fill: #2340D0;  /* fills under text: buttons, filled badges */
+  --em-on-action: #FFFFFF;    /* 7.7:1 on the fill */
+  --em-action-tint: #E6EBFF;  /* selected row, pill; action on it 6.5:1 */
+
+  /* highlighter: "you are here" */
+  --em-mark: #FFE066;         /* ink on it 13.6:1 */
+  --em-mark-edge: #B58B00;    /* 3.1:1 on paper: the bar beside a highlighted line */
 
   /* correct / passed */
-  --em-ok: #2F6B4F;           /* 6.0:1 on paper, 6.3:1 on panel */
-  --em-on-ok: #FFFFFF;        /* 6.3:1 on ok */
-  --em-ok-tint: #E3F0E8;      /* ok on it 5.4:1 */
+  --em-ok: #1B6A48;           /* 6.1:1 on paper */
+  --em-on-ok: #FFFFFF;        /* 6.6:1 on ok */
+  --em-ok-tint: #DCF1E5;      /* ok on it 5.5:1 */
 
-  /* time ruler and margin (M1 lesson page) */
-  --em-track: #4A4945;        /* unwatched track on stage (decorative base) */
-  --em-watched-stage: #E0957A;/* watched on stage; 3.8:1 against track */
-  --em-watched-paper: #B5563A;/* watched margin on paper; 4.6:1 */
-  --em-unwatched-paper: #C9C5BA; /* 1px hairline; shape, not colour, marks it unwatched */
-  --em-playhead: #FFFFFF;     /* 15.2:1 on stage */
+  /* time ruler and margin (lesson page) */
+  --em-track: #2B3555;        /* unwatched track on stage (decorative base) */
+  --em-watched-stage: #FFD84A;/* watched on stage: highlighter, 13.7:1 on stage */
+  --em-watched-paper: #2340D0;/* watched margin on paper; 7.1:1 */
+  --em-unwatched-paper: #B9C2D4; /* 1px hairline; shape, not colour, marks it unwatched */
+  --em-playhead: #FFFFFF;
 
   /* review / warnings */
-  --em-amber: #8A5A0A;        /* 5.6:1 on paper */
-  --em-amber-tint: #F6E7C8;   /* amber text on it 4.8:1 */
-  --em-amber-stage: #F2B544;  /* evidence bracket on stage; 8.3:1 */
+  --em-amber: #855608;        /* 5.8:1 on paper */
+  --em-amber-tint: #F8E9C6;   /* amber text on it 5.2:1 */
+  --em-amber-stage: #FFD84A;
 
   /* focus */
-  --em-focus: #B04A2B;        /* 3px ring on paper 5.2:1, on panel 5.4:1, on action tint 4.7:1 */
-  --em-focus-stage: #F2B544;  /* 3px ring on the stage; 8.3:1 */
+  --em-focus: #2340D0;        /* 3px ring: 7.1:1 on paper, 6.5:1 on action tint */
+  --em-focus-stage: #FFD84A;  /* 3px ring on the stage; 13.7:1 */
 
   /* per-academy mark */
-  --em-academy: #2F5D8A;
-  --em-on-academy: #FFFFFF;   /* 6.9:1 */
+  --em-academy: #0F1730;
+  --em-on-academy: #FFE066;   /* 13.6:1 */
 
-  --em-shadow: color-mix(in srgb, var(--em-stage) 22%, transparent);
+  --em-shadow: color-mix(in srgb, #0F1730 14%, transparent);
 
-  /* type */
-  --em-serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
-  --em-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* type: Bricolage Grotesque for titles, Atkinson Hyperlegible Next for everything read or pressed.
+     --em-serif keeps its old name and now means "the display face". */
+  --em-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --em-serif: var(--em-display);
+  --em-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --em-fs-meta: 12.5px;   /* timestamps, ruler labels */
   --em-fs-ui: 13.5px;     /* controls, kickers */
   --em-fs-body: 14.5px;   /* transcript cues */
@@ -81,45 +86,50 @@
   --em-radius-card: 16px;     /* cards */
 }
 
-/* Dark: the same roles, measured the same way. Clay text lightens so it keeps 4.5:1 on the dark page; clay fills
-   stay #B04A2B with white text, as in the viewer. */
+/* Dark: the same roles, measured the same way. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --em-paper: #1F1E1D;
-    --em-panel: #2A2927;
-    --em-rail: #353431;
-    --em-line: #45433E;
-    --em-stage: #141413;
-    --em-stage-raised: #2A2927;
+    --em-paper: #0D1222;
+    --em-panel: #151B30;
+    --em-rail: #1E2643;
+    --em-line: #2F3A5C;
+    --em-stage: #070A14;
+    --em-stage-raised: #151B30;
 
-    --em-ink: #F0EEE6;        /* 14.3:1 on paper, 12.5:1 on panel, 10.6:1 on action tint */
-    --em-ink-2: #B9B6AA;      /* 8.2:1 on paper, 7.2:1 on panel, 6.1:1 on rail */
-    --em-on-stage: #EEEBE3;   /* 15.5:1 on stage */
-    --em-on-stage-2: #B5B2A8; /* 8.7:1 on stage */
+    --em-ink: #E9EDF8;        /* 15.9:1 on paper, 10.9:1 on action tint, 8.5:1 on the highlighter */
+    --em-ink-2: #A7B1CC;      /* 8.7:1 on paper, 8.0:1 on panel, 6.9:1 on rail */
+    --em-on-stage: #E9EDF8;
+    --em-on-stage-2: #A7B1CC;
 
-    --em-action: #E8956F;     /* 7.1:1 on paper, 6.2:1 on panel, 5.3:1 on rail */
-    --em-action-fill: #B04A2B;/* fill edge 3.1:1 against the page */
-    --em-on-action: #FFFFFF;  /* 5.4:1 on the fill */
-    --em-action-tint: #45302A;/* action on it 5.2:1 */
+    --em-action: #A3B4FF;     /* 9.3:1 on paper, 8.6:1 on panel, 7.4:1 on rail */
+    --em-action-fill: #3550E0;/* fill edge 3.0:1 against the page */
+    --em-on-action: #FFFFFF;  /* 6.2:1 on the fill */
+    --em-action-tint: #222E63;/* action on it 6.4:1 */
 
-    --em-ok: #86C9A5;         /* 8.7:1 on paper, 7.6:1 on panel */
-    --em-on-ok: #1F1E1D;      /* 8.7:1 */
-    --em-ok-tint: #223A2E;    /* ok on it 6.4:1 */
+    --em-mark: #4A4312;       /* a highlighter stroke seen on a dark page */
+    --em-mark-edge: #FFD84A;
 
-    --em-track: #4A4945;
-    --em-watched-stage: #E0957A;
-    --em-watched-paper: #E8956F; /* 7.1:1 on paper */
-    --em-unwatched-paper: #6A6862;
+    --em-ok: #7FD1A6;         /* 10.3:1 on paper */
+    --em-on-ok: #0D1222;
+    --em-ok-tint: #16382B;    /* ok on it 7.1:1 */
+
+    --em-track: #2B3555;
+    --em-watched-stage: #FFD84A;
+    --em-watched-paper: #A3B4FF;
+    --em-unwatched-paper: #4A5578;
     --em-playhead: #FFFFFF;
 
-    --em-amber: #E2B35A;      /* 8.6:1 on paper */
-    --em-amber-tint: #3D3020; /* amber on it 6.6:1, ink 11.2:1 */
-    --em-amber-stage: #F2B544;
+    --em-amber: #E8BC62;      /* 10.5:1 on paper */
+    --em-amber-tint: #3A3018; /* amber on it 7.3:1 */
+    --em-amber-stage: #FFD84A;
 
-    --em-focus: #E8956F;      /* 7.1:1 on paper, 6.2:1 on panel, 5.2:1 on action tint */
-    --em-focus-stage: #F2B544;
+    --em-focus: #A3B4FF;
+    --em-focus-stage: #FFD84A;
 
-    --em-shadow: color-mix(in srgb, #000000 45%, transparent);
+    --em-academy: #FFD84A;
+    --em-on-academy: #0D1222;
+
+    --em-shadow: color-mix(in srgb, #000000 50%, transparent);
   }
 }
 

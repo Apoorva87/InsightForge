@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, paths, problemOf, putAsset, StaleResponseError, write } from '../../api/client';
 import type { InsightForgePackage, InsightForgeQuiz, LessonPublishReceipt, PackageProblemBody, PackageReceipt } from '../../api/types';
@@ -90,8 +90,30 @@ export function PackageUploadPage() {
     if (phase.name === 'done') resultRef.current?.focus();
   }, [phase.name]);
 
-  const choose = async (event: ChangeEvent<HTMLInputElement>, kind: 'folder' | 'zip') => {
-    const files = [...(event.target.files ?? [])];
+  const choose = (event: ChangeEvent<HTMLInputElement>, kind: 'folder' | 'zip') => load([...(event.target.files ?? [])], kind);
+  const [dragging, setDragging] = useState(false);
+  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (busy || !event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    setDragging(true);
+  };
+  /** Dropping a zip is the same as choosing it. A dropped folder can't be read this way, so say what to do instead. */
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (busy) return;
+    event.preventDefault();
+    setDragging(false);
+    const files = [...event.dataTransfer.files];
+    const zip = files.find((file) => /\.zip$/i.test(file.name));
+    for (const id of ['f-zip', 'f-folder']) {
+      const input = document.getElementById(id) as HTMLInputElement | null;
+      if (input) input.value = '';
+    }
+    if (zip) return void load([zip], 'zip');
+    setLoaded(null);
+    setLocal(null);
+    setReadError('Drop the lesson’s .zip file here. To use a folder instead, choose it with “Lesson folder”.');
+  };
+  const load = async (files: File[], kind: 'folder' | 'zip') => {
     setLoaded(null);
     setLocal(null);
     setReadError(null);
@@ -260,7 +282,9 @@ export function PackageUploadPage() {
         of pictures. Videos are never uploaded: learners watch on YouTube, beside the notes and transcript.
       </p>
 
-      <div className="em-package-sources">
+      <div className="em-package-sources" data-dragging={dragging || undefined}
+        onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+        <p className="em-package-drop">Drop the lesson zip here <span>or choose it below</span></p>
         <div className="em-field">
           <label htmlFor="f-zip">Lesson zip</label>
           <input id="f-zip" type="file" accept=".zip,application/zip" onChange={(e) => choose(e, 'zip')} disabled={busy} />
