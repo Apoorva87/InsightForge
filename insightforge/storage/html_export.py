@@ -18,8 +18,16 @@ def write_html_viewer(
     transcript: Optional[TranscriptResult],
     output_dir: Path,
     viewer_config: Optional[dict] = None,
+    player: str = "local",
 ) -> tuple[Path, Path]:
-    """Write a browsable HTML viewer for one processed video."""
+    """Write a browsable HTML viewer for one processed video.
+
+    player="local" plays the copied source video. player="youtube" streams the
+    video from YouTube and needs no local video file; the page must then be
+    served over HTTP, because YouTube refuses embeds opened from file://.
+    """
+    if player not in ("local", "youtube"):
+        raise ValueError("player must be 'local' or 'youtube'")
     viewer_dir = output_dir / "viewer"
     viewer_dir.mkdir(parents=True, exist_ok=True)
     html_path = viewer_dir / "index.html"
@@ -31,12 +39,18 @@ def write_html_viewer(
         "duration": _format_time(output.duration_seconds),
         "video_url": output.video_url,
         "executive_summary": output.executive_summary,
-        "video_path": _rel(output.source_video_path, viewer_dir),
+        "video_path": _rel(output.source_video_path, viewer_dir) if player == "local" else None,
+        "player": player,
+        "youtube_id": output.video_id if player == "youtube" else None,
         "notes_html_path": "notes.html",
         "chat": (viewer_config or {}).get("chat", {"enabled": False}),
         "sections": [_serialize_section(section, transcript, output, viewer_dir) for section in output.sections],
         "transcript": [_serialize_segment(segment) for segment in (transcript.segments if transcript else [])],
     }
+
+    if player == "youtube":
+        # Section clips are cut from the downloaded file, which a streamed lesson does not ship.
+        _drop_clip_paths(data["sections"])
 
     html = _build_html(data)
     html_path.write_text(html, encoding="utf-8")
@@ -109,6 +123,12 @@ def _serialize_section(
             for subsection in section.subsections
         ],
     }
+
+
+def _drop_clip_paths(sections: list[dict]) -> None:
+    for section in sections:
+        section["clip_path"] = None
+        _drop_clip_paths(section.get("subsections", []))
 
 
 def _serialize_segment(segment: TranscriptSegment) -> dict:
@@ -294,6 +314,25 @@ def _build_html(data: dict) -> str:
       background: #111;
       border: 1px solid rgba(0,0,0,0.08);
     }}
+    .youtube-host {{
+      width: 100%;
+      height: clamp(240px, 44vh, 520px);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #111;
+      border: 1px solid rgba(0,0,0,0.08);
+    }}
+    /* The streamed player has a fixed height, so the shell needs no manual resize handle. */
+    .video-shell.streaming {{ resize: none; overflow: visible; max-height: none; min-height: 0; height: max-content; }}
+    .youtube-host iframe {{ width: 100%; height: 100%; display: block; border: 0; }}
+    .speed-row {{
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }}
+    .speed-row .speed-label {{ font-size: 0.85rem; opacity: 0.7; margin-right: 4px; }}
+    .speed-row button {{ padding: 0.4rem 0.65rem; font-variant-numeric: tabular-nums; }}
     .action-row {{
       display: flex;
       gap: 10px;
@@ -888,6 +927,9 @@ def _build_html(data: dict) -> str:
             <button id="toggle-frames" type="button">Show Explanatory Snapshots</button>
             <button id="open-notes-html" type="button">Open Notes HTML</button>
             <button id="open-source" type="button">Open Original Video</button>
+            <div class="speed-row" id="speed-row" role="group" aria-label="Playback speed">
+              <span class="speed-label">Speed</span>
+            </div>
           </div>
         </section>
         <section class="section-card">
@@ -906,7 +948,7 @@ def _build_html(data: dict) -> str:
       <header>
         <div class="eyebrow">Transcript</div>
         <h3 class="title">Transcript Pane</h3>
-        <div class="meta">Click any line to seek the local video.</div>
+        <div class="meta">Click any line to jump the video there.</div>
       </header>
       <div class="rightpane-body">
         <div class="transcript-tabs">
@@ -931,7 +973,7 @@ def _build_html(data: dict) -> str:
     const DATA = {payload};
     const flatSections = [];
     const navList = document.getElementById("nav-list");
-    const sourceVideo = document.getElementById("source-video");
+    let sourceVideo = document.getElementById("source-video");
     const summaryBox = document.getElementById("summary-box");
     const transcriptList = document.getElementById("transcript-list");
     const jumpStart = document.getElementById("jump-start");
@@ -1062,19 +1104,153 @@ def _build_html(data: dict) -> str:
       ? `Hosted local chat via ${{DATA.chat.provider}} · ${{DATA.chat.model}}`
       : "Hosted mode required for chat";
 
-    if (DATA.video_path) {{
+    // A stand-in for the <video> element that drives the YouTube IFrame player. It offers the
+    // parts of the media element this page uses: currentTime, paused, ended, playbackRate,
+    // play(), pause() and the play/pause/ended/seeked/timeupdate/ratechange events.
+    function createYouTubeVideo(host, videoId) {{
+      const events = new EventTarget();
+      let player = null;
+      let ready = false;
+      let state = -1;
+      let pendingSeek = null;
+      let pendingRate = null;
+      let holdPaused = false;
+      let ticker = null;
+      const emit = (name) => events.dispatchEvent(new Event(name));
+      const stopTicker = () => {{ if (ticker !== null) {{ clearInterval(ticker); ticker = null; }} }};
+      const facade = {{
+        addEventListener: (name, listener) => events.addEventListener(name, listener),
+        removeEventListener: (name, listener) => events.removeEventListener(name, listener),
+        get currentTime() {{
+          if (pendingSeek !== null) return pendingSeek;
+          return ready ? player.getCurrentTime() : 0;
+        }},
+        set currentTime(seconds) {{
+          pendingSeek = seconds;
+          if (ready) player.seekTo(seconds, true);
+          emit("seeking");
+        }},
+        get paused() {{ return state !== 1 && state !== 3; }},
+        get ended() {{ return state === 0; }},
+        get duration() {{ return ready ? player.getDuration() : NaN; }},
+        get playbackRate() {{ return ready ? player.getPlaybackRate() : (pendingRate ?? 1); }},
+        set playbackRate(rate) {{
+          pendingRate = rate;
+          if (ready) player.setPlaybackRate(rate);
+        }},
+        play() {{
+          holdPaused = false;
+          if (ready) player.playVideo();
+          return Promise.resolve();
+        }},
+        pause() {{
+          // Seeking a video that has not started can make YouTube play it. Remember briefly
+          // that the page asked for a pause, and apply it if playback begins on its own.
+          // The hold expires so that the learner's own first press of play is not undone.
+          holdPaused = state !== 1 && state !== 2;
+          if (holdPaused) setTimeout(() => {{ holdPaused = false; }}, 1500);
+          if (ready) player.pauseVideo();
+        }},
+      }};
+      const mount = document.createElement("div");
+      host.append(mount);
+      const start = () => {{
+        player = new window.YT.Player(mount, {{
+          videoId,
+          width: "100%",
+          height: "100%",
+          host: "https://www.youtube-nocookie.com",
+          playerVars: {{ controls: 1, rel: 0, playsinline: 1, enablejsapi: 1, origin: window.location.origin }},
+          events: {{
+            onReady: () => {{
+              ready = true;
+              player.getIframe().setAttribute("title", "Video: " + DATA.title);
+              if (pendingRate !== null) player.setPlaybackRate(pendingRate);
+              if (pendingSeek !== null) player.seekTo(pendingSeek, true);
+              emit("loadedmetadata");
+            }},
+            onStateChange: (event) => {{
+              state = event.data;
+              if (state === 1 && holdPaused) {{
+                holdPaused = false;
+                player.pauseVideo();
+                return;
+              }}
+              if ((state === 1 || state === 2) && pendingSeek !== null
+                  && Math.abs(player.getCurrentTime() - pendingSeek) < 1.5) {{
+                pendingSeek = null;
+                emit("seeked");
+              }}
+              if (state === 1) {{
+                stopTicker();
+                ticker = setInterval(() => emit("timeupdate"), 250);
+                emit("play");
+              }} else if (state === 2) {{
+                stopTicker();
+                emit("pause");
+                emit("timeupdate");
+              }} else if (state === 0) {{
+                stopTicker();
+                emit("ended");
+              }}
+            }},
+            onPlaybackRateChange: () => emit("ratechange"),
+            onError: (event) => {{
+              host.replaceChildren(Object.assign(document.createElement("div"), {{
+                className: "empty",
+                textContent: "YouTube could not play this video here (error " + event.data + "). Use Open Original Video; the notes and transcript still work."
+              }}));
+            }},
+          }},
+        }});
+      }};
+      if (window.YT && window.YT.Player) {{
+        start();
+      }} else {{
+        const previous = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {{ if (previous) previous(); start(); }};
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        script.onerror = () => {{
+          host.replaceChildren(Object.assign(document.createElement("div"), {{
+            className: "empty",
+            textContent: "The YouTube player could not load. Check the connection; the notes and transcript still work."
+          }}));
+        }};
+        document.head.append(script);
+      }}
+      return facade;
+    }}
+
+    if (DATA.player === "youtube" && DATA.youtube_id) {{
+      const host = Object.assign(document.createElement("div"), {{ className: "youtube-host", id: "youtube-host" }});
+      sourceVideo.replaceWith(host);
+      host.closest(".video-shell")?.classList.add("streaming");
+      if (window.location.protocol === "file:") {{
+        host.replaceWith(Object.assign(document.createElement("div"), {{
+          className: "empty",
+          textContent: "This lesson streams its video from YouTube, which needs the page to be served over HTTP. Start it with view.sh --host-html."
+        }}));
+        sourceVideo = null;
+        jumpStart.disabled = true;
+        jumpEnd.disabled = true;
+      }} else {{
+        sourceVideo = createYouTubeVideo(host, DATA.youtube_id);
+      }}
+    }} else if (DATA.video_path) {{
       sourceVideo.src = DATA.video_path;
     }} else {{
       sourceVideo.replaceWith(Object.assign(document.createElement("div"), {{
         className: "empty",
         textContent: "Local source video was not copied for this run, so seek controls are limited."
       }}));
+      sourceVideo = null;
       jumpStart.disabled = true;
       jumpEnd.disabled = true;
     }}
 
     function seekTo(seconds, autoplay = false) {{
-      const video = document.getElementById("source-video");
+      const video = sourceVideo;
       if (!video || !Number.isFinite(seconds)) return;
       video.currentTime = Math.max(0, seconds);
       if (autoplay && video.paused) {{
@@ -1483,7 +1659,7 @@ def _build_html(data: dict) -> str:
     }}
 
     function syncTranscriptHighlight(overrideTime = null) {{
-      const video = document.getElementById("source-video");
+      const video = sourceVideo;
       const currentTime = overrideTime ?? (video ? (video.currentTime || 0) : 0);
       if (transcriptMode === "section" && Date.now() >= userSelectedSectionUntil) {{
         const activeSection = findActiveSectionByTime(currentTime);
@@ -1540,7 +1716,7 @@ def _build_html(data: dict) -> str:
     function startTranscriptTracking() {{
       stopTranscriptTracking();
       const tick = () => {{
-        const video = document.getElementById("source-video");
+        const video = sourceVideo;
         if (!video) return;
         syncTranscriptHighlight();
         if (!video.paused && !video.ended) {{
@@ -1582,6 +1758,39 @@ def _build_html(data: dict) -> str:
       tabSection.classList.remove("active");
       renderTranscript();
     }});
+
+    // Playback speed, remembered in this browser. Works for the local file and the YouTube stream.
+    const speedRow = document.getElementById("speed-row");
+    const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+    function showSpeed(rate) {{
+      for (const button of speedRow.querySelectorAll("button")) {{
+        const on = Number(button.dataset.rate) === rate;
+        button.classList.toggle("active-toggle", on);
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+      }}
+    }}
+    if (sourceVideo) {{
+      for (const rate of SPEEDS) {{
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.rate = String(rate);
+        button.textContent = rate + "\u00d7";
+        button.addEventListener("click", () => {{
+          sourceVideo.playbackRate = rate;
+          try {{ localStorage.setItem("insightforge.speed", String(rate)); }} catch (error) {{ /* storage unavailable */ }}
+          showSpeed(rate);
+        }});
+        speedRow.append(button);
+      }}
+      let savedRate = 1;
+      try {{ savedRate = Number(localStorage.getItem("insightforge.speed")) || 1; }} catch (error) {{ /* storage unavailable */ }}
+      if (!SPEEDS.includes(savedRate)) savedRate = 1;
+      sourceVideo.playbackRate = savedRate;
+      showSpeed(savedRate);
+      sourceVideo.addEventListener("ratechange", () => showSpeed(sourceVideo.playbackRate));
+    }} else {{
+      speedRow.hidden = true;
+    }}
 
     if (sourceVideo) {{
       sourceVideo.addEventListener("timeupdate", () => syncTranscriptHighlight());

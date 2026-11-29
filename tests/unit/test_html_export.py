@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from insightforge.models.output import FinalOutput
 from insightforge.storage.html_export import _frame_caption, write_html_viewer
 
@@ -95,3 +97,45 @@ def test_frame_caption_uses_neighboring_transcript_context(sample_transcript):
     assert caption
     assert "Hello and welcome to this tutorial" in caption
     assert "Today we are going to learn about Python decorators" in caption
+
+
+def test_youtube_player_streams_without_local_video(tmp_path, sample_note_section, sample_transcript, sample_video_metadata):
+    output = FinalOutput(
+        video_id=sample_video_metadata.video_id,
+        title=sample_video_metadata.title,
+        channel=sample_video_metadata.channel,
+        duration_seconds=sample_video_metadata.duration_seconds,
+        video_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        sections=[sample_note_section],
+        clips_dir=tmp_path,
+    )
+    (tmp_path / f"{sample_note_section.section_id}.mp4").write_bytes(b"mp4")
+
+    html_path, _ = write_html_viewer(
+        output=output,
+        metadata=sample_video_metadata,
+        transcript=sample_transcript,
+        output_dir=tmp_path / "output",
+        player="youtube",
+    )
+
+    html = html_path.read_text(encoding="utf-8")
+    assert f'"youtube_id": "{sample_video_metadata.video_id}"' in html
+    assert '"player": "youtube"' in html
+    assert '"video_path": null' in html
+    # No clip or local video file is referenced by a streamed lesson.
+    assert ".mp4" not in html
+    assert "createYouTubeVideo" in html
+
+
+def test_unknown_player_is_rejected(tmp_path, sample_note_section, sample_transcript, sample_video_metadata):
+    output = FinalOutput(
+        video_id=sample_video_metadata.video_id,
+        title=sample_video_metadata.title,
+        channel=sample_video_metadata.channel,
+        duration_seconds=sample_video_metadata.duration_seconds,
+        sections=[sample_note_section],
+    )
+    with pytest.raises(ValueError):
+        write_html_viewer(output=output, metadata=sample_video_metadata, transcript=sample_transcript,
+                          output_dir=tmp_path, player="vimeo")
