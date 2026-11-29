@@ -7,7 +7,9 @@ export async function verifyCatalog(db) {
       EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'academy_id'
         AND a.attnotnull AND NOT a.attisdropped) AS academy_id,
       EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid
-        AND (0 = ANY(p.polroles) OR 'authenticated'::regrole::oid = ANY(p.polroles))) AS policy
+        AND (0 = ANY(p.polroles) OR 'authenticated'::regrole::oid = ANY(p.polroles))) AS policy,
+      has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE') AS authenticated_access,
+      has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE') AS anonymous_access
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f') ORDER BY c.relname
   `);
@@ -18,7 +20,9 @@ export async function verifyCatalog(db) {
     if (row.kind !== 'r' && row.kind !== 'p') missing.push('table with RLS support');
     if (!row.academy_id && !tenantRoots.has(row.name)) missing.push('NOT NULL academy_id');
     if (!row.rls) missing.push('enabled RLS');
-    if (!row.policy) missing.push('authenticated policy');
+    if (row.name === 'lesson_quiz_keys') {
+      if (row.authenticated_access || row.anonymous_access) missing.push('private access');
+    } else if (!row.policy) missing.push('authenticated policy');
     return missing.length ? [row.name + ' missing ' + missing.join(', ')] : [];
   });
   if (!rows.length || failures.length) throw new Error('Catalog check failed: ' + (failures.join('; ') || 'no public tables'));

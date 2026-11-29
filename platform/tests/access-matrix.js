@@ -28,6 +28,13 @@ const matrix = [
   ['lesson_packages',   [0, 0, 0, 0, 0, 0, 0,  0]],
   ['package_assets',     [0, 0, 0, 0, 0, 0, 0,  0]],
   ['lesson_package_assets', [0, 0, 0, 0, 0, 0, 0, 0]],
+  ['lesson_quizzes',    [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['lesson_quiz_keys',  [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['quiz_attempts',     [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['practice_responses',[0, 0, 0, 0, 0, 0, 0,  0]],
+  ['forum_topics',      [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['forum_posts',       [0, 0, 0, 0, 0, 0, 0,  0]],
+  ['user_badges',       [0, 0, 0, 0, 0, 0, 0,  0]],
   ['progress',           [0, 0, 1, 0, 0, 0, 0,  1]],
 ];
 const operations = { GET: 'select', POST: 'insert', PATCH: 'update', DELETE: 'delete' };
@@ -101,7 +108,7 @@ export async function checkMatrix(request, relations) {
           const allowedWrite = table === 'progress' && (method === 'PATCH' || method === 'POST') && read === 1;
           const result = await request(user, method, `/__matrix/${academy}/${table}`);
           const label = `${user} ${method} ${academy}/${table}`;
-          if (method === 'GET' || allowedWrite) {
+          if (method === 'GET' && table !== 'lesson_quiz_keys' || allowedWrite) {
             assert.deepEqual(result, { status: 200, body: { count: method === 'GET' ? read : 1 } }, label);
           } else if (table === 'progress' && method === 'PATCH') {
             assert.deepEqual(result, { status: 200, body: { count: 0 } }, label);

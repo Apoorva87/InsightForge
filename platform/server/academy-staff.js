@@ -312,12 +312,23 @@ export function reportsIndex(db, user, academySlug) {
 async function reportCourses(tx, academy, learnerIds, groupId = null) {
   const { rows } = await tx.query(`
     SELECT target.user_id, c.id, c.slug, c.title, c.kind, r.lesson_id, v.title AS lesson_title,
-      r.status, r.required OR NOT bool_or(r.required) OVER (PARTITION BY target.user_id, c.id) AS counts_for_completion
+      r.status, q.graded, best.score, best.correct_ids, best.attempts, best.passed_attempt,
+      r.required OR NOT bool_or(r.required) OVER (PARTITION BY target.user_id, c.id) AS counts_for_completion
     FROM unnest($2::uuid[]) AS target(user_id)
     CROSS JOIN LATERAL edumentor_private.learner_lesson_status($1, target.user_id) r
     JOIN public.courses c ON c.academy_id = $1 AND c.id = r.course_id
     JOIN public.lessons l ON l.academy_id = $1 AND l.id = r.lesson_id
     JOIN public.lesson_revisions v ON (v.academy_id, v.lesson_id, v.revision) = (l.academy_id, l.id, l.current_revision)
+    LEFT JOIN public.lesson_quizzes q ON (q.academy_id, q.lesson_id, q.revision) =
+      (v.academy_id, v.lesson_id, v.revision) AND jsonb_array_length(q.graded) > 0
+    LEFT JOIN LATERAL (
+      SELECT score, correct_ids, count(*) OVER ()::integer AS attempts,
+        min(attempt_number) FILTER (WHERE passed) OVER () AS passed_attempt
+      FROM public.quiz_attempts a
+      WHERE (a.academy_id, a.lesson_id, a.revision, a.user_id) =
+        (q.academy_id, q.lesson_id, q.revision, target.user_id)
+      ORDER BY score DESC, attempt_number LIMIT 1
+    ) best ON true
     WHERE $3::uuid IS NULL OR c.everyone OR EXISTS (
       SELECT 1 FROM public.course_group_grants g
       WHERE g.academy_id = $1 AND g.course_id = c.id AND g.group_id = $3
@@ -336,7 +347,14 @@ async function reportCourses(tx, academy, learnerIds, groupId = null) {
       course.lessons_total += 1;
       if (row.status === 'completed') course.lessons_completed += 1;
     }
-    course.lessons.push({ lesson_id: row.lesson_id, title: row.lesson_title, status: row.status });
+    const quiz = row.graded ? { best_score: row.score, total: row.graded.length,
+      passed: row.passed_attempt !== null, attempts: row.attempts ?? 0, passed_attempt: row.passed_attempt } : null;
+    const lesson = { lesson_id: row.lesson_id, title: row.lesson_title, status: row.status, quiz };
+    if (groupId && quiz) {
+      const correct = new Set(row.correct_ids ?? []);
+      lesson.questions = row.graded.map(({ id, prompt }) => ({ id, prompt, correct: correct.has(id) }));
+    }
+    course.lessons.push(lesson);
   }
   return reports;
 }
@@ -368,15 +386,28 @@ export function groupReport(db, user, academySlug, groupId) {
         if (!totals.has(id)) {
           totals.set(id, {
             slug, title, kind, learner_count: 0, learners_completed: 0, checks_passed: 0, checks_total: 0,
-            lessons: lessons.map(({ lesson_id, title: lessonTitle }) =>
-              ({ lesson_id, title: lessonTitle, completed: 0, started: 0, not_started: 0 })),
+            lessons: lessons.map(({ lesson_id, title: lessonTitle, quiz, questions }) => ({
+              lesson_id, title: lessonTitle, completed: 0, started: 0, not_started: 0,
+              quiz: quiz ? { attempted: 0, passed: 0, questions: questions.map(({ id, prompt }) =>
+                ({ id, prompt, answered: 0, correct: 0 })) } : null,
+            })),
           });
         }
         const total = totals.get(id);
         total.learner_count += 1;
         if (lessons_total > 0 && lessons_total === lessons_completed) total.learners_completed += 1;
         const counts = new Map(total.lessons.map((lesson) => [lesson.lesson_id, lesson]));
-        for (const lesson of lessons) counts.get(lesson.lesson_id)[lesson.status] += 1;
+        for (const lesson of lessons) {
+          const count = counts.get(lesson.lesson_id);
+          count[lesson.status] += 1;
+          if (!lesson.quiz?.attempts) continue;
+          count.quiz.attempted += 1;
+          count.quiz.passed += Number(lesson.quiz.passed);
+          for (const [index, question] of count.quiz.questions.entries()) {
+            question.answered += 1;
+            question.correct += Number(lesson.questions[index].correct);
+          }
+        }
       }
       rollups.push({ id: learner.id, display_name: learner.display_name, courses });
     }

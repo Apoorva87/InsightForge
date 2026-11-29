@@ -89,6 +89,7 @@ export async function configureOAuth(db, env, { fixtures = false, localLaunch = 
           const redirect = oidc.buildAuthorizationUrl(client, {
             redirect_uri: callback, scope: 'openid profile email', state, nonce,
             code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256',
+            ...(local ? {} : { prompt: 'select_account' }),
           });
           res.setHeader('Set-Cookie', `${cookieName}=${key}; Path=${callbackPath}; HttpOnly; SameSite=Lax; Max-Age=${lifetime}`);
           res.writeHead(303, { Location: redirect.href, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }).end();
@@ -114,7 +115,7 @@ export async function configureOAuth(db, env, { fixtures = false, localLaunch = 
         if (!claims?.sub || !email || claims.email_verified !== true || (local && !email.endsWith('@edumentor.test'))) {
           throw unavailable();
         }
-        const user = await resolveIdentity(db, metadata.issuer, claims.sub, claims.name);
+        const user = await resolveIdentity(db, metadata.issuer, claims.sub, claims.name, email);
         const identity = { user, issuer: metadata.issuer, email, returnTo: entry.returnTo };
         const invitations = await pendingInvitations(db, identity);
         sessions.issueOAuth(req, res, identity);

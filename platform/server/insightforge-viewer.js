@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 export const viewerStaticBase = '/if-viewer/static';
-const viewerDirectory = new URL('../viewer/', import.meta.url);
+const viewerDirectory = new URL('../../insightforge/viewer/', import.meta.url);
 const staticTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],

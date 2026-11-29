@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { openTestDatabase } from './test-database.js';
-import { User, seedFixtures } from '../fixtures/data.js';
+import { openTestDatabase, usePostgres } from './test-database.js';
+import { scopedRequest } from '../db/database.js';
+import { Academy, User, seedFixtures } from '../fixtures/data.js';
 import { createApi, createDevSessions } from '../server/http.js';
 import { configureOAuth } from '../server/oauth.js';
 
@@ -143,9 +144,8 @@ test('OpenID Connect returns to the original same-origin path', async (t) => {
   }
 });
 
-test('the local provider creates an identity, requires explicit invitation acceptance and signs out', async (t) => {
-  const { db, get, post, origin } = await start(t, { localOAuth: true });
-  async function login(identity, returnTo = '/') {
+function oauthLogin(get) {
+  return async (identity, returnTo = '/') => {
     const flow = await get('/api/auth/sign-in?' + new URLSearchParams({ return_to: returnTo }));
     const cookie = flow.headers.get('set-cookie').split(';')[0];
     const chooser = new URL(flow.headers.get('location'));
@@ -157,7 +157,12 @@ test('the local provider creates an identity, requires explicit invitation accep
       cookie: result.headers.getSetCookie().find((part) => part.startsWith('edumentor_v2_session=')).split(';')[0],
       destination: result.headers.get('location'),
     };
-  }
+  };
+}
+
+test('the local provider creates an identity, requires explicit invitation acceptance and signs out', async (t) => {
+  const { db, get, post, origin } = await start(t, { localOAuth: true });
+  const login = oauthLogin(get);
 
   const owner = await login('owner');
   const guestInvite = await post('/api/a/north/invitations', { email: 'Guest@Edumentor.Test', roles: ['learner'] }, owner.cookie);
@@ -191,4 +196,113 @@ test('the local provider creates an identity, requires explicit invitation accep
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
   assert.equal((await get('/api/academies', { Cookie: guest.cookie })).status, 404);
   assert.equal((await get('/api/academies', { Cookie: guestAgain.cookie })).status, 200);
+});
+
+test('Members shows active people only to their academy admins and applies role changes to current sessions', async (t) => {
+  const { db, get, post, origin } = await start(t, { localOAuth: true });
+  const login = oauthLogin(get);
+  const [owner, sam, dana, pat, guest] = await Promise.all(['owner', 'sam', 'dana', 'pat', 'guest'].map((name) => login(name)));
+  const north = '/api/a/north';
+  const west = '/api/a/west';
+  const invite = (email, roles = ['learner']) => post(north + '/invitations', { email, roles }, owner.cookie);
+  const request = (actor, method, path, body) => fetch(origin + path, {
+    method,
+    headers: { Cookie: actor.cookie, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const assertResponse = async (promise, status, body) => {
+    const response = await promise;
+    assert.equal(response.status, status);
+    if (body !== undefined) assert.deepEqual(await response.json(), body);
+    return response;
+  };
+  const unavailable = { error: 'Unavailable' };
+  for (const actor of [sam, dana, pat, guest]) {
+    await assertResponse(request(actor, 'GET', north + '/members'), 404, unavailable);
+    await assertResponse(request(actor, 'PATCH', north + '/members/' + User.sam, { roles: ['admin'] }), 404, unavailable);
+    await assertResponse(request(actor, 'DELETE', north + '/members/' + User.sam), 404, unavailable);
+  }
+  await assert.rejects(scopedRequest(db, User.owner, (tx) => tx.query('SELECT verified_email FROM edumentor_local.oauth_identities')),
+    /permission denied/);
+  await assertResponse(request(dana, 'GET', '/api/academies'), 200, [
+    { slug: 'north', name: 'North Academy', roles: ['educator'] },
+    { slug: 'west', name: 'West Academy', roles: ['learner'] },
+  ]);
+
+  const initial = await (await request(owner, 'GET', north + '/members')).json();
+  assert.deepEqual(initial, { members: [
+    { user_id: User.dana, display_name: 'Dana', email: 'dana@edumentor.test', roles: ['educator'], self: false },
+    { user_id: User.owner, display_name: 'Owner', email: 'owner@edumentor.test', roles: ['admin', 'publisher'], self: true },
+    { user_id: User.sam, display_name: 'Sam', email: 'sam@edumentor.test', roles: ['learner'], self: false },
+  ], invitations: [] });
+  await assertResponse(request(owner, 'PATCH', north + '/members/' + User.pat, {}), 404, unavailable);
+  await assertResponse(request(owner, 'PATCH', north + '/members/' + User.sam, { roles: ['superuser'] }), 422);
+  await assertResponse(request(owner, 'PATCH', north + '/members/' + User.owner, { roles: ['publisher'] }), 409);
+  await assertResponse(request(owner, 'DELETE', north + '/members/' + User.owner), 409);
+  await assertResponse(request(owner, 'PATCH', north + '/members/' + User.dana, { roles: ['learner', 'admin', 'learner'] }), 200,
+    { user_id: User.dana, roles: ['admin', 'learner'] });
+  await assertResponse(request(dana, 'GET', north + '/members'), 200);
+  await assertResponse(request(dana, 'GET', west + '/members'), 404, unavailable);
+  await assertResponse(request(dana, 'PATCH', north + '/members/' + User.owner, { roles: ['publisher'] }), 200);
+  await assertResponse(request(owner, 'GET', north + '/members'), 404, unavailable);
+  await assertResponse(request(owner, 'GET', west + '/members'), 200);
+  await assertResponse(request(dana, 'GET', '/api/academies'), 200, [
+    { slug: 'north', name: 'North Academy', roles: ['admin', 'learner'] },
+    { slug: 'west', name: 'West Academy', roles: ['learner'] },
+  ]);
+
+  const blocked = await invite('guest@edumentor.test');
+  assert.equal(blocked.status, 404);
+  const issue = (email, roles = ['learner']) => post(north + '/invitations', { email, roles }, dana.cookie);
+  const pending = await (await assertResponse(issue('Guest@Edumentor.Test'), 201)).json();
+  await assertResponse(issue('guest@edumentor.test'), 201, pending);
+  await assertResponse(issue('guest@edumentor.test', ['educator']), 409);
+  const expired = await (await assertResponse(issue('expired@edumentor.test'), 201)).json();
+  await db.query("UPDATE edumentor_local.invitations SET expires_at = now() - interval '1 second' WHERE id = $1", [expired.id]);
+  const members = await (await request(dana, 'GET', north + '/members')).json();
+  assert.deepEqual(members.invitations, [{ ...pending, email: 'guest@edumentor.test' }]);
+  assert.deepEqual((await (await request(owner, 'GET', west + '/members')).json()).invitations, []);
+
+  const inviteRoute = north + '/invitations/' + pending.id;
+  await assertResponse(request(owner, 'DELETE', west + '/invitations/' + pending.id), 404, unavailable);
+  await assertResponse(request(sam, 'DELETE', inviteRoute), 404, unavailable);
+  await assertResponse(request(dana, 'DELETE', north + '/invitations/' + expired.id), 404, unavailable);
+  await assertResponse(request(dana, 'DELETE', inviteRoute), 204);
+  await assertResponse(request(dana, 'DELETE', inviteRoute), 404, unavailable);
+  const accept = (id) => post('/api/auth/invitations/' + id + '/accept', {}, guest.cookie);
+  await assertResponse(accept(pending.id), 404, unavailable);
+
+  const fresh = await (await assertResponse(issue('guest@edumentor.test'), 201)).json();
+  await assertResponse(accept(fresh.id), 200, { academy: 'north' });
+  await assertResponse(request(dana, 'DELETE', north + '/invitations/' + fresh.id), 404, unavailable);
+  const active = await (await request(dana, 'GET', north + '/members')).json();
+  const added = active.members.find(({ email }) => email === 'guest@edumentor.test');
+  assert.deepEqual(added.roles, ['learner']);
+  assert.deepEqual(active.invitations, []);
+  await assertResponse(request(dana, 'DELETE', north + '/members/' + added.user_id), 204);
+  await assertResponse(request(guest, 'GET', '/api/academies'), 200, []);
+  await assertResponse(accept(fresh.id), 404, unavailable);
+  const removed = await (await request(dana, 'GET', north + '/members')).json();
+  assert.ok(removed.members.every(({ user_id }) => user_id !== added.user_id));
+});
+
+test('PostgreSQL serializes two concurrent admin demotions', { skip: !usePostgres }, async (t) => {
+  const { db, origin, signIn } = await start(t);
+  const [owner, dana] = await Promise.all(['owner', 'dana'].map(signIn));
+  const endpoint = origin + '/api/a/north/members/';
+  const setRoles = (target, cookie, roles) => fetch(endpoint + target, {
+    method: 'PATCH',
+    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ roles }),
+  });
+  assert.equal((await setRoles(User.dana, owner, ['admin'])).status, 200);
+  const results = await Promise.all([
+    setRoles(User.owner, owner, ['publisher']),
+    setRoles(User.dana, dana, ['educator']),
+  ]);
+  assert.deepEqual(results.map(({ status }) => status).sort(), [200, 409]);
+  const { rows } = await db.query(`
+    SELECT user_id FROM public.memberships WHERE academy_id = $1 AND status = 'active' AND 'admin' = ANY(roles)
+  `, [Academy.north.id]);
+  assert.equal(rows.length, 1);
 });

@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { scopedRequest } from '../db/database.js';
 import { Academy, seedFixtures, User } from '../fixtures/data.js';
 import { sha256 } from '../server/bundles.js';
 import { createApi, createDevSessions } from '../server/http.js';
@@ -149,7 +150,7 @@ test('InsightForge package staging, publication, revisions and protected assets 
     '/api/auth/sign-in?return_to=' + encodeURIComponent(view + '?revision=1'));
   const staged = await expect(upload('owner', value), 201);
   assert.deepEqual(staged, {
-    lesson_id: 'study', revision: 1, cue_count: 2, section_count: 2, still_count: 1,
+    lesson_id: 'study', revision: 1, cue_count: 2, section_count: 2, still_count: 1, quiz: null,
     missing_assets: [hash],
     warnings: [{ code: 'section_overlap', path: '/sections/0/subsections/1', message: 'Sections overlap from 6 s to 7 s.' }],
   });
@@ -197,7 +198,7 @@ test('InsightForge package staging, publication, revisions and protected assets 
   const { course, group } = await grantSam(request, 'study');
   assert.deepEqual(await expect(request('sam', 'GET', packages), 200), [{
     lesson_id: 'study', revision: 1, title: 'Prepared lesson', youtube_id: 'LPZh9BOjkQs', duration_s: 10,
-    channel: 'Fixture channel',
+    channel: 'Fixture channel', quiz: null,
   }]);
   const live = await request('sam', 'GET', view);
   assert.equal(live.status, 200);
@@ -311,4 +312,113 @@ test('real InsightForge LLM export stages, uploads all stills, publishes and loa
     assert.equal(stillResponse.status, 200);
     assert.equal(sha256(Buffer.from(await stillResponse.arrayBuffer())), digest);
   }
+});
+
+test('graded attempts bind to the live revision, keep answers private, and complete the lesson once', async (t) => {
+  const { request, db } = await start(t);
+  const lesson_id = 'assessment';
+  const lessonApi = api + '/lessons/' + lesson_id;
+  const quizApi = lessonApi + '/quiz';
+  const view = '/a/north/lessons/' + lesson_id + '/view';
+  const secretExplanation = 'This reference explanation belongs to the graded key.';
+  const choices = [{ id: 'first-option', text: 'First choice' }, { id: 'second-option', text: 'Second choice' }];
+  const question = { section_id: 'Start', choices, prompt: 'What was the point?', rewatch_seconds: 1 };
+  const quiz = { schema: 'insightforge.quiz/1', pass_percent: 75,
+    practice: [{ ...question, id: 'p1', at_seconds: 5, answer: 'second-option', explanation: 'Practice explanation.' }],
+    graded: [{ ...question, id: 'g1', answer: 'first-option', explanation: secretExplanation }],
+  };
+  const upload = { lesson_id, package: fixture(), quiz };
+  const invalid = structuredClone(upload);
+  invalid.quiz.graded[0].rewatch_seconds = 50;
+  const validation = await expect(request('owner', 'POST', packages, invalid), 422);
+  assert.deepEqual(validation.problems.map(({ path }) => path), ['/quiz/graded/0/rewatch_seconds']);
+  const draft = await expect(request('owner', 'POST', packages, upload), 201);
+  assert.deepEqual(draft.quiz, { practice_count: 1, graded_count: 1 });
+  assert.equal((await expect(request('owner', 'POST', packages, upload), 200)).revision, 1);
+  const corrected = structuredClone(upload);
+  corrected.quiz.graded[0].explanation = 'A revised explanation in the draft.';
+  assert.equal((await expect(request('owner', 'POST', packages, corrected), 201)).revision, 2);
+
+  const readPage = async (user, path) => {
+    const response = await request(user, 'GET', path);
+    assert.equal(response.status, 200);
+    return JSON.parse((await response.text()).match(/<script[^>]+id="lesson-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  };
+  const preview = await readPage('dana', view + '?revision=1');
+  assert.equal(preview.quiz.key.g1.explanation, secretExplanation);
+  assert.equal(preview.quiz_base, null);
+  assert.equal(preview.nav.library_url, '/a/north');
+  await expect(request('owner', 'PUT', asset(hash), png, 'image/png'), 204);
+  await expect(request('owner', 'POST', lessonApi + '/revisions/1/publish'), 200);
+  const { course, group } = await grantSam(request, lesson_id);
+  const unavailable = await expect(request('sam', 'GET', '/a/north/lessons/missing/view?revision=1'), 404);
+  for (const revision of [1, 2]) {
+    assert.deepEqual(await expect(request('sam', 'GET', view + '?revision=' + revision), 404), unavailable);
+  }
+  assert.deepEqual(await expect(request('pat', 'GET', quizApi), 404), unavailable);
+  assert.deepEqual(await expect(request('pat', 'POST', quizApi + '/attempts', {}), 404), unavailable);
+  const live = await readPage('sam', view);
+  assert.equal(live.quiz_base, quizApi);
+  assert.equal(live.quiz.practice[0].explanation, 'Practice explanation.');
+  assert.deepEqual(live.quiz.graded, preview.quiz.graded);
+  assert.equal(Object.hasOwn(live.quiz, 'key'), false);
+  assert.equal(JSON.stringify(live).includes(secretExplanation), false);
+  const quizRead = await expect(request('sam', 'GET', quizApi), 200);
+  assert.deepEqual(quizRead, { revision: 1, pass_percent: 75, graded: preview.quiz.graded, best: null, attempts: 0 });
+  const readPackages = () => expect(request('sam', 'GET', packages), 200);
+  assert.deepEqual((await readPackages())[0].quiz, { graded_count: 1, pass_percent: 75, best: null, attempts: 0 });
+
+  const practice = (choice_id) => expect(request('sam', 'POST', quizApi + '/practice', { revision: 1, question_id: 'p1', choice_id }), 204);
+  await practice('first-option');
+  await practice('second-option');
+  const scoped = (actor, sql) => scopedRequest(db, actor, (tx) => tx.query(sql));
+  await assert.rejects(scoped(User.owner, 'SELECT key FROM public.lesson_quiz_keys'), { code: '42501' });
+  await assert.rejects(scoped(User.sam, 'SELECT key FROM public.lesson_quiz_keys'), { code: '42501' });
+  const { rows: responses } = await scoped(User.sam, 'SELECT choice_id, correct FROM public.practice_responses');
+  assert.deepEqual(responses, [{ choice_id: 'first-option', correct: false }]);
+  assert.deepEqual((await scoped(User.pat, 'SELECT * FROM public.practice_responses')).rows, []);
+  const { rows: documents } = await scoped(User.sam, 'SELECT document FROM public.lesson_packages');
+  assert.equal(documents[0].document.quiz, null);
+  assert.equal(JSON.stringify(documents).includes(secretExplanation), false);
+
+  const attempt = (answers, revision = 1) => request('sam', 'POST', quizApi + '/attempts', { revision, answers });
+  await expect(attempt({}), 422);
+  await expect(attempt({ g1: 'first-option' }, 2), 404);
+  const fail = await expect(attempt({ g1: 'second-option' }), 200);
+  assert.equal(fail.attempt_number, 1);
+  assert.equal(fail.passed, false);
+  assert.deepEqual(fail.results, [{ id: 'g1', correct: false, rewatch_seconds: 1 }]);
+  assert.deepEqual(fail.awarded, []);
+  const cooldown = await expect(attempt({ g1: 'first-option' }), 429);
+  assert.ok(cooldown.retry_after > 0 && cooldown.retry_after <= 60);
+  const report = async () => (await expect(request('owner', 'GET', api + '/reports/learners/' + User.sam), 200))
+    .courses.find(({ slug }) => slug === 'insightforge').lessons[0];
+  await expect(request('sam', 'PUT', course + '/lessons/' + lesson_id + '/progress', {
+    kind: 'watch', media_epoch: 1, start_s: 0, end_s: 10, resume_s: 10, event_time: new Date().toISOString(),
+  }), 200);
+  assert.equal((await report()).status, 'started');
+
+  const expireCooldown = () => db.query(
+    "UPDATE public.quiz_attempts SET submitted_at = submitted_at - interval '60 seconds' WHERE user_id = $1", [User.sam]);
+  await expireCooldown();
+  const submissions = await Promise.all([attempt({ g1: 'first-option' }), attempt({ g1: 'first-option' })]);
+  const results = await Promise.all(submissions.map(async (res) => ({ status: res.status, body: await res.json() })));
+  assert.deepEqual(results.map(({ status }) => status).sort(), [200, 429]);
+  const pass = results.find(({ status }) => status === 200).body;
+  assert.equal(pass.attempt_number, 2);
+  assert.equal(pass.passed, true);
+  assert.equal(pass.results[0].explanation, secretExplanation);
+  assert.deepEqual(pass.best, { score: 1, total: 1, passed: true });
+  assert.ok(pass.awarded.some(({ badge }) => badge === 'first_lesson'));
+  assert.ok(pass.awarded.some(({ badge }) => badge === 'perfect_score'));
+  assert.deepEqual(await report(), { lesson_id, title: upload.package.title, status: 'completed',
+    quiz: { best_score: 1, total: 1, passed: true, attempts: 2, passed_attempt: 2 } });
+  const rollup = await expect(request('owner', 'GET', api + '/reports/groups/' + group.id), 200);
+  assert.deepEqual(rollup.courses[0].lessons[0].quiz, { attempted: 1, passed: 1,
+    questions: [{ id: 'g1', prompt: question.prompt, answered: 1, correct: 1 }] });
+  await expireCooldown();
+  assert.deepEqual((await expect(attempt({ g1: 'first-option' }), 200)).awarded, []);
+  const { badges } = await expect(request('sam', 'GET', api + '/badges'), 200);
+  assert.equal(badges.filter(({ badge }) => badge === 'first_lesson').length, 1);
+  assert.deepEqual(await expect(request('pat', 'GET', api + '/badges'), 404), unavailable);
 });

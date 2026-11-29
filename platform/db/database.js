@@ -3,7 +3,8 @@ import { PGlite } from '@electric-sql/pglite';
 
 const migrations = ['001-foundation.sql', '002-progress-receipt.sql', '003-lesson-import-time.sql',
   '004-oauth-identities.sql', '005-upload-digest.sql', '006-grants-live-lessons.sql', '007-local-invitations.sql',
-  '008-cue-read-plan.sql', '009-insightforge-packages.sql'];
+  '008-cue-read-plan.sql', '009-insightforge-packages.sql', '010-insightforge-quiz.sql',
+  '011-members.sql', '012-insightforge-community.sql'];
 
 export async function migrate(db, { postgres = false, through = migrations.at(-1) } = {}) {
   return db.transaction(async (tx) => {

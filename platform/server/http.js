@@ -3,8 +3,14 @@ import {
   authoringIndex, createCollection, createGroup, groupReport, learnerReport, publishOutline,
   reportsIndex, saveOutline, saveVisibility, updateGroup, uuid,
 } from './academy-staff.js';
-import { acceptInvitation, inviteMember, pendingInvitations } from './identity.js';
+import {
+  acceptInvitation, changeMemberRoles, inviteMember, listMembers, pendingInvitations, removeMember, revokeInvitation,
+} from './identity.js';
+import {
+  awardQuizBadges, createForumPost, createForumTopic, hideForumPost, listBadges, listForumTopics, readForumTopic, updateForumTopic,
+} from './community.js';
 import { listPackages, readPackageAsset, stagePackage, storePackageAsset, viewPackage } from './insightforge.js';
+import { readQuiz, recordPractice, submitQuiz } from './insightforge-quiz.js';
 import { assetHash, packageAssetLimit, packageByteLimit } from './insightforge-package.js';
 import { loadViewerShell, renderViewer, serveViewerStatic, viewerStaticBase } from './insightforge-viewer.js';
 import { User } from '../fixtures/data.js';
@@ -273,6 +279,47 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
           return res.end(Buffer.from(asset.bytes));
         }
       }
+      if (resource === 'members') {
+        if (method === 'GET' && !tail.length) return reply(res, 200, await listMembers(db, user, academy));
+        if (tail.length === 1 && uuid.test(tail[0])) {
+          if (method === 'PATCH') {
+            return reply(res, 200, await changeMemberRoles(db, user, academy, tail[0], await readBody()));
+          }
+          if (method === 'DELETE') {
+            await removeMember(db, user, academy, tail[0]);
+            return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+          }
+        }
+      }
+      if (resource === 'invitations' && method === 'DELETE' && tail.length === 1 && uuid.test(tail[0])) {
+        await revokeInvitation(db, user, academy, tail[0]);
+        return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+      }
+      if (resource === 'badges' && method === 'GET' && !tail.length) {
+        return reply(res, 200, await listBadges(db, user, academy));
+      }
+      if (resource === 'forum' && tail[0] === 'topics') {
+        const [, topic, action, post] = tail;
+        if (tail.length === 1) {
+          if (method === 'GET') return reply(res, 200, await listForumTopics(db, user, academy));
+          if (method === 'POST') return reply(res, 201, await createForumTopic(db, user, academy, await readBody()));
+        }
+        if (uuid.test(topic ?? '')) {
+          if (tail.length === 2 && method === 'GET') {
+            const before = new URLSearchParams(req.url.slice(path.length + 1)).get('before');
+            return reply(res, 200, await readForumTopic(db, user, academy, topic, before));
+          }
+          if (tail.length === 2 && method === 'PATCH') {
+            return reply(res, 200, await updateForumTopic(db, user, academy, topic, await readBody()));
+          }
+          if (action === 'posts' && tail.length === 3 && method === 'POST') {
+            return reply(res, 201, await createForumPost(db, user, academy, topic, await readBody()));
+          }
+          if (action === 'posts' && tail.length === 4 && uuid.test(post) && method === 'PATCH') {
+            return reply(res, 200, await hideForumPost(db, user, academy, topic, post, await readBody()));
+          }
+        }
+      }
       if (resource === 'invitations' && method === 'POST' && !tail.length) {
         const identity = sessions.oauthIdentity(req);
         if (!identity) throw unavailable();
@@ -303,6 +350,18 @@ export function createApi(db, sessions = createDevSessions(), { oauth, web, view
           return reply(res, result.status, result.body);
         }
         const [lesson, revisions, revisionText, action] = tail;
+        if (stableId.test(lesson ?? '') && revisions === 'quiz') {
+          if (method === 'GET' && tail.length === 2) {
+            return reply(res, 200, await readQuiz(db, user, academy, lesson));
+          }
+          if (method === 'POST' && tail.length === 3 && revisionText === 'attempts') {
+            return reply(res, 200, await submitQuiz(db, user, academy, lesson, await readBody(), awardQuizBadges));
+          }
+          if (method === 'POST' && tail.length === 3 && revisionText === 'practice') {
+            await recordPractice(db, user, academy, lesson, await readBody());
+            return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+          }
+        }
         const revision = Number(revisionText);
         if (stableId.test(lesson ?? '') && revisions === 'revisions'
           && /^[1-9][0-9]*$/.test(revisionText) && positiveRevision(revision)) {

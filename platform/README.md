@@ -2,6 +2,8 @@
 
 For the combined UI and API with persistent PostgreSQL, use the [local launcher](local/README.md).
 
+The server loads the hosted lesson shell and its dependencies from the repository's [InsightForge viewer](../insightforge/viewer/).
+
 ## Embedded database development
 
 From this directory:
