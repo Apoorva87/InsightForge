@@ -421,4 +421,27 @@ test('graded attempts bind to the live revision, keep answers private, and compl
   const { badges } = await expect(request('sam', 'GET', api + '/badges'), 200);
   assert.equal(badges.filter(({ badge }) => badge === 'first_lesson').length, 1);
   assert.deepEqual(await expect(request('pat', 'GET', api + '/badges'), 404), unavailable);
+
+  await expect(request('owner', 'POST', lessonApi + '/revisions/2/publish'), 200);
+  const postQuiz = (user, action, body) => request(user, 'POST', quizApi + '/' + action, { revision: 1, ...body });
+  const writes = [
+    ['attempts', { answers: { g1: 'first-option' } }],
+    ['practice', { question_id: 'p1', choice_id: 'first-option' }],
+  ];
+  for (const [action, body] of writes) {
+    const stale = await expect(postQuiz('sam', action, body), 409);
+    assert.deepEqual(stale, { error: 'This quiz has been updated. Reload the lesson.', revision: 2 });
+    assert.deepEqual(await expect(postQuiz('dana', action, body), 404), unavailable);
+  }
+  assert.equal((await expect(request('sam', 'GET', quizApi), 200)).attempts, 0);
+
+  const withoutQuiz = await expect(request('owner', 'POST', packages, {
+    lesson_id, package: { ...upload.package, title: 'Lesson without a quiz' },
+  }), 201);
+  assert.equal(withoutQuiz.revision, 3);
+  await expect(request('owner', 'POST', lessonApi + '/revisions/3/publish'), 200);
+  assert.equal((await readPage('sam', view)).quiz, null);
+  for (const [action, body] of writes) {
+    assert.deepEqual(await expect(postQuiz('sam', action, body), 404), unavailable);
+  }
 });
