@@ -778,10 +778,11 @@
     button:disabled { opacity: 0.55; cursor: default; }
     button.active-toggle { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .btn-primary, .btn-primary:hover { background: var(--clay); border-color: var(--clay); color: var(--on-clay); font-weight: 600; }
-    .sections-control { position: relative; margin-top: 8px; }
-    .sections-toggle { font-weight: 600; }
-    .sections-toggle::after { content: " \25BE"; }
-    .sections-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(420px, 86vw); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+    .sections-control { position: fixed; z-index: 30; left: 0; top: 22vh; display: flex; align-items: flex-start; }
+    .sections-toggle { writing-mode: vertical-rl; padding: 12px 6px; border-radius: 0 8px 8px 0; font-weight: 600; }
+    .sections-control.playing .sections-toggle[aria-expanded="false"]:not(:focus-visible) { transform: translateX(calc(-100% + 9px)); }
+    @media (hover: none) { .sections-control.playing .sections-toggle[aria-expanded="false"]:not(:focus-visible) { transform: none; } }
+    .sections-pop { width: min(330px, 78vw); max-height: 65vh; overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
     .nav-list { padding: 10px; gap: 6px; }
     .nav-item { background: var(--card); border-color: transparent; border-radius: 10px; padding: 8px 10px; width: 100%; }
     .nav-item:hover, .nav-item.active { transform: none; border-color: var(--line); background: var(--tint); color: var(--ink); }
@@ -908,16 +909,16 @@
     <span class="academy-name" id="academy-name"></span>
   </header>
   <div class="app" id="lesson-app">
+        <nav class="sections-control" aria-label="Lesson sections">
+          <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Sections</button>
+          <div class="sections-pop" id="sections-pop" hidden>
+            <div class="nav-list" id="nav-list"></div>
+          </div>
+        </nav>
     <main class="panel main" id="lesson-main">
       <div class="lesson-head">
         <div class="meta" id="lesson-meta"> · </div>
         <h1 class="title" id="lesson-title">Lesson</h1>
-        <div class="sections-control">
-          <button id="sections-toggle" class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections-pop">Browse sections</button>
-          <div class="sections-pop" id="sections-pop" hidden>
-            <div class="nav-list" id="nav-list"></div>
-          </div>
-        </div>
       </div>
       <section class="video-shell">
         <video id="source-video" controls preload="metadata"></video>
@@ -2232,12 +2233,26 @@
 
     const sectionsToggle = document.getElementById("sections-toggle");
     const sectionsPop = document.getElementById("sections-pop");
-    function setSectionsOpen(open) {
+    const sectionsRail = sectionsToggle.parentElement;
+    function setSectionsOpen(open, focus = false) {
       sectionsPop.hidden = !open;
       sectionsToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) (sectionsPop.querySelector(".nav-item.active") || sectionsPop.querySelector(".nav-item"))?.focus();
+      if (open && focus) (sectionsPop.querySelector(".nav-item.active") || sectionsPop.querySelector(".nav-item"))?.focus();
     }
-    sectionsToggle.addEventListener("click", () => setSectionsOpen(sectionsPop.hidden));
+    sectionsRail.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") setSectionsOpen(true);
+    });
+    sectionsRail.addEventListener("pointerleave", () => {
+      if (!sectionsPop.contains(document.activeElement)) setSectionsOpen(false);
+    });
+    sectionsToggle.addEventListener("click", event => setSectionsOpen(
+      event.detail && matchMedia("(hover: hover)").matches ? true : sectionsPop.hidden, true
+    ));
+    sourceVideo?.addEventListener("play", () => {
+      sectionsRail.classList.add("playing");
+      setSectionsOpen(false);
+    });
+    sourceVideo?.addEventListener("pause", () => sectionsRail.classList.remove("playing"));
     navList.addEventListener("click", (event) => {
       if (!event.target.closest(".nav-item")) return;
       setSectionsOpen(false);
