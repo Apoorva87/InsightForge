@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from insightforge.models.output import FinalOutput
-from insightforge.storage.html_export import _frame_caption, write_html_viewer
+from insightforge.storage.html_export import _frame_caption, build_hosted_shell, write_html_viewer
 
 
 def test_write_html_viewer_includes_sections_transcript_and_assets(
@@ -139,3 +139,37 @@ def test_unknown_player_is_rejected(tmp_path, sample_note_section, sample_transc
     with pytest.raises(ValueError):
         write_html_viewer(output=output, metadata=sample_video_metadata, transcript=sample_transcript,
                           output_dir=tmp_path, player="vimeo")
+
+
+def test_hosted_shell_matches_the_committed_copy():
+    """The shell a server vendors is generated from the viewer; it must not drift from it."""
+    committed = Path(__file__).resolve().parents[2] / "insightforge" / "viewer" / "hosted-shell.html"
+    assert committed.read_text(encoding="utf-8") == build_hosted_shell()
+
+
+def test_hosted_shell_loads_nothing_from_a_cdn_and_carries_no_lesson():
+    shell = build_hosted_shell()
+    assert "cdn.jsdelivr.net" not in shell
+    assert shell.count("__LESSON_JSON__") == 1
+    assert '<script type="application/json" id="lesson-data" nonce="__CSP_NONCE__">__LESSON_JSON__</script>' in shell
+    # Every script tag carries the nonce marker, and libraries come from the static base.
+    assert shell.count("<script") == shell.count('nonce="__CSP_NONCE__"') == 6
+    for name in ("katex/katex.min.js", "katex/auto-render.min.js", "marked.min.js", "purify.min.js", "katex/katex.min.css"):
+        assert f"__STATIC_BASE__/{name}" in shell
+        assert (Path(__file__).resolve().parents[2] / "insightforge" / "viewer" / "static" / name).is_file()
+    assert "DOMPurify.sanitize" in shell
+
+
+def test_offline_viewer_cannot_be_broken_out_of_by_lesson_text(tmp_path, sample_note_section, sample_transcript, sample_video_metadata):
+    output = FinalOutput(
+        video_id=sample_video_metadata.video_id,
+        title="</script><script>alert(1)</script>",
+        channel=sample_video_metadata.channel,
+        duration_seconds=sample_video_metadata.duration_seconds,
+        sections=[sample_note_section],
+    )
+    html_path, _ = write_html_viewer(output=output, metadata=sample_video_metadata, transcript=sample_transcript,
+                                     output_dir=tmp_path)
+    html = html_path.read_text(encoding="utf-8")
+    assert "<script>alert(1)" not in html
+    assert (tmp_path / "viewer" / "lesson-data.json").is_file()

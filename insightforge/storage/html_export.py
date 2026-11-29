@@ -143,18 +143,55 @@ def _serialize_segment(segment: TranscriptSegment) -> dict:
     }
 
 
-def _build_html(data: dict) -> str:
-    payload = json.dumps(data, ensure_ascii=False)
+CDN_BASE = "https://cdn.jsdelivr.net/npm"
+
+# Markers a hosting server replaces in the hosted shell. See build_hosted_shell().
+NONCE_MARKER = "__CSP_NONCE__"
+STATIC_MARKER = "__STATIC_BASE__"
+LESSON_MARKER = "__LESSON_JSON__"
+
+
+def build_hosted_shell() -> str:
+    """Return the viewer page for a server to host, with no lesson in it.
+
+    It is the same viewer as the offline page. The differences: its libraries
+    load from STATIC_MARKER instead of a CDN, each script tag carries
+    NONCE_MARKER, and the lesson arrives as JSON in a non-executing script
+    element whose body is LESSON_MARKER. The server must escape "<", U+2028
+    and U+2029 in that JSON and add "asset_base" to it.
+    """
+    return _build_html({"title": "Lesson", "channel": "", "duration": "", "executive_summary": "x"}, hosted=True)
+
+
+def _build_html(data: dict, hosted: bool = False) -> str:
+    if hosted:
+        nonce = f' nonce="{NONCE_MARKER}"'
+        head_assets = f"""<link rel="stylesheet" href="{STATIC_MARKER}/katex/katex.min.css">
+  <script defer src="{STATIC_MARKER}/katex/katex.min.js"{nonce}></script>
+  <script defer src="{STATIC_MARKER}/katex/auto-render.min.js"{nonce}></script>
+  <script defer src="{STATIC_MARKER}/marked.min.js"{nonce}></script>
+  <script defer src="{STATIC_MARKER}/purify.min.js"{nonce}></script>"""
+        data_block = f'<script type="application/json" id="lesson-data"{nonce}>{LESSON_MARKER}</script>\n  '
+        payload = 'JSON.parse(document.getElementById("lesson-data").textContent)'
+        data = {**data, "title": "Lesson", "channel": "", "duration": ""}
+    else:
+        nonce = ""
+        head_assets = f"""<link rel="stylesheet" href="{CDN_BASE}/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="{CDN_BASE}/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="{CDN_BASE}/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="{CDN_BASE}/marked@12.0.0/marked.min.js"></script>
+  <script defer src="{CDN_BASE}/dompurify@3.2.4/dist/purify.min.js"></script>"""
+        data_block = ""
+        # Lesson text must not be able to close or open a script element.
+        payload = (json.dumps(data, ensure_ascii=False)
+                   .replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{_escape_html(data["title"])} - InsightForge Viewer</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+  {head_assets}
   <style>
     :root {{
       --bg: #f5f1e8;
@@ -881,8 +918,8 @@ def _build_html(data: dict) -> str:
     <aside class="panel sidebar">
       <header>
         <div class="eyebrow">InsightForge Viewer</div>
-        <h1 class="title">{_escape_html(data["title"])}</h1>
-        <div class="meta">{_escape_html(data["channel"])} · {_escape_html(data["duration"])}</div>
+        <h1 class="title" id="lesson-title">{_escape_html(data["title"])}</h1>
+        <div class="meta" id="lesson-meta">{_escape_html(data["channel"])} · {_escape_html(data["duration"])}</div>
         {"<div class='summary-box' id='summary-box'></div>" if data.get("executive_summary") else ""}
       </header>
       <div class="sidebar-body">
@@ -972,8 +1009,38 @@ def _build_html(data: dict) -> str:
     <div class="lightbox-ocr" id="lightbox-ocr" hidden></div>
     <div class="lightbox-counter" id="lightbox-counter"></div>
   </div>
-  <script>
+  {data_block}<script{nonce}>
     const DATA = {payload};
+
+    // A hosted lesson arrives as a package: it has duration_seconds instead of a formatted
+    // duration, and names each still by content hash instead of by path.
+    function formatClock(seconds) {{
+      const total = Math.max(0, Math.floor(Number(seconds) || 0));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const pad = (value) => String(value).padStart(2, "0");
+      return h ? `${{h}}:${{pad(m)}}:${{pad(s)}}` : `${{pad(m)}}:${{pad(s)}}`;
+    }}
+    (function adoptPackage() {{
+      if (!DATA.duration && Number.isFinite(DATA.duration_seconds)) DATA.duration = formatClock(DATA.duration_seconds);
+      const assetBase = typeof DATA.asset_base === "string" ? DATA.asset_base : null;
+      const visit = (section) => {{
+        section.frames = (section.frames || []).filter((frame) => {{
+          if (frame.path) return true;
+          if (!assetBase || !/^[0-9a-f]{{64}}$/.test(frame.asset || "")) return false;
+          frame.path = assetBase + frame.asset;
+          return true;
+        }});
+        (section.subsections || []).forEach(visit);
+      }};
+      (DATA.sections || []).forEach(visit);
+      document.title = `${{DATA.title || "Lesson"}} - InsightForge Viewer`;
+      const titleEl = document.getElementById("lesson-title");
+      const metaEl = document.getElementById("lesson-meta");
+      if (titleEl) titleEl.textContent = DATA.title || "";
+      if (metaEl) metaEl.textContent = [DATA.channel, DATA.duration].filter(Boolean).join(" · ");
+    }})();
     const flatSections = [];
     const navList = document.getElementById("nav-list");
     let sourceVideo = document.getElementById("source-video");
@@ -1086,6 +1153,7 @@ def _build_html(data: dict) -> str:
       {{ element: openSource, icon: "↗", title: "Open original video" }},
     ];
 
+    if (summaryBox && !DATA.executive_summary) summaryBox.hidden = true;
     if (summaryBox && DATA.executive_summary) {{
       summaryBox.textContent = DATA.executive_summary.replace(/\\*\\*/g, "");
     }}
@@ -1103,6 +1171,8 @@ def _build_html(data: dict) -> str:
       chatPopout.dataset.tooltip = "Pop out AI chat";
     }}
 
+    if (!DATA.chat?.enabled) document.querySelector(".chat-panel")?.remove();
+    if (!DATA.notes_html_path) openNotesHtml.hidden = true;
     chatMode.textContent = DATA.chat?.enabled
       ? `Hosted local chat via ${{DATA.chat.provider}} · ${{DATA.chat.model}}`
       : "Hosted mode required for chat";
@@ -1277,7 +1347,7 @@ def _build_html(data: dict) -> str:
       button.className = "nav-item";
       button.dataset.sectionId = section.id;
       button.innerHTML = `
-        <div class="time">${{section.timestamp}} - ${{section.timestamp_end}}</div>
+        <div class="time">${{escapeHtml(section.timestamp)}} - ${{escapeHtml(section.timestamp_end)}}</div>
         <div class="heading">${{escapeHtml(section.heading)}}</div>
       `;
       button.addEventListener("click", () => selectSection(section.id, true));
@@ -1301,7 +1371,7 @@ def _build_html(data: dict) -> str:
       }});
       document.getElementById("current-heading").textContent = currentSection.heading;
       document.getElementById("current-meta").textContent = `${{currentSection.timestamp}} - ${{currentSection.timestamp_end}}`;
-      document.getElementById("current-time-chip").innerHTML = `<span class="accent">${{currentSection.timestamp}} - ${{currentSection.timestamp_end}}</span>`;
+      document.getElementById("current-time-chip").innerHTML = `<span class="accent">${{escapeHtml(currentSection.timestamp)}} - ${{escapeHtml(currentSection.timestamp_end)}}</span>`;
       const summaryEl = document.getElementById("current-summary");
       summaryEl.innerHTML = renderMarkdown(currentSection.summary || "No summary available.");
 
@@ -1358,7 +1428,7 @@ def _build_html(data: dict) -> str:
           const card = document.createElement("div");
           card.className = "subsection-card";
           card.innerHTML = `
-            <div class="sub-time">${{subsection.timestamp}} - ${{subsection.timestamp_end}}</div>
+            <div class="sub-time">${{escapeHtml(subsection.timestamp)}} - ${{escapeHtml(subsection.timestamp_end)}}</div>
             <h4>${{escapeHtml(subsection.heading)}}</h4>
             <p>${{escapeHtml(subsection.summary || "No summary available.")}}</p>
           `;
@@ -1472,10 +1542,16 @@ def _build_html(data: dict) -> str:
       }}
     }}
 
+    // Lesson text is model output derived from captions, so it is untrusted. Markdown is
+    // rendered only when the sanitiser is loaded; otherwise the text is shown escaped.
+    const MARKDOWN_TAGS = ["p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "code", "pre", "blockquote",
+      "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td", "del", "sub", "sup"];
     function renderMarkdown(text) {{
-      if (typeof marked !== "undefined" && marked.parse) {{
+      const canRender = typeof marked !== "undefined" && marked.parse
+        && typeof DOMPurify !== "undefined" && DOMPurify.sanitize;
+      if (canRender) {{
         try {{
-          const html = marked.parse(text || "");
+          const html = DOMPurify.sanitize(marked.parse(text || ""), {{ ALLOWED_TAGS: MARKDOWN_TAGS, ALLOWED_ATTR: [] }});
           return `<div class="rendered-md">${{html}}</div>`;
         }} catch (e) {{}}
       }}
@@ -1493,6 +1569,10 @@ def _build_html(data: dict) -> str:
               {{left: "\\\\[", right: "\\\\]", display: true}},
             ],
             throwOnError: false,
+            trust: false,
+            strict: "ignore",
+            maxExpand: 500,
+            maxSize: 20,
           }});
         }} catch (e) {{}}
       }}
@@ -1639,7 +1719,7 @@ def _build_html(data: dict) -> str:
         button.className = "transcript-line";
         button.dataset.start = String(line.start);
         button.dataset.end = String(line.end);
-        button.innerHTML = `<span class="stamp">${{line.timestamp}}</span><span>${{escapeHtml(line.text)}}</span>`;
+        button.innerHTML = `<span class="stamp">${{escapeHtml(line.timestamp)}}</span><span>${{escapeHtml(line.text)}}</span>`;
         button.addEventListener("click", () => seekTo(line.start, false));
         transcriptList.appendChild(button);
       }});
@@ -2071,6 +2151,11 @@ def _build_html(data: dict) -> str:
     const initialSection = (flatSections.find(section => section.is_leaf) || flatSections[0]);
     if (initialSection) selectSection(initialSection.id, false);
     updateChatContextLength();
+    // The Markdown, sanitiser and formula libraries are deferred, so they load after this
+    // script first runs. Render the open section again once they are available.
+    document.addEventListener("DOMContentLoaded", () => {{
+      if (currentSection) selectSection(currentSection.id, false);
+    }});
   </script>
 </body>
 </html>
