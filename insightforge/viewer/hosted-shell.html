@@ -1073,6 +1073,7 @@
                 emit("seeked");
               }
               if (state === 1) {
+                document.getElementById("youtube-error")?.remove();
                 stopTicker();
                 ticker = setInterval(() => emit("timeupdate"), 250);
                 emit("play");
@@ -1087,10 +1088,28 @@
             },
             onPlaybackRateChange: () => emit("ratechange"),
             onError: (event) => {
-              host.replaceChildren(Object.assign(document.createElement("div"), {
-                className: "empty",
-                textContent: "YouTube could not play this video here (error " + event.data + "). Use Open Original Video; the notes and transcript still work."
-              }));
+              // Keep the player on the page: some errors are transient, and removing it
+              // would leave the learner with no way to try again.
+              stopTicker();
+              const permanent = event.data === 101 || event.data === 150 || event.data === 100;
+              let notice = document.getElementById("youtube-error");
+              if (!notice) {
+                notice = Object.assign(document.createElement("div"), { className: "empty", id: "youtube-error" });
+                notice.setAttribute("role", "alert");
+                host.before(notice);
+              }
+              notice.textContent = permanent
+                ? "YouTube does not allow this video to play here (error " + event.data + "). Use Open Original Video; the notes and transcript still work. "
+                : "YouTube could not play the video just now (error " + event.data + "). The notes and transcript still work. ";
+              if (!permanent) {
+                const retry = Object.assign(document.createElement("button"), { type: "button", textContent: "Try again" });
+                retry.addEventListener("click", () => {
+                  const resumeAt = pendingSeek ?? player.getCurrentTime() ?? 0;
+                  notice.remove();
+                  player.loadVideoById({ videoId, startSeconds: resumeAt });
+                });
+                notice.append(retry);
+              }
             },
           },
         });
