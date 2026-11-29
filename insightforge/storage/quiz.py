@@ -3,12 +3,14 @@
 Practice questions appear beside the video and are not graded. Graded questions
 are asked after the video; a hosting server keeps their answers to itself and
 does the grading. Problems are reported as JSON Pointers into the file.
+The rules match the hosting server's upload check, so a quiz that exports also uploads.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 
 SCHEMA = "insightforge.quiz/1"
@@ -19,6 +21,7 @@ MAX_PROMPT = 500
 MAX_CHOICE = 300
 MAX_EXPLANATION = 1000
 MAX_ID = 64
+_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
 class QuizError(ValueError):
@@ -31,6 +34,10 @@ class QuizError(ValueError):
 
 def _text(value: object, limit: int) -> bool:
     return isinstance(value, str) and 0 < len(value.strip()) and len(value) <= limit
+
+
+def _identity(value: object) -> bool:
+    return isinstance(value, str) and bool(_ID.match(value))
 
 
 def _seconds(value: object, duration: float) -> bool:
@@ -62,8 +69,8 @@ def quiz_problems(quiz: object, duration: float, section_ids: set[str] | None = 
                 problems.append(f"{at}: expected an object.")
                 continue
             identity = question.get("id")
-            if not _text(identity, MAX_ID):
-                problems.append(f"{at}/id: expected a short text id.")
+            if not _identity(identity):
+                problems.append(f"{at}/id: expected letters, digits, - or _, at most {MAX_ID} characters.")
             elif identity in seen:
                 problems.append(f"{at}/id: \"{identity}\" is used twice.")
             else:
@@ -76,8 +83,8 @@ def quiz_problems(quiz: object, duration: float, section_ids: set[str] | None = 
                 problems.append(f"{at}/choices: expected 2 to 6 choices.")
             else:
                 for position, choice in enumerate(choices):
-                    if not isinstance(choice, dict) or not _text(choice.get("id"), MAX_ID):
-                        problems.append(f"{at}/choices/{position}/id: expected a short text id.")
+                    if not isinstance(choice, dict) or not _identity(choice.get("id")):
+                        problems.append(f"{at}/choices/{position}/id: expected letters, digits, - or _.")
                         continue
                     if choice["id"] in choice_ids:
                         problems.append(f"{at}/choices/{position}/id: \"{choice['id']}\" is used twice.")
@@ -88,13 +95,13 @@ def quiz_problems(quiz: object, duration: float, section_ids: set[str] | None = 
                     problems.append(f"{at}/answer: must be the id of one of the choices.")
             if not _text(question.get("explanation"), MAX_EXPLANATION):
                 problems.append(f"{at}/explanation: expected 1 to {MAX_EXPLANATION} characters.")
-            if "rewatch_seconds" in question and not _seconds(question["rewatch_seconds"], duration):
+            if not _seconds(question.get("rewatch_seconds"), duration):
                 problems.append(f"{at}/rewatch_seconds: must be a time inside the video.")
             if timed and not _seconds(question.get("at_seconds"), duration):
                 problems.append(f"{at}/at_seconds: must be a time inside the video.")
             section = question.get("section_id")
-            if section is not None and section_ids is not None and section not in section_ids:
-                problems.append(f"{at}/section_id: \"{section}\" is not a section of this lesson.")
+            if not isinstance(section, str) or (section_ids is not None and section not in section_ids):
+                problems.append(f"{at}/section_id: must name a section of this lesson.")
     if not quiz.get("practice") and not quiz.get("graded"):
         problems.append(": expected at least one practice or graded question.")
     return problems

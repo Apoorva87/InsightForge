@@ -2611,8 +2611,9 @@
         return countdown(button, Number(body?.retry_after) || 60, "Submit answers");
       }
       if (!response.ok || !body || !Array.isArray(body.results)) {
-        hint.textContent = response.status === 409
-          ? "This lesson has been updated. Reload the page to take the current quiz."
+        // A lesson republished while the page was open answers 404 or 409 for the old revision.
+        hint.textContent = (response.status === 404 || response.status === 409)
+          ? "This lesson has changed since you opened it. Reload the page to take the current quiz."
           : "Your answers could not be checked. Submit again in a moment.";
         button.disabled = false;
         return;

@@ -38,11 +38,14 @@ def test_each_fault_is_reported_at_its_json_pointer():
     quiz["graded"][1]["id"] = "g1"
     quiz["graded"][1]["section_id"] = "nowhere"
     quiz["graded"][1]["prompt"] = "x" * 501
+    del quiz["graded"][0]["rewatch_seconds"]
+    quiz["practice"][0]["id"] = "has space"
 
     pointers = {problem.split(":")[0] for problem in quiz_problems(quiz, 120.0, {"section_0000_00"})}
 
     assert pointers == {"/pass_percent", "/practice/0/at_seconds", "/practice/0/choices/1/id", "/practice/0/answer",
-                        "/graded/0/answer", "/graded/1/id", "/graded/1/section_id", "/graded/1/prompt"}
+                        "/graded/0/answer", "/graded/1/id", "/graded/1/section_id", "/graded/1/prompt",
+                        "/graded/0/rewatch_seconds", "/practice/0/id"}
 
 
 def test_a_quiz_needs_a_question_and_bounded_counts():
