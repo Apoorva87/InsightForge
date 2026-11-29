@@ -17,13 +17,14 @@ const forLearner = `
 `;
 
 export async function storeQuiz(tx, scope, quiz) {
+  const key = JSON.stringify(quiz.key);
   await tx.query(`
-    INSERT INTO public.lesson_quizzes (academy_id, lesson_id, revision, pass_percent, practice, graded)
-    VALUES ($1, $2, $3, $4, $5, $6)
-  `, [...scope, quiz.pass_percent, JSON.stringify(quiz.practice), JSON.stringify(quiz.graded)]);
+    INSERT INTO public.lesson_quizzes (academy_id, lesson_id, revision, pass_percent, practice, graded, graded_digest)
+    VALUES ($1, $2, $3, $4, $5, $6, edumentor_private.graded_quiz_digest($1, $2, $4, $6, $7))
+  `, [...scope, quiz.pass_percent, JSON.stringify(quiz.practice), JSON.stringify(quiz.graded), key]);
   await tx.query(`
     INSERT INTO public.lesson_quiz_keys (academy_id, lesson_id, revision, key) VALUES ($1, $2, $3, $4)
-  `, [...scope, JSON.stringify(quiz.key)]);
+  `, [...scope, key]);
 }
 
 export const ownQuizSummary = `
@@ -31,8 +32,8 @@ export const ownQuizSummary = `
     SELECT jsonb_build_object('score', a.score, 'total', a.total, 'passed', a.passed) AS best,
       count(*) OVER ()::integer AS attempts
     FROM public.quiz_attempts a
-    WHERE (a.academy_id, a.lesson_id, a.revision, a.user_id)
-      = (q.academy_id, q.lesson_id, q.revision, auth.uid())
+    WHERE (a.academy_id, a.lesson_id, a.graded_digest, a.user_id)
+      = (q.academy_id, q.lesson_id, q.graded_digest, auth.uid())
     ORDER BY a.score DESC, a.attempt_number
     LIMIT 1
   ) result ON true
@@ -66,7 +67,9 @@ export async function viewerQuiz(tx, scope, preview) {
     [scope[0]]);
   if (!allowed?.allowed) throw unavailable();
   await tx.exec('SET LOCAL ROLE service_role');
-  return { ...quiz, graded_count: quiz.graded.length, best, key: await readKey(tx, scope) };
+  const key = await readKey(tx, scope);
+  await tx.exec('SET LOCAL ROLE authenticated');
+  return { ...quiz, graded_count: quiz.graded.length, best, key };
 }
 
 export function readQuiz(db, user, slug, lesson) {
@@ -96,6 +99,7 @@ function quizWrite(db, user, slug, lesson, readBody, operation) {
     const quiz = await first(tx, liveQuiz + forLearner, target);
     if (!quiz) throw unavailable();
     const body = readBody();
+    if (!record(body)) throw badAnswer('Expected a JSON object.');
     if (!Number.isInteger(body.revision) || body.revision < 1 || body.revision > quiz.revision) {
       throw unavailable();
     }
@@ -140,8 +144,9 @@ export function submitQuiz(db, user, slug, lesson, readBody, awardBadges) {
     const attempt_number = (last?.attempt_number ?? 0) + 1;
     await tx.query(`
       INSERT INTO public.quiz_attempts
-        (academy_id, lesson_id, revision, user_id, attempt_number, answers, correct_ids, score, total, passed)
-      VALUES ($1, $2, $3, auth.uid(), $4, $5, $6, $7, $8, $9)
+        (academy_id, lesson_id, revision, user_id, attempt_number, answers, correct_ids, score, total, passed, graded_digest)
+      SELECT $1, $2, $3, auth.uid(), $4, $5, $6, $7, $8, $9, q.graded_digest
+      FROM public.lesson_quizzes q WHERE (q.academy_id, q.lesson_id, q.revision) = ($1, $2, $3)
     `, [...scope, attempt_number, JSON.stringify(answers), correctIds, score, total, passed]);
     const awarded = passed && awardBadges ? await awardBadges(tx, scope[0], user, lesson, { score, total }) : [];
     const { best, attempts } = await quizSummary(tx, scope);

@@ -33,7 +33,8 @@ export async function verifyCatalog(db) {
       AND (
         EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
           WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE')
-        OR (p.proname IN ('course_audience', 'reportable_courses', 'learner_lesson_status', 'assign_media_epoch')
+        OR (p.proname IN ('course_audience', 'reportable_courses', 'learner_lesson_status', 'assign_media_epoch',
+          'graded_quiz_digest')
           AND has_function_privilege('authenticated', p.oid, 'EXECUTE'))
         OR (p.proname IN ('author_academies', 'studyable_lesson_revisions')
           AND has_function_privilege('anon', p.oid, 'EXECUTE'))
