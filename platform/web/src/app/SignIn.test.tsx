@@ -69,6 +69,22 @@ describe('signing in and out', () => {
     expect(after).toBeCloseTo(before + 8, 0);
   });
 
+  it('says when sign-in was cancelled or didn’t finish, and leaves that out of the way back', async () => {
+    vi.stubEnv('DEV', false);
+    const first = await renderApp('/?sign_in=cancelled', '');
+    expect(await screen.findByRole('status')).toHaveTextContent('Sign-in was cancelled.');
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/api/auth/sign-in');
+    first.unmount();
+    const second = await renderApp('/?sign_in=failed', '');
+    expect(await screen.findByRole('status')).toHaveTextContent('Sign-in didn’t finish. Try again.');
+    second.unmount();
+    await renderApp(`${LESSON}?tab=notes&sign_in=constructor`, '');
+    await screen.findByRole('heading', { name: 'Sign in to InsightForge' });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href',
+      '/api/auth/sign-in?return_to=' + encodeURIComponent(`${LESSON}?tab=notes`));
+  });
+
   it('lands on the sign-in page after signing out of a built app', async () => {
     vi.stubEnv('DEV', false);
     await renderApp('/a/north', 'owner');

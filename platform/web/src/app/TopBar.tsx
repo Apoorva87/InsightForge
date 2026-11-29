@@ -116,6 +116,7 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
       {academy && (
         <nav className="em-site-nav" aria-label="Academy">
           <NavLink to={base} end>Learn</NavLink>
+          <NavLink to={`${base}/community`}>Community</NavLink>
           {canAuthor(academy.roles) && <NavLink to={`${base}/manage`}>Lessons</NavLink>}
           {isAdmin(academy.roles) && <NavLink to={`${base}/members`}>Members</NavLink>}
           {canReport(academy.roles) && <NavLink to={`${base}/reports`}>Progress</NavLink>}
@@ -134,6 +135,7 @@ export function TopBar({ academy, academies, crumbs }: { academy: Academy | null
       }>
         {() => (
           <ul className="em-menu-list" aria-label="Account">
+            {academy && <li><Link className="em-menu-item" to={`/a/${encodeURIComponent(academy.slug)}/badges`}>My badges</Link></li>}
             {academy && academy.roles.some((role) => role === 'admin' || role === 'publisher') && (
               <li><Link className="em-menu-item" to={`/a/${encodeURIComponent(academy.slug)}/admin/drafts`}>Drafts</Link></li>
             )}
