@@ -183,6 +183,95 @@ def quiz(
     console.print("Read every question and answer before uploading. Edit quiz.json by hand, then run `insightforge package`.")
 
 
+def _fail(problems: list[str]) -> None:
+    for problem in problems:
+        err_console.print(problem, markup=False, highlight=False)
+    raise typer.Exit(code=1)
+
+
+@app.command("lesson-init")
+def lesson_init(
+    video: str = typer.Argument(..., help="YouTube URL or 11-character video ID"),
+    work: Path = typer.Option(..., "--work", help="Work folder to create for this lesson"),
+    language: str = typer.Option("en", "--language", help="Caption language to ask YouTube for"),
+    whisper: str = typer.Option("on", "--whisper", help="Transcribe locally when YouTube has no captions: on | off"),
+) -> None:
+    """Start a lesson: fetch the video's identity and timed transcript into a work folder."""
+    from insightforge.authoring import AuthoringError, TRANSCRIPT_FILE, init_workspace
+    from insightforge.captions import CaptionError
+
+    try:
+        source = init_workspace(video, work, language=language, allow_whisper=whisper.lower() == "on")
+    except AuthoringError as exc:
+        _fail(exc.problems)
+    except CaptionError as exc:
+        _fail([str(exc)])
+    console.print(f"{source['title']} ({source['channel']}), {source['duration_seconds']:.0f} s, "
+                  f"{len(source['cues'])} transcript lines from {source['source']}.", markup=False, highlight=False)
+    console.print(f"Read {work / TRANSCRIPT_FILE}, then write outline.json and quiz-draft.json beside it.",
+                  markup=False, highlight=False)
+
+
+@app.command("lesson-stills")
+def lesson_stills(
+    work: Path = typer.Argument(..., help="Work folder holding source.json and outline.json"),
+    keep_video: bool = typer.Option(False, "--keep-video", help="Keep the downloaded video for another run"),
+) -> None:
+    """Save a picture for every transcript line the outline asks a still for."""
+    from insightforge.authoring import AuthoringError, capture_stills
+
+    try:
+        written = capture_stills(work, keep_video=keep_video)
+    except AuthoringError as exc:
+        _fail(exc.problems)
+    if not written:
+        console.print("The outline asks for no stills.")
+    for path in written:
+        console.print(str(path), markup=False, highlight=False)
+
+
+@app.command("lesson-build")
+def lesson_build(
+    work: Path = typer.Argument(..., help="Work folder holding source.json, outline.json and quiz-draft.json"),
+    zip_file: Optional[Path] = typer.Option(None, "--zip", help="Where to write the upload zip (default: in the work folder)"),
+    as_json: bool = typer.Option(False, "--json", help="Print the check report as JSON"),
+) -> None:
+    """Assemble the lesson package, zip it and check it strictly. Exits 0 only when the zip is ready to upload."""
+    import json as json_module
+
+    from insightforge.authoring import AuthoringError, build_lesson
+    from insightforge.storage.check import format_report
+
+    try:
+        built = build_lesson(work, zip_path=zip_file)
+    except AuthoringError as exc:
+        _fail(exc.problems)
+    report = built["report"]
+    if as_json:
+        typer.echo(json_module.dumps({**report, "zip": str(built["zip"])}, ensure_ascii=False, indent=2))
+    else:
+        typer.echo(format_report(report, str(built["zip"])))
+    if not report["ok"]:
+        raise typer.Exit(code=1)
+    if not as_json:
+        placed = ", ".join(f"{q['id']} in {q['section_id']}" for q in built["quiz"]["practice"])
+        console.print(f"Practice questions: {placed}.", markup=False, highlight=False)
+        console.print(f"Ready to upload: {built['zip']}", markup=False, highlight=False)
+
+
+@app.command("lesson-review")
+def lesson_review(
+    work: Path = typer.Argument(..., help="Work folder that `lesson-build` has already built"),
+) -> None:
+    """Print every question beside the transcript lines it rests on, to read before uploading."""
+    from insightforge.authoring import AuthoringError, review_sheet
+
+    try:
+        typer.echo(review_sheet(work), nl=False)
+    except AuthoringError as exc:
+        _fail(exc.problems)
+
+
 @app.command("audio-summary")
 def audio_summary(
     output_dir: Path = typer.Argument(..., help="Existing InsightForge output directory"),
