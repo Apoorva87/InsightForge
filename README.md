@@ -1,5 +1,7 @@
 # InsightForge
 
+InsightForge includes a learning academy as well as its local video knowledge extractor. The academy presents lessons in ordered courses and playlists, streams lesson video from YouTube, and pairs it with timed transcripts or study guides, quizzes, progress, and achievement badges. See the [platform overview](docs/PLATFORM_OVERVIEW.md) for the intended learner and authoring workflows.
+
 **Local-first YouTube Knowledge Extractor** — convert any YouTube video into structured Markdown notes with timestamped screenshots, video clips, and optional audio summaries. Runs entirely on your machine via Ollama or LMStudio, with Anthropic Claude as an API fallback.
 
 ---
