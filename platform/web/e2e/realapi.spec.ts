@@ -363,7 +363,7 @@ test('study guides show official documentation, timed notes and the student lab'
   const demo = JSON.parse(readFileSync(new URL('./fixtures/if-lesson/lesson.json', import.meta.url), 'utf8'));
   demo.content_mode = 'study_guide';
   demo.documentation_url = 'https://example.org/docs';
-  demo.executive_summary = 'Lab https://insightforge.apoorvakarnik.top/if-viewer/static/labs/genai-tools.txt';
+  demo.executive_summary = 'Lab https://academy.example/if-viewer/static/labs/genai-tools.txt';
   const response = await author.request.post('/api/a/north/packages', {
     headers: { Origin: base }, data: { lesson_id: 'timed-study-guide', package: demo },
   });

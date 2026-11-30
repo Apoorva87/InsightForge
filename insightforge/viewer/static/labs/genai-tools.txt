@@ -46,4 +46,4 @@ Passing checklist
 [ ] An original or permissioned still, clip, or offline storyboard meets a written brief and records one revision.
 [ ] Two versions are compared on the same cases. Identify one observed regression or tradeoff and explain which version you would release.
 
-Submit a short report with your evidence table, example trace, approval/denial log, and the visual or storyboard. Label simulated work explicitly.
+Open the academy's linked capstone worksheet from the lesson that introduced the project. Submit a short report with your evidence table, example trace, approval/denial log, and the visual or storyboard. Label simulated work explicitly.
