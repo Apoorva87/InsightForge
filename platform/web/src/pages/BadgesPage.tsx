@@ -4,7 +4,8 @@ import { keys, paths } from '../api/client';
 import type { Badge, LibraryItem } from '../api/types';
 import { useScopedQuery } from '../api/useScopedQuery';
 import { useApp } from '../app/AppContext';
-import { BADGES, longDate, markOf } from '../lib/community';
+import { BADGES, badgeArtPosition, longDate } from '../lib/community';
+import badgeSheet from '../assets/insightforge-animal-badges.png';
 import { UnavailablePage } from './UnavailablePage';
 
 /**
@@ -47,7 +48,7 @@ export function BadgesPage() {
           <ul className="em-badge-list">
             {earned.map((b) => (
               <li key={`${b.badge}:${b.scope}`} className="em-card em-badge-card">
-                <span className="em-badge-mark" data-earned="" aria-hidden="true">{markOf(b.badge)}</span>
+                <span className="em-badge-mark" data-earned="" aria-hidden="true" style={{ backgroundImage: `url(${badgeSheet})`, backgroundPosition: badgeArtPosition[b.badge] }} />
                 <span className="em-badge-text">
                   <b className="em-badge-title">{b.title}</b>
                   <span>{b.criterion}</span>
@@ -65,7 +66,7 @@ export function BadgesPage() {
           <ul className="em-badge-list">
             {toEarn.map((b) => (
               <li key={b.badge} className="em-badge-card em-badge-todo">
-                <span className="em-badge-mark" aria-hidden="true">{b.mark}</span>
+                <span className="em-badge-mark" aria-hidden="true" style={{ backgroundImage: `url(${badgeSheet})`, backgroundPosition: badgeArtPosition[b.badge] }} />
                 <span className="em-badge-text">
                   <b className="em-badge-title">{b.title}</b>
                   <span className="em-muted">{b.criterion}</span>

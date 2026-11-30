@@ -53,6 +53,7 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
   width: 30px; height: 30px; border-radius: var(--em-radius-m); background: var(--em-academy); color: var(--em-on-academy);
   display: grid; place-items: center; font: 700 12px var(--em-display); letter-spacing: 0.01em; flex: none;
 }
+.em-brand-mark { width: 30px; height: 30px; flex: none; display: block; }
 .em-mark-small { width: 24px; height: 24px; font-size: 11px; border-radius: 6px; }
 .em-crumbs { color: var(--em-ink-2); font-size: 14px; display: flex; gap: 8px; align-items: center; min-width: 0; }
 .em-crumbs > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -720,10 +721,10 @@ mark { background: var(--em-amber-tint); color: var(--em-ink); border-radius: 2p
 .em-badge-title { font: 600 17px/1.25 var(--em-display); letter-spacing: -0.01em; }
 /* Earned: a filled clay disc with a ring; still to earn: a dashed outline. Shape and text carry the state, not colour. */
 .em-badge-mark {
-  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 15px var(--em-display);
+  flex: none; width: 72px; height: 72px; border-radius: 50%; display: block; background-repeat: no-repeat; background-size: 300% 200%;
   border: 2px dashed var(--em-ink-2); color: var(--em-ink-2);
 }
-.em-badge-mark[data-earned] { border: 2px solid var(--em-mark-edge); background: var(--em-mark); color: var(--em-ink); }
+.em-badge-mark[data-earned] { border: 2px solid var(--em-mark-edge); }
 @media (max-width: 1179px) {
   .em-community { grid-template-columns: minmax(0, 1fr); }
   .em-topic-pane { padding: 16px; }

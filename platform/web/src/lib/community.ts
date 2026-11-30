@@ -13,6 +13,14 @@ export const BADGES = [
 
 export const markOf = (badge: Badge['badge']) => BADGES.find((b) => b.badge === badge)?.mark ?? '•';
 
+export const badgeArtPosition: Record<Badge['badge'], string> = {
+  first_lesson: '0% 0%',
+  perfect_score: '50% 0%',
+  five_lessons: '100% 0%',
+  course_complete: '0% 100%',
+  helpful: '50% 100%',
+};
+
 /** builder's limits: titles 120 characters, posts 4,000, a moderation reason 500 (counted as code points, trimmed). */
 export const MAX_TITLE = 120;
 export const MAX_POST = 4000;

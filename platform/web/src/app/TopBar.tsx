@@ -6,6 +6,7 @@ import { settleProgressWrites, signOut } from '../api/client';
 import type { Academy } from '../api/types';
 import { APPEARANCES, chooseAppearance, storedAppearance, type Appearance } from '../lib/appearance';
 import { useApp } from './AppContext';
+import brandMark from '../assets/insightforge-logo.svg';
 
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
@@ -81,7 +82,7 @@ export function TopBar({ academy, academies }: { academy: Academy | null; academ
   };
   const identity = academy && (
     <>
-      <span className="em-mark" aria-hidden="true">{initials(academy.name)}</span>
+      <img className="em-brand-mark" src={brandMark} alt="" />
       <span className="em-academy-text">
         <b className="em-academy-name">{academy.name}</b>
         <span className="em-academy-role">{roleLabel(academy.roles)}</span>
